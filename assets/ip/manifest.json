@@ -1,0 +1,114 @@
+[
+  {
+    "id": "ip_master",
+    "category": "master",
+    "description": "品牌主形象定稿（启动页/头像/核心展示）",
+    "master_png": "产品形象ip/raw_transparent/ip_master.png",
+    "miniprogram_webp": "assets/ip/ip_master.webp",
+    "webp_size_kb": 31.5
+  },
+  {
+    "id": "ip_turnaround_front",
+    "category": "turnaround",
+    "description": "三视图-正面基准",
+    "master_png": "产品形象ip/raw_transparent/ip_turnaround_front.png",
+    "miniprogram_webp": "assets/ip/ip_turnaround_front.webp",
+    "webp_size_kb": 45.4
+  },
+  {
+    "id": "ip_turnaround_side",
+    "category": "turnaround",
+    "description": "三视图-侧面基准",
+    "master_png": "产品形象ip/raw_transparent/ip_turnaround_side.png",
+    "miniprogram_webp": "assets/ip/ip_turnaround_side.webp",
+    "webp_size_kb": 34.9
+  },
+  {
+    "id": "ip_turnaround_back",
+    "category": "turnaround",
+    "description": "三视图-背面基准",
+    "master_png": "产品形象ip/raw_transparent/ip_turnaround_back.png",
+    "miniprogram_webp": "assets/ip/ip_turnaround_back.webp",
+    "webp_size_kb": 37.4
+  },
+  {
+    "id": "ip_sleep_drowsy",
+    "category": "sleep",
+    "description": "睡眠情绪-低头犯困/准备入睡",
+    "master_png": "产品形象ip/raw_transparent/ip_sleep_drowsy.png",
+    "miniprogram_webp": "assets/ip/ip_sleep_drowsy.webp",
+    "webp_size_kb": 37.9
+  },
+  {
+    "id": "ip_mood_greet",
+    "category": "mood",
+    "description": "日常情绪-举爪打招呼/首页欢迎",
+    "master_png": "产品形象ip/raw_transparent/ip_mood_greet.png",
+    "miniprogram_webp": "assets/ip/ip_mood_greet.webp",
+    "webp_size_kb": 37.2
+  },
+  {
+    "id": "ip_mood_happy",
+    "category": "mood",
+    "description": "日常情绪-闭眼开心笑/打卡好评",
+    "master_png": "产品形象ip/raw_transparent/ip_mood_happy.png",
+    "miniprogram_webp": "assets/ip/ip_mood_happy.webp",
+    "webp_size_kb": 38.3
+  },
+  {
+    "id": "ip_mood_victory",
+    "category": "mood",
+    "description": "日常情绪-比耶鼓励/连续坚持",
+    "master_png": "产品形象ip/raw_transparent/ip_mood_victory.png",
+    "miniprogram_webp": "assets/ip/ip_mood_victory.webp",
+    "webp_size_kb": 38.0
+  },
+  {
+    "id": "ip_sport_warmup",
+    "category": "sport",
+    "description": "运动态-戴发带热身准备",
+    "master_png": "产品形象ip/raw_transparent/ip_sport_warmup.png",
+    "miniprogram_webp": "assets/ip/ip_sport_warmup.webp",
+    "webp_size_kb": 44.8
+  },
+  {
+    "id": "ip_sport_rope",
+    "category": "sport",
+    "description": "运动态-燃脂跳绳/运动进行中",
+    "master_png": "产品形象ip/raw_transparent/ip_sport_rope.png",
+    "miniprogram_webp": "assets/ip/ip_sport_rope.webp",
+    "webp_size_kb": 50.3
+  },
+  {
+    "id": "ip_sport_win",
+    "category": "sport",
+    "description": "运动态-举星奖杯/运动目标达标",
+    "master_png": "产品形象ip/raw_transparent/ip_sport_win.png",
+    "miniprogram_webp": "assets/ip/ip_sport_win.webp",
+    "webp_size_kb": 40.2
+  },
+  {
+    "id": "ip_sport_remind",
+    "category": "sport",
+    "description": "运动态-叉腰看手表/久坐提醒",
+    "master_png": "产品形象ip/raw_transparent/ip_sport_remind.png",
+    "miniprogram_webp": "assets/ip/ip_sport_remind.webp",
+    "webp_size_kb": 44.5
+  },
+  {
+    "id": "ip_state_empty",
+    "category": "state",
+    "description": "系统态-放大镜/无数据或搜索空状态",
+    "master_png": "产品形象ip/raw_transparent/ip_state_empty.png",
+    "miniprogram_webp": "assets/ip/ip_state_empty.webp",
+    "webp_size_kb": 39.2
+  },
+  {
+    "id": "ip_state_error",
+    "category": "state",
+    "description": "系统态-炸毛转星星/网络异常或加载失败",
+    "master_png": "产品形象ip/raw_transparent/ip_state_error.png",
+    "miniprogram_webp": "assets/ip/ip_state_error.webp",
+    "webp_size_kb": 46.8
+  }
+]

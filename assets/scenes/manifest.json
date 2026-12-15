@@ -1,0 +1,20 @@
+[
+  {
+    "id": "scene_sleep_pillow",
+    "category": "scene",
+    "description": "助眠场景-抱发光弯月抱枕（助眠白噪音播放器封面/睡前仪式卡）",
+    "original_size": "768x1024",
+    "master_jpg": "产品形象ip/scenes_raw/scene_sleep_pillow.jpg",
+    "miniprogram_webp": "assets/scenes/scene_sleep_pillow.webp",
+    "webp_size_kb": 72.1
+  },
+  {
+    "id": "scene_sleep_deep",
+    "category": "scene",
+    "description": "助眠场景-趴被窝熟睡配弯月星空（睡眠报告页/深色沉浸头图）",
+    "original_size": "768x1024",
+    "master_jpg": "产品形象ip/scenes_raw/scene_sleep_deep.jpg",
+    "miniprogram_webp": "assets/scenes/scene_sleep_deep.webp",
+    "webp_size_kb": 53.6
+  }
+]

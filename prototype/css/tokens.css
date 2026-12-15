@@ -1,0 +1,154 @@
+/* ==========================================================================
+   煤球运动睡眠助手 · 昼夜双主题 Design Tokens 与动效关键帧
+   ========================================================================== */
+
+:root {
+  /* 字体规范：中文优先 PingFang SC / HarmonyOS Sans，数字使用圆润字体与等宽数字 */
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "HarmonyOS Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-num: "SF Pro Rounded", "DIN Alternate", "PingFang SC", "Segoe UI", -apple-system, sans-serif;
+
+  /* 昼夜通用功能色 */
+  --amber: #F59E0B;
+  --amber-bright: #FBBF24;
+  --amber-soft: #FEF3C7;
+  --mint: #10B981;
+  --mint-soft: #D1FAE5;
+  --lavender: #8B5CF6;
+  --lavender-soft: #EDE9FE;
+  --wechat-green: #07C160;
+  --sky-blue: #60A5FA;
+
+  /* 圆角与间距网格 (8px baseline) */
+  --radius-card-lg: 24px;
+  --radius-card-md: 16px;
+  --radius-pill: 999px;
+  --page-px: 16px;
+
+  /* 默认白天主题（Energetic Day）变量 */
+  --bg-page: #F6F7F9;
+  --bg-card: #FFFFFF;
+  --bg-card-muted: #F3F4F6;
+  --bg-warm-cream: linear-gradient(145deg, #FFFDF8 0%, #FFF7E4 55%, #FEF2D4 100%);
+  --border-card: rgba(24, 24, 27, 0.04);
+  --shadow-card: 0 8px 26px rgba(24, 24, 27, 0.045), 0 2px 6px rgba(24, 24, 27, 0.025);
+  --shadow-float: 0 12px 32px rgba(24, 24, 27, 0.08), 0 2px 8px rgba(24, 24, 27, 0.04);
+  --text-primary: #18181B;
+  --text-secondary: #71717A;
+  --text-tertiary: #A1A1AA;
+  --divider-color: rgba(24, 24, 27, 0.06);
+  --tabbar-bg: rgba(255, 255, 255, 0.94);
+  --tabbar-border: rgba(24, 24, 27, 0.05);
+  --capsule-bg: rgba(255, 255, 255, 0.78);
+  --capsule-border: rgba(24, 24, 27, 0.12);
+  --capsule-color: #18181B;
+}
+
+/* 夜晚助眠主题（Cozy Night：用于 04 / 07 / 08 及夜间模式） */
+.theme-night {
+  --bg-page: #0D1324;
+  --bg-card: rgba(22, 30, 53, 0.84);
+  --bg-card-solid: #161E35;
+  --bg-card-muted: rgba(38, 50, 84, 0.55);
+  --border-card: #263254;
+  --shadow-card: 0 10px 30px rgba(4, 7, 18, 0.45);
+  --shadow-float: 0 14px 36px rgba(4, 7, 18, 0.6);
+  --text-primary: #F4F4F5;
+  --text-secondary: #94A3B8;
+  --text-tertiary: #64748B;
+  --divider-color: rgba(148, 163, 184, 0.14);
+  --tabbar-bg: rgba(20, 27, 48, 0.88);
+  --tabbar-border: rgba(255, 255, 255, 0.08);
+  --capsule-bg: rgba(13, 19, 36, 0.46);
+  --capsule-border: rgba(255, 255, 255, 0.22);
+  --capsule-color: #F4F4F5;
+}
+
+/* 个人中心“主题模式”手动强制覆盖 */
+.phone-screen.force-dark .theme-day {
+  --bg-page: #0D1324;
+  --bg-card: #161E35;
+  --bg-card-muted: #1E2946;
+  --bg-warm-cream: linear-gradient(145deg, #1A233E 0%, #242B47 65%, #2B2A42 100%);
+  --border-card: #263254;
+  --shadow-card: 0 10px 28px rgba(4, 7, 18, 0.42);
+  --shadow-float: 0 14px 34px rgba(4, 7, 18, 0.55);
+  --text-primary: #F4F4F5;
+  --text-secondary: #94A3B8;
+  --text-tertiary: #64748B;
+  --divider-color: rgba(148, 163, 184, 0.14);
+  --tabbar-bg: rgba(20, 27, 48, 0.92);
+  --tabbar-border: rgba(255, 255, 255, 0.08);
+  --capsule-bg: rgba(22, 30, 53, 0.72);
+  --capsule-border: rgba(255, 255, 255, 0.2);
+  --capsule-color: #F4F4F5;
+}
+
+.phone-screen.force-light .theme-night {
+  --bg-page: #EEF1F8;
+  --bg-card: rgba(255, 255, 255, 0.92);
+  --bg-card-solid: #FFFFFF;
+  --bg-card-muted: #E5E9F5;
+  --border-card: rgba(99, 102, 241, 0.14);
+  --shadow-card: 0 8px 24px rgba(30, 41, 59, 0.08);
+  --shadow-float: 0 12px 30px rgba(30, 41, 59, 0.12);
+  --text-primary: #1E293B;
+  --text-secondary: #475569;
+  --text-tertiary: #64748B;
+  --divider-color: rgba(30, 41, 59, 0.08);
+  --tabbar-bg: rgba(255, 255, 255, 0.94);
+  --tabbar-border: rgba(30, 41, 59, 0.06);
+  --capsule-bg: rgba(255, 255, 255, 0.8);
+  --capsule-border: rgba(24, 24, 27, 0.14);
+  --capsule-color: #18181B;
+}
+
+/* 全局微动效关键帧 */
+@keyframes mochiFloat {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-4px) scale(1.012); }
+}
+
+@keyframes mochiRopeBounce {
+  0%, 100% { transform: translateY(0px) scaleY(1); }
+  40% { transform: translateY(-10px) scaleY(1.02) scaleX(0.985); }
+  75% { transform: translateY(1px) scaleY(0.97) scaleX(1.015); }
+}
+
+@keyframes mochiPop {
+  0% { transform: scale(0.92); opacity: 0.7; }
+  60% { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.9) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.12) rotate(10deg); }
+}
+
+@keyframes wavePulse {
+  0%, 100% { transform: scaleY(0.45); opacity: 0.55; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes bubbleShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes ringBreath {
+  0%, 100% { transform: scale(0.86); opacity: 0.62; }
+  50% { transform: scale(1.12); opacity: 0.98; }
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}

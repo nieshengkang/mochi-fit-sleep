@@ -1,0 +1,368 @@
+/* ==========================================================================
+   桌面展示壳与手机端自适应容器（375×812 居中高保真设备框 + 可折叠控制台）
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-sans);
+  color: #18181B;
+  background: radial-gradient(circle at 18% 18%, #FFF7E6 0%, #F1F4F9 48%, #E5EBF5 100%);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+img {
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 桌面端主舞台布局 */
+.prototype-stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+/* 左侧可折叠「页面快速直达 & 状态预览控制台」 */
+.dev-console {
+  position: fixed;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 288px;
+  max-height: calc(100vh - 36px);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 24px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.05);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  transition: width 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
+  overflow: hidden;
+}
+
+.dev-console.collapsed {
+  width: 56px;
+}
+
+.dev-console.collapsed .console-body,
+.dev-console.collapsed .console-title-text {
+  display: none;
+}
+
+.console-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(24, 24, 27, 0.06);
+  flex-shrink: 0;
+}
+
+.dev-console.collapsed .console-header {
+  justify-content: center;
+  padding: 14px 0;
+  border-bottom: none;
+}
+
+.console-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.console-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #FFF4DC 0%, #FDE68A 100%);
+  padding: 2px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.console-title-text strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #18181B;
+  line-height: 1.2;
+}
+
+.console-title-text span {
+  display: block;
+  font-size: 11px;
+  color: #71717A;
+  margin-top: 2px;
+}
+
+.console-toggle-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  border: 1px solid rgba(24, 24, 27, 0.08);
+  background: #FFFFFF;
+  color: #52525B;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: background 0.15s ease, transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+.console-toggle-btn:hover {
+  background: #F4F4F5;
+}
+
+.dev-console.collapsed .console-toggle-btn {
+  width: 34px;
+  height: 34px;
+}
+
+.console-body {
+  padding: 12px 14px 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.console-body::-webkit-scrollbar {
+  width: 4px;
+}
+
+.console-body::-webkit-scrollbar-thumb {
+  background: rgba(113, 113, 122, 0.25);
+  border-radius: 99px;
+}
+
+.console-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #71717A;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.console-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.console-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: rgba(244, 244, 245, 0.72);
+  color: #27272A;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.16s ease;
+}
+
+.console-nav-btn:hover {
+  background: #FFFFFF;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.console-nav-btn.active {
+  background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #92400E;
+  font-weight: 700;
+}
+
+.console-nav-tag {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: rgba(24, 24, 27, 0.07);
+  color: #52525B;
+}
+
+.console-nav-btn.active .console-nav-tag {
+  background: rgba(180, 83, 9, 0.14);
+  color: #92400E;
+}
+
+.console-nav-tag.dark-tag {
+  background: #1E293B;
+  color: #E2E8F0;
+}
+
+.console-state-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.console-action-btn {
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(24, 24, 27, 0.08);
+  background: #FFFFFF;
+  color: #27272A;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: all 0.16s ease;
+}
+
+.console-action-btn:hover {
+  border-color: var(--amber);
+  color: #B45309;
+  background: #FFFBEB;
+}
+
+.console-action-btn.danger:hover {
+  border-color: #EF4444;
+  color: #B91C1C;
+  background: #FEF2F2;
+}
+
+.console-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #F4F4F5;
+  font-size: 11.5px;
+  color: #52525B;
+}
+
+.console-meta-bar strong {
+  color: #D97706;
+}
+
+.console-reset-btn {
+  border: none;
+  background: transparent;
+  color: #71717A;
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.console-reset-btn:hover {
+  color: #18181B;
+}
+
+/* 375×812 精致手机高保真设备框 */
+.phone-frame-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(var(--phone-scale, 1));
+  transform-origin: center center;
+  transition: transform 0.2s ease;
+}
+
+.phone-bezel {
+  position: relative;
+  width: 399px;
+  height: 836px;
+  padding: 12px;
+  border-radius: 52px;
+  background: linear-gradient(145deg, #27272A 0%, #111115 65%, #1F1F24 100%);
+  box-shadow:
+    0 36px 90px rgba(15, 23, 42, 0.28),
+    0 10px 26px rgba(15, 23, 42, 0.18),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
+}
+
+.phone-screen {
+  position: relative;
+  width: 375px;
+  height: 812px;
+  border-radius: 40px;
+  overflow: hidden;
+  background: var(--bg-page);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+/* 移动端窄屏访问：自动全屏沉浸展示，无多余外框 */
+@media (max-width: 767px) {
+  html,
+  body {
+    background: #0D1324;
+  }
+
+  .prototype-stage {
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .dev-console {
+    display: none !important;
+  }
+
+  .phone-frame-wrapper {
+    width: 100%;
+    height: 100%;
+    transform: none !important;
+    display: block;
+  }
+
+  .phone-bezel {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .phone-screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}

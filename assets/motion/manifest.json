@@ -1,0 +1,13 @@
+[
+  {
+    "id": "scene_sleep_deep",
+    "category": "motion",
+    "description": "助眠场景-趴被窝熟睡10秒原生首尾帧无缝循环微动效（全程安心闭眼·已去水印）",
+    "duration_sec": 10.0,
+    "loop_mp4": "assets/motion/scene_sleep_deep.mp4",
+    "mp4_size_kb": 846.5,
+    "anim_webp": "assets/motion/scene_sleep_deep_anim.webp",
+    "webp_size_kb": 1414.4,
+    "poster_webp": "assets/scenes/scene_sleep_deep.webp"
+  }
+]

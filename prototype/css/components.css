@@ -1,0 +1,498 @@
+/* ==========================================================================
+   通用组件样式：微信胶囊、4-Tab 悬浮导航栏、玻璃卡、开关、滑块、弹窗、Toast
+   ========================================================================== */
+
+.page-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.page-scroll {
+  position: relative;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  animation: pageEnter 0.22s ease-out;
+}
+
+.page-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.page-scroll.has-tabbar {
+  padding-bottom: 98px;
+}
+
+/* 顶部微信小程序胶囊安全区（右上角固定） */
+.wx-capsule {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 35;
+  width: 82px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--capsule-bg);
+  border: 1px solid var(--capsule-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  color: var(--capsule-color);
+  cursor: pointer;
+  padding: 0 4px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.wx-capsule:active {
+  transform: scale(0.95);
+}
+
+.wx-capsule-divider {
+  width: 1px;
+  height: 15px;
+  background: var(--capsule-border);
+}
+
+.wx-capsule-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 24px;
+}
+
+/* 二级页顶部标准导航栏（左上角返回 < + 居中标题 + 右侧胶囊避让） */
+.subpage-header {
+  position: relative;
+  z-index: 25;
+  height: 58px;
+  padding: 10px 106px 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.subpage-header.has-right-pill {
+  padding-right: 106px;
+}
+
+.back-btn {
+  position: absolute;
+  left: 14px;
+  top: 11px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.back-btn:hover {
+  background: rgba(113, 113, 122, 0.1);
+}
+
+.back-btn:active {
+  transform: scale(0.92);
+}
+
+.back-btn.glass-circle {
+  background: rgba(13, 19, 36, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(12px);
+  color: #F4F4F5;
+}
+
+.subpage-title {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* 通用 24px 大圆角卡片 */
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius-card-lg);
+  border: 1px solid var(--border-card);
+  box-shadow: var(--shadow-card);
+}
+
+.theme-night .card {
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+/* 统一 4-Tab 悬浮底部导航栏 */
+.bottom-tabbar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  height: 66px;
+  border-radius: 24px;
+  background: var(--tabbar-bg);
+  border: 1px solid var(--tabbar-border);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  padding: 4px 8px;
+  z-index: 30;
+}
+
+.tab-item {
+  position: relative;
+  height: 54px;
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: #9CA3AF;
+  cursor: pointer;
+  transition: color 0.18s ease, transform 0.12s ease;
+}
+
+.theme-night .tab-item {
+  color: #7C8CA8;
+}
+
+.tab-item:active {
+  transform: scale(0.94);
+}
+
+.tab-item svg {
+  width: 22px;
+  height: 22px;
+}
+
+.tab-item span {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.tab-item.active {
+  color: var(--amber);
+}
+
+.theme-night .tab-item.active {
+  color: var(--amber-bright);
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.35));
+}
+
+.tab-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-top: 1px;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: all 0.18s ease;
+}
+
+.tab-item.active .tab-dot {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* iPhone Home 指示条 */
+.home-indicator {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  width: 118px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(24, 24, 27, 0.16);
+  pointer-events: none;
+  z-index: 31;
+}
+
+.theme-night .home-indicator {
+  background: rgba(244, 244, 245, 0.22);
+}
+
+/* 开关组件（iOS / 微信风格） */
+.toggle-switch {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  background: #E4E4E7;
+  cursor: pointer;
+  padding: 2px;
+  transition: background 0.22s ease;
+  flex-shrink: 0;
+}
+
+.toggle-switch .toggle-knob {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16);
+  transform: translateX(0);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.toggle-switch.on {
+  background: var(--mint);
+}
+
+.toggle-switch.on.purple {
+  background: linear-gradient(135deg, #7C3AED 0%, #A78BFA 100%);
+  box-shadow: 0 0 14px rgba(139, 92, 246, 0.45);
+}
+
+.toggle-switch.on .toggle-knob {
+  transform: translateX(20px);
+}
+
+/* 自定义滑块（用于 07 助眠混音） */
+.mix-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+  background: linear-gradient(
+    to right,
+    var(--slider-color, #FBBF24) 0%,
+    var(--slider-color, #FBBF24) var(--slider-pct, 50%),
+    rgba(148, 163, 184, 0.2) var(--slider-pct, 50%),
+    rgba(148, 163, 184, 0.2) 100%
+  );
+}
+
+.mix-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 3px solid var(--slider-color, #FBBF24);
+  box-shadow: 0 0 12px var(--slider-glow, rgba(251, 191, 36, 0.65));
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.mix-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+.mix-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 3px solid var(--slider-color, #FBBF24);
+  box-shadow: 0 0 12px var(--slider-glow, rgba(251, 191, 36, 0.65));
+  cursor: pointer;
+}
+
+/* 弹窗 & 半屏底部抽屉（挂载在 .phone-screen 内，确保在手机屏幕内沉浸显示） */
+.modal-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  background: rgba(9, 13, 24, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-overlay.sheet-mode {
+  align-items: flex-end;
+  padding: 0;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 335px;
+  max-height: 86%;
+  overflow-y: auto;
+  border-radius: 26px;
+  background: #FFFFFF;
+  color: #18181B;
+  padding: 22px 20px 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  transform: scale(0.94);
+  transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+  scrollbar-width: none;
+}
+
+.modal-card::-webkit-scrollbar {
+  display: none;
+}
+
+.modal-overlay.open .modal-card {
+  transform: scale(1);
+}
+
+.modal-card.dark-modal {
+  background: #161E35;
+  color: #F4F4F5;
+  border: 1px solid #2A385E;
+}
+
+.sheet-card {
+  width: 100%;
+  max-height: 78%;
+  overflow-y: auto;
+  border-radius: 26px 26px 0 0;
+  background: #FFFFFF;
+  color: #18181B;
+  padding: 12px 18px 28px;
+  box-shadow: 0 -16px 48px rgba(0, 0, 0, 0.2);
+  transform: translateY(100%);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  scrollbar-width: none;
+}
+
+.sheet-card::-webkit-scrollbar {
+  display: none;
+}
+
+.modal-overlay.open .sheet-card {
+  transform: translateY(0);
+}
+
+.sheet-card.dark-modal {
+  background: #161E35;
+  color: #F4F4F5;
+  border-top: 1px solid #2A385E;
+}
+
+.sheet-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(113, 113, 122, 0.28);
+  margin: 0 auto 14px;
+}
+
+.sheet-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.sheet-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.modal-close-x {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(113, 113, 122, 0.12);
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-primary-btn {
+  width: 100%;
+  height: 46px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #F59E0B 0%, #F97316 100%);
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(245, 158, 11, 0.32);
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.modal-primary-btn:active {
+  transform: scale(0.97);
+}
+
+.modal-secondary-btn {
+  width: 100%;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(113, 113, 122, 0.22);
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 轻提示 Toast */
+.toast-pill {
+  position: absolute;
+  left: 50%;
+  top: 64px;
+  transform: translateX(-50%) translateY(-10px);
+  z-index: 95;
+  max-width: 310px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(24, 24, 27, 0.9);
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  white-space: nowrap;
+}
+
+.toast-pill.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
