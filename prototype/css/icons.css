@@ -1,0 +1,190 @@
+/* 图标精修版：用轮廓和少量平涂区分功能，保留原型的昼夜主题。 */
+.mq-icon, .mq-face { flex:none; display:block; overflow:visible }
+.mq-icon { --mq-ink:#302c32; --mq-paper:#fffdf8 }
+.account-profile .profile-stats-card{ padding:14px 6px 13px }
+.account-profile button.profile-stat-col{
+  position:relative; gap:4px; align-items:center; justify-content:center; text-align:center;
+}
+.account-profile button.profile-stat-col + button { border:0 }
+.account-profile button.profile-stat-col + button::before{
+  content:"";position:absolute;left:0;top:13%;height:74%;border-left:1px solid #eeeef1;
+}
+.account-profile .profile-stat-label{
+  display:flex;flex-direction:column;gap:5px;line-height:1.4; font-size:12px;
+  color:#69646a;font-weight:550;
+}
+.account-profile .profile-stat-label svg.mq-icon { width:36px;height:36px;transition:transform .2s }
+.account-profile button.profile-stat-col:active .mq-icon { transform:scale(.93) rotate(-6deg) }
+.account-profile .profile-stat-num{font-size:22px;font-weight:770;color:#27242b;margin-top:0;line-height:1.1}
+.account-profile .profile-stat-num small{font-weight:500;font-size:12px;color:#716c75}
+.account-profile .setting-left, .account-sheet .setting-left { gap:12px; font-size:14px; font-weight:560; }
+.account-profile .setting-left .mq-icon,.account-sheet .setting-left .mq-icon { width:25px;height:25px }
+.account-profile .settings-card {padding:2px 16px}
+.account-profile .setting-row+.setting-row, .account-sheet .setting-row+.setting-row {position:relative}
+.account-profile .settings-card button.setting-row+button.setting-row,
+.account-sheet button.setting-row+button.setting-row {border:0}
+.setting-row+.setting-row:before {content:"";position:absolute;left:37px;right:0;top:0;height:1px;background:#efedf0}
+.account-sheet [data-action="account-unregister"] .mq-icon{--mq-ink:#a23b39}
+.account-profile .wardrobe-entry-btn {gap:5px;padding:8px 11px; background:#fff2d6;color:#754816}
+.account-profile .wardrobe-entry-btn svg.mq-icon {width:20px;height:20px}
+.wardrobe-entry-btn .mq-icon{--mq-ink:#70401a}
+.account-award-label .mq-icon{--mq-ink:#814612;--mq-sky:#ffc866;--mq-honey:#aa5f07}
+.account-profile .account-award{padding:14px 16px}
+.account-profile .account-award p {text-wrap:balance}
+.account-wardrobe .outfit-lock-badge .mq-icon {--mq-ink:white;--mq-sky:#555564}
+.account-wardrobe .wardrobe-star .mq-icon{--mq-ink:#eb982c}
+.daily-home .home-greeting .mq-icon{width:23px;height:23px}
+.daily-card .ring-card-title .mq-icon {width:21px;height:21px}
+.daily-card.daily-move .mq-icon{--mq-honey:#86dbb6}
+.daily-card.daily-rest .mq-icon{--mq-honey:#c4adff;--mq-iris:#ffcc55}
+.home-cta-btn .mq-icon{width:22px;height:22px}
+.home-cta-sport .mq-icon,.at-dusk .home-cta-sleep .mq-icon,.train-rain .mq-icon{
+  --mq-paper:transparent; --mq-ink:#ffc764; --mq-honey:#ffc764; --mq-iris:#fff3d1;
+}
+.home-cta-sport .mq-icon{--mq-honey:#5b421e}
+.home-cta-sleep .mq-icon{--mq-ink:#6138b2;--mq-honey:#c9b8ff;--mq-iris:#ae91fc}
+.at-dusk .home-cta-sport .mq-icon{--mq-paper:#ebfff6;--mq-ink:#135c42;--mq-honey:#83ddb7}
+.night-journal-head .mq-icon,.journal-tip .mq-icon,.night-timer-label .mq-icon,.bed-clock .mq-icon{
+  --mq-ink:#e4d9ff;--mq-paper:transparent;--mq-honey:#ffcc66;--mq-iris:#d8bffa
+}
+.night-journal-head .mq-icon{width:20px;height:20px;--mq-ink:#25203f;--mq-honey:#cdb7ff;--mq-iris:#ffce76}
+.journal-tip .mq-icon{--mq-ink:#ffc869}
+.daily-home .recap-icon .mq-icon{--mq-ink:#a2590a}
+.bottom-tabbar .tab-item {gap:4px;color:#746f79; font-weight:500}
+.bottom-tabbar .tab-item svg.mq-icon{width:26px;height:26px;transition:transform .2s ease}
+.bottom-tabbar .tab-item:not(.active) .mq-icon{
+  --mq-ink:#88858f;--mq-honey:transparent;--mq-iris:transparent;--mq-paper:transparent;
+  
+}
+.bottom-tabbar .tab-item.active{color:#2a2528;filter:none}
+.bottom-tabbar .tab-item.active .mq-icon{--mq-honey:#ffb445;--mq-ink:#30282a}
+.bottom-tabbar .tab-item.active .tab-dot{width:12px;height:3px;margin-top:0;box-shadow:none;background:#ffae32}
+.bottom-tabbar .tab-dot{height:3px;margin-top:0}
+.theme-night .bottom-tabbar .tab-item{color:#a5aec5}
+.theme-night .bottom-tabbar .tab-item:not(.active) .mq-icon{
+  --mq-ink:#a5aec5
+}
+.theme-night .bottom-tabbar .tab-item.active{color:#ffcc6d}
+.theme-night .bottom-tabbar .tab-item.active .mq-icon{--mq-ink:#fbcd70;--mq-honey:#ffcb62;--mq-iris:#cab7ff}
+.theme-night .bottom-tabbar .tab-item.active .tab-dot{background:#ffca57}
+.feeling-options .mq-face { width:49px;height:40px; --mq-zzz:#7c66b3 }
+.journal-page .mq-face{--mq-zzz:#cabaff}
+.feeling-options .mq-face image,.journal-days .mq-face image{filter:none}
+.home-feelings .feeling-options button {padding:6px 0 8px;gap:3px}
+.journal-page .feeling-options button {gap:4px;background:#252f4b;border-color:#38435e}
+.journal-page .feeling-options button[aria-pressed=true] {background:#48392d;border-color:#f9c161;box-shadow:none}
+.journal-days .mq-face {width:26px;height:21px}
+.journal-days .mq-expression{display:none}
+.journal-days button {padding-block:5px}
+.journal-days i {margin-block:8px}
+.recap-icon .mq-face {width:39px;height:32px}
+@media(max-width:360px){
+ .account-profile .profile-stat-label{font-size:11.5px}
+ .account-profile .setting-left{gap:9px}
+ .account-profile .setting-right{font-size:11px}
+ .account-profile .profile-stat-label svg.mq-icon{width:31px;height:31px}
+ .daily-card .ring-card-title .mq-icon{width:18px;height:18px}
+ .account-profile .wardrobe-entry-btn{padding:7px;font-size:11px}
+}
+@media(max-width:767px) and (max-height:745px) {
+ .account-profile .profile-stats-card{padding:10px 4px}
+ .account-profile .profile-stat-label {gap:2px}
+ .account-profile .profile-stat-label svg.mq-icon{width:30px;height:30px}
+ .account-profile .profile-stat-num{font-size:19px}
+ .home-feelings .feeling-options .mq-face{width:32px;height:26px}
+ .account-profile .account-award{padding:11px 13px}
+}
+@media(max-width:355px) and (max-height:745px){
+ .home-feelings .feeling-options .mq-face{width:27px;height:23px}
+ .home-feelings .feeling-options button{gap:1px}
+}
+@media(prefers-reduced-motion:reduce){.profile-stat-col .mq-icon,.tab-item .mq-icon{transition:none!important}}
+
+
+.bottom-tabbar .tab-item svg.mq-face {width:30px;height:26px;overflow:visible}
+.bottom-tabbar .tab-item:not(.active) .mq-face{opacity:.61;filter:grayscale(.8)}
+.theme-night .bottom-tabbar .tab-item:not(.active) .mq-face{opacity:.94;filter:drop-shadow(0 0 1.4px #ffdda7)}
+.journal-days .mq-eyeline,.bottom-tabbar .mq-eyeline {stroke-width:21px}
+.journal-days .mq-face {filter:drop-shadow(0 0 1px #ffcfaaa0)}
+.journal-days [aria-pressed=true] .mq-face {filter:none}
+.mq-show{font:600 13px var(--font-sans);display:flex;align-items:center;justify-content:space-between;gap:9px;border-radius:13px;padding:9px 12px;border:1px solid #e7e3f2;width:100%;cursor:pointer;background:#f3f1f9;color:#382e4e}
+.mq-show:hover{background:#eae6f6}.mq-show b{margin-left:auto;font-size:15px}
+.sheet-card .mq-show{margin-top:10px}
+.mq-board{max-width:min(790px,calc(100% - 36px));width:100%;max-height:calc(100% - 44px);padding:28px 32px 32px;border:0;background:#fcfaf7;color:#26222a;border-radius:28px;scrollbar-width:thin;overscroll-behavior:contain}
+.mq-board::backdrop{background:rgba(18,20,29,.48);backdrop-filter:blur(6px)}
+.mq-board header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.mq-board h2,.mq-board h3{margin:0}
+.mq-board h2{font-weight:780;font-size:26px;letter-spacing:.02em}
+.mq-board small {display:block;margin-bottom:5px;color:#84623f;letter-spacing:.1em;font-size:12px}
+.mq-board button {border:1px solid #e9e4de;background:#fff;color:#484149;cursor:pointer;border-radius:50%;width:36px;height:36px;font:25px/1 var(--font-sans)}
+.mq-board button:focus:not(:focus-visible){outline:none}
+.mq-board button:focus-visible{outline:2px solid #9c7b41;outline-offset:3px}
+.mq-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mq-block {background:#fff;border-radius:19px;border:1px solid #eee9e4;padding:18px}
+.mq-block h3{font-weight:650;font-size:14px;line-height:1.5;color:#534c49}
+.mq-moods{background:#202a43;border-color:#202a43;color:#f2f2fb;--mq-zzz:#c8b4ff}
+.mq-moods h3{color:#ffd58a}
+.mq-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));font-size:12px;gap:20px 0;margin-top:15px;font-weight:550}
+.mq-cells>div{display:flex;align-items:center;flex-direction:column;gap:8px;white-space:nowrap}
+.mq-cells svg{width:50px;height:50px}
+.mq-moods svg{width:61px}
+.mq-moods .mq-eyeline{stroke-width:9px}
+.mq-tools,.mq-daily{grid-column:1/-1}
+.mq-tools .mq-cells{grid-template-columns:repeat(8,minmax(0,1fr))}
+.mq-tools .mq-cells svg,.mq-daily .mq-cells svg{width:34px;height:34px}
+.mq-daily .mq-cells {grid-template-columns:repeat(5,minmax(0,1fr));column-gap:2px}
+@media(max-width:690px){
+ .mq-board {padding:16px;max-width:calc(100% - 24px);border-radius:23px}
+ .mq-board header{margin:0 0 15px 5px}
+ .mq-board h2{font-size:21px}
+ .mq-block {padding:13px 10px 15px}
+ .mq-grid {grid-template-columns:1fr;gap:10px}
+ .mq-cells {font-size:11.5px;margin-top:10px;row-gap:15px}
+ .mq-tools .mq-cells{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .mq-tools .mq-cells svg,.mq-daily .mq-cells svg{width:28px;height:28px}
+ .mq-cells>div{gap:4px}
+ .mq-block h3{font-size:13px;margin-left:5px}
+}
+@media(max-width:340px){.mq-tools .mq-cells,.mq-daily .mq-cells{font-size:10.5px}}
+
+/* 与图标预览共用弹窗，左右始终为同一件装扮的两种状态。 */
+.mq-board [hidden]{display:none}
+.mq-board .mq-switch{
+  margin:0 10px 0 auto;padding:0 14px;width:auto;height:34px;
+  background:#f2ede6;border-color:#ece3d8;color:#674b32;
+  font-size:13px;font-weight:600;border-radius:18px;
+}
+.mq-board .mq-switch:hover{background:#ece2d6}
+.mq-outfits,.mq-looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.mq-looks{gap:6px;border-radius:17px;overflow:hidden}
+.mq-pair h3{margin:0 0 10px 3px;font-size:15px}
+.mq-pair figure{
+  --tint:#ccdefb;--ink:#344f96;
+  position:relative;isolation:isolate;margin:0;padding:16px 0 12px;
+  background:radial-gradient(ellipse at 50% 57%,#fff 0%,var(--tint) 94%);
+}
+.mq-pair[data-outfit="aurora_phones"] .is-unlocked{--tint:#e1d3fd;--ink:#6a4398}
+.mq-pair .is-locked{--tint:#e5e5e9;--ink:#62616b}
+.mq-pair .mq-portrait{
+  display:block;width:98%;aspect-ratio:1;margin:auto;object-fit:contain;
+  filter:drop-shadow(0 7px 6px #362a4d1c);
+}
+.mq-pair .mq-sample{
+  position:absolute;right:5%;bottom:44px;width:29%;aspect-ratio:1;
+  display:grid;place-items:center;border:1px solid white;border-radius:50%;
+  background:#ffffffed;box-shadow:0 4px 12px #30213816;
+}
+.mq-pair .mq-sample img{display:block;width:80%;height:80%;max-width:none;max-height:none;object-fit:contain;filter:none}
+.mq-pair figcaption{
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  margin-top:13px;font-size:13px;font-weight:600;line-height:18px;
+  color:var(--ink);--mq-ink:var(--ink);
+}
+.mq-pair .is-locked figcaption{--mq-iris:#dadbe5;--mq-honey:#eeeef2}
+@media(max-width:690px){
+  .mq-outfits{grid-template-columns:1fr}
+  .mq-outfits .mq-pair{width:100%;max-width:354px;margin:auto}
+  .mq-board .mq-switch{padding:0 10px;margin-right:6px;font-size:12px}
+  .mq-pair h3{margin-bottom:6px;font-size:14px}
+  .mq-pair figure{padding-top:9px}
+}

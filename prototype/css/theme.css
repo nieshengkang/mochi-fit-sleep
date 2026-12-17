@@ -1,0 +1,72 @@
+/* 主题设置与设备外观。演示控制台沿用桌面浅色。 */
+.phone-screen.force-dark { background:#0d1324; color-scheme:dark; }
+.phone-screen.force-light { background:#f6f7f9; color-scheme:light; }
+.account-profile [data-action="account-theme"] .setting-left .mq-icon { width:22px;height:22px; }
+.account-profile [data-theme-label] { color:var(--text-secondary); }
+.account-profile .settings-card button.setting-row { min-height:44px; padding:7px 0; }
+.account-profile .profile-user-card { padding-block:13px; }
+.account-profile .profile-header-block { margin-bottom:13px; }
+.account-profile :is(.profile-user-card,.profile-stats-card,.account-award) { margin-bottom:11px; }
+.account-profile .account-award { padding-block:12px; }
+.theme-options { display:grid; gap:5px; }
+.theme-options button {
+  display:flex; align-items:center; gap:6px;
+  border:none; border-radius:13px; background:none;
+  font:600 14px var(--font-sans); color:inherit; cursor:pointer;
+}
+.theme-short {
+  margin:12px 0; padding:4px; background:#f1f2f7; color:#50576a;
+  grid-template-columns:1.32fr 1fr 1fr; border-radius:14px; gap:1px;
+}
+.theme-short button { justify-content:center; padding:9px 0; font-size:12px; white-space:nowrap; gap:4px; }
+.theme-short [aria-pressed="true"] { color:#332739; background:white; box-shadow:0 2px 6px #24223514; }
+.theme-list button { text-align:left; padding:16px 12px; gap:12px; border:1px solid transparent; }
+.theme-list button small { display:block; color:#686673; font-size:12px; margin-top:5px; font-weight:400; }
+.theme-list i {
+  margin-left:auto; flex:0 0 20px; height:20px; display:grid;place-items:center;
+  color:transparent;border-radius:50%;border:1.5px solid #9395a488;
+}
+.theme-list [aria-pressed="true"] { border-color:#f7ce79; background:#fff8e7; }
+.theme-list [aria-pressed="true"] i { background:#ffb738; color:#211c15; border-color:transparent; }
+.theme-list [data-mode="dark"] .mq-icon { --mq-honey:#c2adff; }
+.scenario .demo-week {
+  display:flex; align-items:center; justify-content:space-between; width:100%;
+  padding:10px 0 0; margin-top:10px; border-top:1px solid #ad7c3c30;
+  font-size:12px; color:#8b5411;
+}
+.demo-week span { font-weight:700; font-size:13px; color:#47351d; }
+.scenario .demo-week:hover { text-decoration:underline; }
+.force-dark .modal-overlay {
+  --divider-color:#aab9eb28; --text-secondary:#a9b7d1; --text-primary:#f6f7ff;
+  --shadow-card:0 4px 15px #0506192e; --bg-card:#222e49; --bg-card-muted:#27314e;
+  --mq-ink:#e3e9ff; --mq-paper:#344567; --mq-honey:#efa940; --mq-iris:#ad87ea;
+}
+.force-dark .modal-overlay :is(.sheet-card,.modal-card) {
+  color:#f6f7ff; background:linear-gradient(165deg,#202b4b,#131b31); border:1px solid #354162;
+}
+.force-dark .modal-overlay .mq-icon { --mq-ink:#e3e9ff; --mq-paper:#344567; }
+.force-dark .account-sheet .setting-row+.setting-row:before {background:#394767;}
+.force-dark .modal-overlay .sheet-handle { background:#596580; }
+.force-dark .modal-overlay :is(.modal-secondary-btn,.modal-close-x) { color:#eff2ff;border-color:#aabce74a; }
+.force-dark .modal-overlay .modal-close-x { background:#344161; }
+.force-dark .modal-overlay .modal-primary-btn:not(.account-danger) { color:#331f09;box-shadow:none; }
+.force-dark .modal-overlay :is(p,.setting-right,.setting-left,.train-total,.account-record small,.train-entry small,.theme-list small,.journal-text,.console-meta-bar) { color:#c3cfe5; }
+.force-dark .modal-overlay :is(.account-record button,.train-entry button,[data-action="account-unregister"] .setting-left) { color:#ffadaf; }
+.force-dark .modal-overlay :is(.setting-left,.setting-left svg) { color:#edefff; }
+.force-dark .modal-overlay :is(.account-record-types,.theme-short,.mq-show) { background:#283657;border-color:#40517b;color:#e5e9fc; }
+.force-dark .modal-overlay .account-record-types button { color:#c5d2ec; }
+.force-dark .modal-overlay :is(.account-record-types,.theme-options) [aria-pressed="true"] { color:#ffcf7f; background:#4a3a2e; border-color:#8d6845; }
+.force-dark .modal-overlay .scenario { color:#fbebcb; background:linear-gradient(120deg,#2d314d,#3d3548);border-color:#514a60; }
+.force-dark .modal-overlay .scenario-times { background:#131d33; }
+.force-dark .modal-overlay :is(.scenario-title button,.scenario small,.scenario .demo-reset,.demo-week,.demo-week span,.account-pending) { color:#ffcf7f; }
+.force-dark .modal-overlay .scenario-times button:not([aria-pressed=true]):not(:hover) small { color:#b9c6e6; }
+.force-dark .modal-overlay .scenario-times button:is(:hover,[aria-pressed=true]) small { color:#704106; }
+.force-dark .modal-overlay .console-reset-btn { background:#303952; color:#f5d69c; border-color:#566386; }
+.force-dark .toast-pill { color:#fff6e2;background:#323e5b;border:1px solid #506385; }
+.force-light .modal-overlay .dark-modal { background:white; color:#252934; border-color:#dde0ef; }
+.force-light .dark-modal :is(p,.journal-text) { color:#53596b; }
+@media(max-width:360px){
+  .theme-list button { padding-inline:8px; gap:8px; }
+  .theme-list button small { font-size:11px; }
+  .theme-short button { font-size:11px; }
+}

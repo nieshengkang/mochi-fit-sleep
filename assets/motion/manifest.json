@@ -6,8 +6,7 @@
     "duration_sec": 10.0,
     "loop_mp4": "assets/motion/scene_sleep_deep.mp4",
     "mp4_size_kb": 846.5,
-    "anim_webp": "assets/motion/scene_sleep_deep_anim.webp",
-    "webp_size_kb": 1414.4,
-    "poster_webp": "assets/scenes/scene_sleep_deep.webp"
+    "poster_webp": "assets/scenes/scene_sleep_deep.webp",
+    "master_mp4": "产品形象ip/motion/scene_sleep_deep.mp4"
   }
 ]

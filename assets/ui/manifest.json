@@ -1,0 +1,101 @@
+[
+  {
+    "id": "workout_run",
+    "category": "sport_quick",
+    "description": "快捷训练-户外慢跑煤球",
+    "source_png": "产品形象ip/ui_raw/workout_run.png",
+    "miniprogram_webp": "assets/ui/workout_run.webp",
+    "size": "172x187",
+    "webp_size_kb": 13.5
+  },
+  {
+    "id": "workout_rope",
+    "category": "sport_quick",
+    "description": "快捷训练-燃脂跳绳煤球",
+    "source_png": "产品形象ip/ui_raw/workout_rope.png",
+    "miniprogram_webp": "assets/ui/workout_rope.webp",
+    "size": "199x180",
+    "webp_size_kb": 16.6
+  },
+  {
+    "id": "workout_stretch",
+    "category": "sport_quick",
+    "description": "快捷训练-睡前拉伸煤球",
+    "source_png": "产品形象ip/ui_raw/workout_stretch.png",
+    "miniprogram_webp": "assets/ui/workout_stretch.webp",
+    "size": "153x192",
+    "webp_size_kb": 8.8
+  },
+  {
+    "id": "outfit_moon_collar",
+    "category": "wardrobe",
+    "description": "衣橱道具-发光弯月项圈",
+    "source_png": "产品形象ip/ui_raw/outfit_moon_collar.png",
+    "miniprogram_webp": "assets/ui/outfit_moon_collar.webp",
+    "size": "228x186",
+    "webp_size_kb": 9.3
+  },
+  {
+    "id": "outfit_amber_headband",
+    "category": "wardrobe",
+    "description": "衣橱道具-活力橙运动发带",
+    "source_png": "产品形象ip/ui_raw/outfit_amber_headband.png",
+    "miniprogram_webp": "assets/ui/outfit_amber_headband.webp",
+    "size": "272x145",
+    "webp_size_kb": 14.2
+  },
+  {
+    "id": "outfit_moon_pillow",
+    "category": "wardrobe",
+    "description": "衣橱道具-发光弯月抱枕",
+    "source_png": "产品形象ip/ui_raw/outfit_moon_pillow.png",
+    "miniprogram_webp": "assets/ui/outfit_moon_pillow.webp",
+    "size": "221x224",
+    "webp_size_kb": 10.3
+  },
+  {
+    "id": "outfit_star_trophy",
+    "category": "wardrobe",
+    "description": "衣橱道具-冠军星光奖杯",
+    "source_png": "产品形象ip/ui_raw/outfit_star_trophy.png",
+    "miniprogram_webp": "assets/ui/outfit_star_trophy.webp",
+    "size": "162x235",
+    "webp_size_kb": 11.4
+  },
+  {
+    "id": "outfit_cloud_cap",
+    "category": "wardrobe",
+    "description": "衣橱道具-云朵睡帽（未解锁，灰白）",
+    "source_png": "产品形象ip/ui_raw/outfit_cloud_cap.png",
+    "miniprogram_webp": "assets/ui/outfit_cloud_cap.webp",
+    "size": "270x190",
+    "webp_size_kb": 7.2
+  },
+  {
+    "id": "outfit_aurora_phones",
+    "category": "wardrobe",
+    "description": "衣橱道具-猫耳耳机（未解锁，灰白）",
+    "source_png": "产品形象ip/ui_raw/outfit_aurora_phones.png",
+    "miniprogram_webp": "assets/ui/outfit_aurora_phones.webp",
+    "size": "217x201",
+    "webp_size_kb": 8.2
+  },
+  {
+    "id": "outfit_cloud_cap_unlocked",
+    "category": "wardrobe",
+    "description": "衣橱道具-云朵睡帽（已解锁，暮蓝与奶白）",
+    "source_png": "产品形象ip/ui_raw/outfit_cloud_cap_unlocked.png",
+    "miniprogram_webp": "assets/ui/outfit_cloud_cap_unlocked.webp",
+    "size": "300x300",
+    "webp_size_kb": 20.9
+  },
+  {
+    "id": "outfit_aurora_phones_unlocked",
+    "category": "wardrobe",
+    "description": "衣橱道具-猫耳耳机（已解锁，紫罗兰与蜜桃粉）",
+    "source_png": "产品形象ip/ui_raw/outfit_aurora_phones_unlocked.png",
+    "miniprogram_webp": "assets/ui/outfit_aurora_phones_unlocked.webp",
+    "size": "300x300",
+    "webp_size_kb": 27
+  }
+]

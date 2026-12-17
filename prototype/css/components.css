@@ -86,7 +86,9 @@
 }
 
 .subpage-header.has-right-pill {
-  padding-right: 106px;
+  justify-content: flex-start;
+  padding-left: 88px;
+  padding-right: 210px;
 }
 
 .back-btn {
@@ -190,6 +192,27 @@
   height: 22px;
 }
 
+.tab-item .tab-img-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.tab-item:not(.active) .tab-img-outline {
+  opacity: 0.72;
+}
+
+.tab-item .tab-img-sleep-active {
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.45));
+}
+
+.phone-screen.force-light .theme-night .tab-img-outline {
+  filter: brightness(0) opacity(0.58);
+}
+
 .tab-item span {
   font-size: 11px;
   font-weight: 600;
@@ -219,6 +242,15 @@
 .tab-item.active .tab-dot {
   opacity: 1;
   transform: scale(1);
+}
+
+.theme-night .tab-item.active .tab-dot {
+  width: 18px;
+  height: 2.5px;
+  border-radius: 99px;
+  background: var(--amber-bright);
+  margin-top: 2px;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.65);
 }
 
 /* iPhone Home 指示条 */

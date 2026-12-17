@@ -1,0 +1,119 @@
+/* 04、07、08 的白天外观。保留星空封面，在浅蓝底上延续琥珀播放键和淡紫晨记。 */
+.phone-screen.force-light .theme-night {
+  --day-violet: #6242ae;
+  --day-lilac: #f0ebff;
+  --day-ochre: #874703;
+  color-scheme: light;
+}
+.phone-screen.force-light .theme-night .wx-capsule {
+  --capsule-color: white;
+  --capsule-bg: rgba(13, 19, 36, .6);
+  --capsule-border: rgba(255, 255, 255, .27);
+}
+.phone-screen.force-light .theme-night :is(.night-hero-banner, .player-hero) .night-hero-fade {
+  background: linear-gradient(#0d132433, transparent 48%, #1b254609 74%, #eef1f83b 84%, var(--bg-page));
+}
+@media (max-width: 767px) and (max-height: 750px) {
+  .phone-screen.force-light .theme-night :is(.night-hero-banner, .player-hero) .night-hero-img {
+    object-position: center 43%;
+  }
+}
+.phone-screen.force-light .theme-night .home-indicator { background: #1e293b38; }
+.phone-screen.force-light .theme-night .bottom-tabbar .tab-item { color: #60677a; }
+.phone-screen.force-light .theme-night .bottom-tabbar .tab-item:not(.active) .mq-icon { --mq-ink: #777889; }
+.phone-screen.force-light .theme-night .bottom-tabbar .tab-item:not(.active) .mq-face {
+  opacity: .61;
+  filter: grayscale(.8);
+}
+.phone-screen.force-light .theme-night .bottom-tabbar .tab-item.active { color: #2a2528; filter: none; }
+.phone-screen.force-light .theme-night .bottom-tabbar .tab-item.active .mq-icon {
+  --mq-ink: #30282a;
+  --mq-honey: #ffb445;
+  --mq-iris: #cdbaff;
+}
+.phone-screen.force-light .theme-night .bottom-tabbar .tab-item.active .tab-dot { background: #ffae32; }
+.phone-screen.force-light .theme-night :is(button, input):focus-visible {
+  outline: 2px solid #7851d2;
+  outline-offset: 2px;
+}
+
+/* 助眠总览与播放器 */
+.phone-screen.force-light .theme-night .sleep-mini-player {
+  background: linear-gradient(115deg, #fffcf3, var(--bg-card-solid) 62%);
+  border-color: var(--border-card);
+}
+.phone-screen.force-light .theme-night .sleep-mini-wave-box { background: #fff0cf; }
+.phone-screen.force-light .theme-night .mini-bar { background: #e88b0a; }
+.phone-screen.force-light .theme-night .wave-bar-col { background: #c5cddd; }
+.phone-screen.force-light .theme-night .wave-bar-col.lit {
+  background: linear-gradient(#ffb52c, #e88606);
+  box-shadow: 0 0 5px #ffab204d;
+}
+.phone-screen.force-light .theme-night #player-total,
+.phone-screen.force-light .theme-night :where(
+  .sleep-mini-sub, .night-stretch small, .night-journal small, .night-journal-head > span:last-child,
+  .night-save-row, .night-chevron, .player-track-sub, .night-timer-label small, .night-foot small,
+  .journal-card p, .journal-status, .journal-text, .journal-days small
+) { color: var(--text-secondary); }
+.phone-screen.force-light .theme-night :is(
+  .night-permission, .journal-bar small, .journal-bar button, .journal-bed em
+) { color: var(--day-violet); }
+.phone-screen.force-light .theme-night :is(.night-journal-link, .bed-clock) {
+  background: var(--day-lilac);
+  color: var(--day-violet);
+}
+.phone-screen.force-light .theme-night :is(.night-timer-label, .bed-clock) .mq-icon {
+  --mq-ink: #463668;
+  --mq-iris: #cdbaff;
+}
+.phone-screen.force-light .theme-night #player-elapsed { color: var(--day-ochre); }
+.phone-screen.force-light .theme-night .night-timer-options button {
+  background: #f0f2f9;
+  color: var(--text-secondary);
+}
+.phone-screen.force-light .theme-night :is(.night-timer-options, .feeling-options) button[aria-pressed="true"] {
+  background: linear-gradient(145deg, #fff7e3, #ffeabb);
+  border-color: #e89824;
+  color: var(--day-ochre);
+}
+.phone-screen.force-light .theme-night .night-stop { color: var(--text-primary); }
+.phone-screen.force-light .theme-night .player-play-btn { box-shadow: 0 8px 24px #ed92004d; }
+
+/* 晨记导航、选中态与时间编辑 */
+.phone-screen.force-light .theme-night .journal-hero-text { color: white; bottom: 36px; }
+.phone-screen.force-light .theme-night .report-hero .night-hero-fade {
+  background: linear-gradient(180deg, #090e1e26, transparent 46%, #0d1324bd 80%, #353c54a6 87%, var(--bg-page));
+}
+.phone-screen.force-light .theme-night.scrolled .report-top-nav {
+  background: #f6f8fff2;
+  border-bottom: 1px solid var(--divider-color);
+}
+.phone-screen.force-light .theme-night.scrolled .report-nav-title { color: var(--text-primary); }
+.phone-screen.force-light .theme-night.scrolled .wx-capsule,
+.phone-screen.force-light .theme-night.scrolled .glass-circle {
+  --capsule-border: #1e293b22;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--capsule-border);
+}
+.phone-screen.force-light .theme-night #journal-facts { color: var(--text-secondary); }
+.phone-screen.force-light .theme-night .mq-face { --mq-zzz: #785abe; }
+.phone-screen.force-light .theme-night .feeling-options button {
+  background: #f4f3fc;
+  border-color: #e6e4f1;
+  color: var(--text-primary);
+}
+.phone-screen.force-light .theme-night .feeling-options button:hover { border-color: #de8c20; }
+.phone-screen.force-light .theme-night .journal-days button:not([aria-pressed=true]) { color: var(--text-primary); }
+.phone-screen.force-light .theme-night .journal-days button:not([aria-pressed=true]) i { background: #bdc6d7; }
+.phone-screen.force-light .theme-night .journal-days button[aria-pressed=true] small { color: #473110; }
+.phone-screen.force-light .theme-night .journal-tip { background: linear-gradient(110deg, #fff7e8, #fffcf4); border-color: #f6dfaf; }
+.phone-screen.force-light .theme-night .journal-tip > div { color: var(--day-ochre); }
+.phone-screen.force-light .theme-night .journal-tip .mq-icon { --mq-ink: #aa6514; }
+.phone-screen.force-light .theme-night .journal-field input {
+  color-scheme: light;
+  background: #f5f7fc;
+  color: var(--text-primary);
+  border-color: #c9d0e2;
+}
+.phone-screen.force-light .theme-night .journal-card .field-problem { color: #b53427; }

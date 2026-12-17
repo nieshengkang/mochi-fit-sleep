@@ -1,0 +1,285 @@
+/* 延续运动页的琥珀色和薄荷绿。周历与时长柱都可以打开当天的明细。 */
+.training-page :is(.week-dot-item, .sport-bar-col) {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.training-page :is(.week-dot-item, .sport-bar-col):disabled {
+  cursor: default;
+  opacity: .42;
+}
+.training-page .week-dot-circle {
+  width: 26px;
+  height: 26px;
+  font-size: 11.5px;
+  color: #52525B;
+}
+.training-page .week-dot-circle.done {
+  background: var(--mint);
+  border-color: transparent;
+  color: white;
+}
+.training-page .today .week-dot-circle {
+  outline: 2px solid var(--amber);
+  outline-offset: 1px;
+  border-color: transparent;
+  font-weight: 800;
+}
+.training-page .today .week-dot-circle:not(.done) {
+  color: #92400E;
+  background: var(--amber-soft);
+}
+.training-page .page-top-title { margin-bottom: 9px; }
+.training-page .week-dots-row { margin-bottom: 11px; }
+.training-page .sport-goal-card {
+  padding-block: 12px;
+  margin-bottom: 12px;
+  background: radial-gradient(ellipse at 80% 60%, #FFF0CC, transparent 51%), var(--bg-card);
+}
+.training-page .sport-goal-value {
+  gap: 6px;
+  margin: 6px 0;
+}
+.training-page .sport-goal-value strong { font-size: 40px; }
+.training-page .sport-goal-right { width: 43%; }
+.training-page .sport-warmup-cat { width: 123%; height: 170px; }
+.training-page .sport-primary-cta {
+  min-height: 42px;
+  font-size: 14px;
+}
+.train-safety,
+.train-chart-hint {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+.train-chart-hint { margin-top: 4px; }
+.training-page .qw-dur { display: block; }
+.training-page .qw-arrow { font-size: 20px; }
+.training-page .quick-workouts-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 8px;
+  margin-bottom: 12px;
+}
+.training-page .quick-workout-card { padding-block: 6px; }
+.training-page .weekly-trend-card { padding: 13px 16px 10px; }
+.training-page .trend-head-row { margin-bottom: 5px; }
+.training-page .trend-total-num { font-size: 23px; }
+.training-page .sport-bars-wrap {
+  padding: 0;
+  height: 99px;
+  --bar-maximum: 52px;
+  gap: 2px;
+  background: repeating-linear-gradient(to top, var(--divider-color) 0 1px, transparent 1px 30px)
+    left bottom 25px / 100% calc(100% - 26px) no-repeat;
+}
+.training-page .sport-bar-col { gap: 3px; }
+.training-page .sport-bar-label {
+  height: 22px;
+  line-height: 24px;
+  font-size: 12px;
+}
+.training-page .today .sport-bar-label {
+  color: #B45309;
+  font-weight: 800;
+}
+.sport-day-amount {
+  font-size: 12px;
+  color: #52525B;
+  font-weight: 600;
+}
+.train-details .train-total {
+  font-size: 13px;
+  color: #52525B;
+}
+.train-entry {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 14px 0;
+  font-size: 14px;
+}
+.train-entry + .train-entry { border-top: 1px solid var(--divider-color); }
+.train-entry img {
+  width: 44px;
+  object-fit: contain;
+}
+.train-entry small {
+  display: block;
+  margin-top: 4px;
+  color: #71717A;
+  font-size: 12px;
+}
+.train-entry button {
+  padding: 12px 8px;
+  margin-left: auto;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: #B91C1C;
+  white-space: nowrap;
+}
+.train-empty {
+  margin: 12px auto 22px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+.train-empty img { width: 106px; margin: 0 auto 12px; }
+
+/* 陪伴计时：短屏收紧留白、更小的视口仍能滚动查看全部操作。 */
+.training-page .subpage-header { padding-left: 56px; }
+.training-page .back-btn { width: 42px; height: 42px; top: 8px; left: 8px; }
+.training-page .timer-page-body {
+  overflow: auto;
+  padding-bottom: 32px;
+  scrollbar-width: none;
+}
+.training-page .timer-page-body > * { flex-shrink: 0; }
+.training-page .timer-bubble { z-index: 1; }
+.train-float { animation: mochiFloat 2.8s ease-in-out infinite; }
+.training-page .countdown-ring-wrap svg {
+  width: 100%;
+  transform: rotate(-90deg);
+}
+.training-page #timer-ring-circle { transition: stroke-dashoffset .28s linear; }
+.train-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 14px 0;
+  text-align: center;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.train-times strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 24px;
+  color: var(--text-primary);
+  line-height: 1.15;
+}
+.train-times div:first-child { border-right: 1px solid var(--divider-color); }
+.train-times div:first-child strong { color: #047857; }
+.training-page .timer-controls-row {
+  gap: 48px;
+  padding-top: 13px;
+}
+.training-page .timer-ctrl-col { width: 74px; }
+.training-page .ctrl-caption { font-size: 13px; }
+.training-page .ctrl-stop-btn {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.train-hold-ring {
+  position: absolute;
+  inset: -6px;
+  width: 68px;
+  height: 68px;
+  pointer-events: none;
+  transform: rotate(-90deg);
+  color: var(--amber);
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+.holding .train-hold-ring { animation: finishHold var(--hold-time) linear forwards; }
+@keyframes finishHold { to { stroke-dashoffset: 0; } }
+
+.train-dialog { text-align: center; }
+.train-dialog img { margin: 0 auto 10px; width: 102px; }
+.train-dialog h3 { margin: 0; font-size: 19px; }
+.train-dialog p { font-size: 14px; line-height: 1.6; color: #52525B; margin: 9px 0 22px; }
+.train-dialog .modal-secondary-btn { margin-top: 10px; }
+.train-danger { color: #B91C1C; }
+
+.train-result {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px 32px;
+  justify-content: space-evenly;
+  gap: 20px;
+}
+.train-summary {
+  flex-shrink: 0;
+  padding: 22px 14px 28px;
+  text-align: center;
+  background: radial-gradient(circle at 50% 25%, #FFF1C8, transparent 46%), white;
+}
+.train-summary img {
+  width: 198px;
+  max-width: 74%;
+  margin: 0 auto 18px;
+  animation: mochiPop .38s ease-out;
+  filter: drop-shadow(0 12px 12px #B453091A);
+}
+.train-summary h2 { margin: 0; font-size: 22px; }
+.train-summary-meta { color: var(--text-secondary); font-size: 13px; margin-top: 10px; }
+.train-summary strong {
+  display: block;
+  font-size: 42px;
+  margin: 3px auto 14px;
+}
+.train-summary-status {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #92400E;
+  background: #FEF3C7;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.train-next { display: grid; gap: 12px; flex-shrink: 0; }
+.train-rain {
+  background: #1B243F;
+  box-shadow: 0 8px 20px #19264420;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+}
+.train-rain svg { width: 18px; height: 18px; color: var(--amber-bright); }
+@media (max-width: 360px) {
+  .demo-mode .training-page .subpage-header { padding-right: 142px; padding-left: 52px; }
+  .demo-mode .training-page .subpage-title { font-size: 14px; }
+  .training-page .sport-primary-cta { padding-inline: 8px; font-size: 13px; }
+  .training-page .sport-goal-right { width: 41%; }
+  .training-page .quick-workout-card { gap: 5px; }
+  .training-page .qw-icon-3d,
+  .training-page .qw-icon-3d img { width: 38px; height: 42px; }
+  .train-safety { font-size: 11px; }
+}
+@media (max-width: 767px) and (max-height: 750px) {
+  .training-page .page-top-title { margin-bottom: 8px; }
+  .training-page .week-dots-row,
+  .training-page .sport-goal-card,
+  .training-page .quick-workouts-grid { margin-bottom: 10px; }
+  .training-page .sport-goal-card { padding: 10px 12px 10px 16px; }
+  .training-page .sport-warmup-cat { height: 150px; }
+  .training-page .sport-goal-value { margin: 3px 0; }
+  .training-page .sport-goal-value strong { font-size: 32px; }
+  .training-page .quick-workout-card { padding-block: 4px; }
+  .training-page .weekly-trend-card { padding: 10px 14px; }
+  .training-page .sport-bars-wrap { height: 90px; --bar-maximum: 44px; }
+  .training-page .timer-cat-img { width: 22vh; height: 22vh; }
+  .training-page .countdown-ring-wrap { width: 22vh; height: 22vh; }
+  .training-page .countdown-digits { font-size: 30px; }
+  .training-page .timer-stage-card { padding: 12px; }
+  .training-page .timer-page-body { gap: 8px; padding-bottom: 18px; }
+  .training-page .train-times { padding: 10px 0; }
+  .train-summary img { width: 22vh; }
+  .train-summary { padding-top: 16px; padding-bottom: 18px; }
+}
+@media (min-width: 360px) and (max-width: 767px) and (max-height: 705px) {
+  .training-page .trend-head-row { margin-bottom: 3px; }
+  .training-page .trend-head-row > div:first-child { display: flex; align-items: baseline; gap: 8px; }
+  .training-page .sport-bars-wrap { height: 80px; --bar-maximum: 34px; }
+}
+@media (max-width: 767px) and (max-height: 610px) {
+  .training-page .timer-controls-row { padding: 6px 0 0; }
+  .training-page .timer-cat-img { height: 20vh; }
+  .training-page .ctrl-pause-btn { width: 64px; height: 64px; margin-top: -4px; }
+  .train-result { padding: 8px 16px 22px; gap: 12px; }
+  .train-summary img { width: 18vh; margin-bottom: 10px; }
+}

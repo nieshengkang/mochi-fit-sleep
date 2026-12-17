@@ -1,0 +1,142 @@
+/* 浅色页面切到夜间。沿用助眠页的星蓝底和琥珀高光。 */
+.phone-screen.force-dark .theme-day {
+  --text-secondary: #b0bdd5;
+  --text-tertiary: #8e9fbd;
+  --night-gold: #ffcf76;
+  --night-mint: #7ae4be;
+  --night-lilac: #c7b2ff;
+  --night-halo: radial-gradient(ellipse at 78% 56%, #8e6c564f, transparent 54%);
+}
+.phone-screen.force-dark .theme-day .home-indicator { background: #f4f4f538; }
+.phone-screen.force-dark .theme-day .bottom-tabbar .tab-item { color: var(--text-secondary); }
+.phone-screen.force-dark .theme-day .tab-item:not(.active) .mq-icon { --mq-ink: var(--text-secondary); }
+.phone-screen.force-dark .theme-day .tab-item.active { color: var(--night-gold); }
+.phone-screen.force-dark .theme-day .tab-item.active .mq-icon {
+  --mq-ink: var(--night-gold);
+  --mq-honey: #ffbc50;
+  --mq-paper: #3c3341;
+}
+.phone-screen.force-dark .theme-day .tab-item .mq-face {
+  opacity: 1;
+  filter: drop-shadow(0 0 1.5px #ffdda7);
+}
+.phone-screen.force-dark .theme-day .tab-item.active .tab-dot {
+  background: var(--night-gold);
+  box-shadow: 0 0 7px #ffc86380;
+}
+.phone-screen.force-dark .theme-day :is(.login-deco-icon, .home-greeting, .ring-card-title, .setting-left, .profile-stat-label) .mq-icon {
+  --mq-ink: #e1e7ff;
+  --mq-paper: #303955;
+  --mq-honey: #d99334;
+  --mq-iris: #9673cb;
+  --mq-mint: #31856d;
+  --mq-sky: #40729d;
+}
+.phone-screen.force-dark .theme-day :is(.skip-link, .agreement-row, .account-local-note) { color: var(--text-secondary); }
+.phone-screen.force-dark .theme-day .login-halo-circle {
+  background: radial-gradient(circle, #ffe3a881 0%, #ffd28b24 56%, transparent 72%);
+}
+.phone-screen.force-dark .theme-day .agree-checkbox:not(.checked) { background: #1b233a; border-color: #a1b0cf; }
+
+/* 今日，保留时段配色与晨间快捷记录。 */
+.phone-screen.force-dark .theme-day .daily-hero,
+.phone-screen.force-dark .theme-day .account-award {
+  background: var(--night-halo), var(--bg-warm-cream);
+  border-color: #483b39;
+}
+.phone-screen.force-dark .theme-day.at-dusk .daily-hero {
+  background: radial-gradient(ellipse at 76% 57%, #594777, transparent 54%),
+              linear-gradient(130deg, #1e2443, #31294c);
+  border-color: #403764;
+}
+.phone-screen.force-dark .theme-day .daily-kicker { color: var(--night-gold); }
+.phone-screen.force-dark .theme-day .daily-hero h1 { color: var(--text-primary); }
+.phone-screen.force-dark .theme-day :is(.daily-hero, .account-award) p { color: #d3d7e5; }
+.phone-screen.force-dark .theme-day .home-feelings { background: #121a31ad; border-color: var(--divider-color); }
+.phone-screen.force-dark .theme-day .daily-skip { color: var(--text-secondary); }
+.phone-screen.force-dark .theme-day .feeling-options button {
+  color: var(--text-primary);
+  background: #26314f;
+  border-color: #37456a;
+}
+.phone-screen.force-dark .theme-day .feeling-options button:hover { border-color: var(--night-gold); }
+.phone-screen.force-dark .theme-day .feeling-options .mq-face { --mq-zzz: var(--night-lilac); }
+.phone-screen.force-dark .theme-day .daily-move { --soft: #193937; --light: #246657; --hue: #45d6a6; }
+.phone-screen.force-dark .theme-day .daily-rest { --soft: #332952; --light: #564286; --hue: #aa8cff; }
+.phone-screen.force-dark .theme-day .daily-orbit {
+  background: radial-gradient(closest-side, #1b243f, var(--soft));
+  box-shadow: inset 0 0 0 3px #141d33;
+}
+.phone-screen.force-dark .theme-day .daily-orbit small { color: var(--text-secondary); }
+.phone-screen.force-dark .theme-day .daily-move .daily-foot { color: var(--night-mint); }
+.phone-screen.force-dark .theme-day .daily-rest .daily-foot { color: var(--night-lilac); }
+.phone-screen.force-dark .theme-day .home-cta-sport,
+.phone-screen.force-dark .theme-day .sport-primary-cta,
+.phone-screen.force-dark .theme-day .train-next [data-action="train-save"] {
+  background: linear-gradient(135deg, #ffce65, #ff9e43);
+  color: #36210a;
+  box-shadow: 0 5px 18px #ffac3825;
+}
+.phone-screen.force-dark .theme-day .home-cta-sport .mq-icon { --mq-ink: #392514; --mq-paper: transparent; --mq-honey: #ffe2a5; }
+.phone-screen.force-dark .theme-day .home-cta-sleep .mq-icon { --mq-ink: #e2d6ff; --mq-honey: #9e77ea; }
+.phone-screen.force-dark .theme-day.at-dusk .home-cta-sport { background: #1a413f; color: #abf3d6; box-shadow: none; }
+.phone-screen.force-dark .theme-day.at-dusk .home-cta-sport .mq-icon { --mq-ink: #abf3d6; --mq-honey: #2e8069; }
+.phone-screen.force-dark .theme-day.at-dusk .home-cta-sleep { background: #baa3ff; color: #281453; }
+.phone-screen.force-dark .theme-day.at-dusk .home-cta-sleep .mq-icon { --mq-ink: #39205f; --mq-honey: #ffe59c; }
+.phone-screen.force-dark .theme-day .recap-icon { background: #3d3543; }
+.phone-screen.force-dark .theme-day .recap-icon .mq-icon { --mq-ink: var(--night-gold); }
+
+/* 运动和训练结算 */
+.phone-screen.force-dark .theme-day .sport-goal-card { background: var(--night-halo), var(--bg-card); }
+.phone-screen.force-dark .theme-day .week-dot-circle:not(.done) { color: #d0d8e9; border-color: #58688e; }
+.phone-screen.force-dark .theme-day .today .week-dot-circle:not(.done) {
+  color: var(--night-gold); border-color: transparent; background: #503622;
+}
+.phone-screen.force-dark .theme-day .countdown-ring-wrap circle:first-of-type { stroke: #344368; }
+.phone-screen.force-dark .theme-day .train-times div:first-child strong { color: var(--night-mint); }
+.phone-screen.force-dark .theme-day .ctrl-stop-btn { background: #283553; box-shadow: inset 0 0 0 1px #404e72; }
+.phone-screen.force-dark .theme-day .train-summary { background: radial-gradient(circle at 50% 28%, #69514980, transparent 47%), var(--bg-card); }
+.phone-screen.force-dark .theme-day .train-rain { background: #38305d; border: 1px solid #605185; }
+.phone-screen.force-dark .theme-day .train-next .modal-secondary-btn { border-color: #414e71; }
+
+/* 我的与衣橱 */
+.phone-screen.force-dark .theme-day .profile-stat-num { color: var(--text-primary); }
+.phone-screen.force-dark .theme-day :is(.profile-stat-label, .profile-stat-num small) { color: var(--text-secondary); }
+.phone-screen.force-dark .theme-day .profile-stat-col + button::before { border-color: var(--divider-color); }
+.phone-screen.force-dark .theme-day .setting-row + .setting-row::before { background: var(--divider-color); }
+.phone-screen.force-dark .theme-day .toggle-switch:not(.on) { background: #495878; }
+.phone-screen.force-dark .theme-day :is(.account-award-label, .wardrobe-entry-btn, .train-summary-status, .outfit-status-pill.wearing) {
+  color: var(--night-gold);
+  background: #493723;
+  border-color: transparent;
+}
+.phone-screen.force-dark .theme-day :is(.account-award-label, .wardrobe-entry-btn) .mq-icon {
+  --mq-ink: var(--night-gold); --mq-sky: #9b6741; --mq-hanger: #ffb64d;
+}
+.phone-screen.force-dark .theme-day .account-award button { color: #332713; background: var(--night-gold); }
+.phone-screen.force-dark .theme-day .account-award button + button { color: #ebe2ff; background: #4b3e78; }
+.phone-screen.force-dark .theme-day .wardrobe-stage-card:not(.sleep-scene) {
+  --stage-glow: #705343;
+  background: radial-gradient(ellipse at 50% 59%, var(--stage-glow), var(--bg-card) 74%);
+  border-color: var(--border-card);
+}
+.phone-screen.force-dark .theme-day .wardrobe-stage-card[data-outfit="cloud_cap"] { --stage-glow: #456bbd; }
+.phone-screen.force-dark .theme-day .wardrobe-stage-card[data-outfit="aurora_phones"] { --stage-glow: #694898; }
+.phone-screen.force-dark .theme-day .wardrobe-star .mq-icon { --mq-ink: #ffdf9c; --mq-honey: #ffc664; }
+.phone-screen.force-dark .theme-day .wardrobe-stage-card[data-outfit="aurora_phones"] .mq-icon { --mq-ink: #e0caff; --mq-honey: #d9b7ff; }
+.phone-screen.force-dark .theme-day .wardrobe-podium {
+  background: linear-gradient(180deg, #eef1ff4d, #abb5f111);
+  box-shadow: 0 10px 20px #060b212e;
+}
+.phone-screen.force-dark .theme-day .outfit-item-card.selected { background: #322b2a; }
+.phone-screen.force-dark .theme-day .outfit-item-card.locked-card { background: #131a30; }
+.phone-screen.force-dark .theme-day .outfit-lock-badge .mq-icon { --mq-ink: #b9c6e0; --mq-sky: #333e59; }
+.phone-screen.force-dark .theme-day .outfit-item-card .outfit-thumb-box {
+  background: radial-gradient(ellipse closest-side, #a7baff35, transparent);
+}
+.phone-screen.force-dark .theme-day .outfit-status-pill.owned { color: var(--night-mint); background: #173e38; }
+.phone-screen.force-dark .theme-day .outfit-status-pill.trying { color: #ddccff; background: #473961; }
+.phone-screen.force-dark .theme-day :is(.outfit-status-pill.locked, .wardrobe-save-btn:disabled) {
+  color: var(--text-secondary);
+  background: #2b3651;
+}

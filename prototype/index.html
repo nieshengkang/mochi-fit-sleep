@@ -2,94 +2,67 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>煤球运动睡眠助手 · 9 页高保真交互原型</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>煤球运动睡眠助手 · V1.0 图标精修版</title>
+  <link rel="icon" href="../assets/ip/ip_master.webp">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/shell.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/training.css">
+  <link rel="stylesheet" href="css/night.css">
+  <link rel="stylesheet" href="css/account.css">
+  <link rel="stylesheet" href="css/daily.css">
+  <link rel="stylesheet" href="css/icons.css">
+  <link rel="stylesheet" href="css/dark.css">
+  <link rel="stylesheet" href="css/light.css">
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/trends.css">
   <script defer src="js/data.js"></script>
   <script defer src="js/state.js"></script>
   <script defer src="js/icons.js"></script>
   <script defer src="js/audio.js"></script>
   <script defer src="js/pages.js"></script>
   <script defer src="js/modals.js"></script>
+  <script defer src="js/theme.js"></script>
+  <script defer src="js/trends.js"></script>
+  <script defer src="js/training.js"></script>
+  <script defer src="js/night.js"></script>
+  <script defer src="js/account.js"></script>
+  <script defer src="js/journal.js"></script>
   <script defer src="js/app.js"></script>
+  <script defer src="js/gallery.js"></script>
 </head>
 <body>
   <main class="prototype-stage">
-    <!-- 桌面端可折叠控制台（手机端自动隐藏） -->
-    <aside id="dev-console" class="dev-console" aria-label="页面快速直达与状态预览控制台">
+    <aside id="dev-console" class="dev-console" aria-label="原型控制台">
       <div class="console-header">
         <div class="console-brand">
           <img class="console-avatar" src="../assets/ip/ip_master.webp" alt="煤球">
           <div class="console-title-text">
-            <strong>煤球高保真原型</strong>
-            <span>9 页全链路 · 375 × 812</span>
+            <strong>煤球运动睡眠助手</strong>
+            <span>V1.0　·　图标精修版</span>
           </div>
         </div>
-        <button id="console-toggle-btn" class="console-toggle-btn" data-action="toggle-console" title="展开/收起控制台" aria-label="展开或收起控制台">‹</button>
+        <button id="console-toggle-btn" class="console-toggle-btn" data-action="toggle-console" aria-label="展开或收起控制台">‹</button>
       </div>
-
       <div class="console-body">
+        <div id="demo-tools"></div>
         <div>
-          <div class="console-section-label">页面快速直达（01 ~ 09）</div>
-          <div class="console-nav-list">
-            <button class="console-nav-btn active" data-action="goto" data-page="login">
-              <span>01 欢迎与微信登录</span><span class="console-nav-tag">引导</span>
-            </button>
-            <button class="console-nav-btn" data-action="goto" data-page="home">
-              <span>02 首页 · 今日状态舱</span><span class="console-nav-tag">Tab 1</span>
-            </button>
-            <button class="console-nav-btn" data-action="goto" data-page="sport">
-              <span>03 运动打卡中心</span><span class="console-nav-tag">Tab 2</span>
-            </button>
-            <button class="console-nav-btn" data-action="goto" data-page="sleep">
-              <span>04 助眠与睡眠总览</span><span class="console-nav-tag dark-tag">Tab 3</span>
-            </button>
-            <button class="console-nav-btn" data-action="goto" data-page="profile">
-              <span>05 我的与煤球徽章馆</span><span class="console-nav-tag">Tab 4</span>
-            </button>
-            <button class="console-nav-btn" data-action="goto" data-page="sport-timer">
-              <span>06 运动计时伴随页</span><span class="console-nav-tag">二级</span>
-            </button>
-            <button class="console-nav-btn" data-action="goto" data-page="sleep-player">
-              <span>07 助眠混音播放器</span><span class="console-nav-tag dark-tag">二级</span>
-            </button>
-            <button class="console-nav-btn" data-action="goto" data-page="sleep-report">
-              <span>08 睡眠深度分析报告</span><span class="console-nav-tag dark-tag">二级</span>
-            </button>
-            <button class="console-nav-btn" data-action="goto" data-page="wardrobe">
-              <span>09 煤球装扮衣橱</span><span class="console-nav-tag">二级</span>
-            </button>
-          </div>
+          <div class="console-section-label">页面直达</div>
+          <div id="page-links" class="console-nav-list"></div>
         </div>
-
-        <div>
-          <div class="console-section-label">系统状态弹窗预览</div>
-          <div class="console-state-grid">
-            <button class="console-action-btn" data-action="preview-state" data-state="empty">
-              <span>🔍</span><span>空状态</span>
-            </button>
-            <button class="console-action-btn danger" data-action="preview-state" data-state="error">
-              <span>⚡</span><span>网络异常</span>
-            </button>
-          </div>
-        </div>
-
         <div class="console-meta-bar">
-          <span>活力豆：<strong id="console-beans-val" class="num">✦ 1,280</strong></span>
-          <button class="console-reset-btn" data-action="reset-demo">重置演示</button>
+          <span id="console-status"></span>
+          <button class="console-reset-btn" data-action="toggle-network"></button>
         </div>
       </div>
     </aside>
-
-    <!-- 居中 375×812 高保真设备框（手机端自动全屏无框） -->
     <div id="phone-frame-wrapper" class="phone-frame-wrapper">
       <div class="phone-bezel">
         <div id="phone-screen" class="phone-screen">
           <div id="page-root" style="width:100%;height:100%;"></div>
-          <div id="modal-overlay" class="modal-overlay"></div>
+          <div id="modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-label="操作选项"></div>
           <div id="toast-pill" class="toast-pill" role="status" aria-live="polite"></div>
         </div>
       </div>
