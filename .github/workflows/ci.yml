@@ -1,0 +1,141 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+# PR 迭代时取消同一 PR 的过期 run；
+# push 到 develop / main 作为合并验收证据，每个 run 独立分组且不取消。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # 仅在 PR 上按改动路径分类；push 到 develop / main 跳过过滤并触发全量检查。
+  # 分类原则：宁多跑不漏跑——未归类路径走 other=true 触发全量。
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name == 'pull_request'
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      contract: ${{ steps.filter.outputs.contract }}
+      ci: ${{ steps.filter.outputs.ci }}
+      other: ${{ steps.filter.outputs.other }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          predicate-quantifier: 'some-with-excludes'
+          filters: |
+            backend:
+              - 'backend/**'
+              - 'docs/03-database/**'
+            frontend:
+              - 'frontend/**'
+            contract:
+              - 'e2e/**'
+              - 'docs/00-ssot/**'
+              - 'docs/04-api/**'
+              - 'planning/ccr/**'
+            ci:
+              - '.github/workflows/**'
+            other:
+              - '**'
+              - '!backend/**'
+              - '!frontend/**'
+              - '!docs/**'
+              - '!planning/**'
+              - '!e2e/**'
+              - '!.github/**'
+              - '!assets/**'
+              - '!产品形象ip/**'
+              - '!图标精修版/**'
+              - '!**/*.md'
+      - name: Record path filter outcome
+        run: |
+          echo "### CI path filter (PR only; push to develop/main runs full suite)" >> "$GITHUB_STEP_SUMMARY"
+          echo "backend=${{ steps.filter.outputs.backend }} frontend=${{ steps.filter.outputs.frontend }} contract=${{ steps.filter.outputs.contract }} ci=${{ steps.filter.outputs.ci }} other=${{ steps.filter.outputs.other }}" >> "$GITHUB_STEP_SUMMARY"
+
+  # 仓库治理基线检查（开箱即用，确保关键治理文件存在且无未解决的合并冲突标记）
+  governance-check:
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify required governance files
+        shell: bash
+        run: |
+          for f in AGENTS.md WORK_STATE.md WORK_EXECUTION_PROTOCOL.md .ai/OWNERSHIP.md; do
+            if [ ! -f "$f" ]; then
+              echo "Missing required governance file: $f"
+              exit 1
+            fi
+          done
+      - name: Reject unresolved git merge conflict markers
+        shell: bash
+        run: |
+          if git grep -nE '^(<{7}|={7}|>{7})' -- ':!.github/workflows/ci.yml'; then
+            echo "Found unresolved merge conflict markers!"
+            exit 1
+          fi
+
+  # ============================================================================
+  # 新项目接入代码后，按需取消以下 Job 注释并替换为你的真实构建/测试/架构门禁命令
+  # ============================================================================
+
+  # backend:
+  #   needs: changes
+  #   if: >-
+  #     ${{ !cancelled() && (
+  #     needs.changes.result == 'skipped' ||
+  #     needs.changes.outputs.backend == 'true' ||
+  #     needs.changes.outputs.ci == 'true' ||
+  #     needs.changes.outputs.other == 'true' ) }}
+  #   runs-on: ubuntu-latest
+  #   timeout-minutes: 30
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - name: Run architecture & dependency checks
+  #       run: echo "Replace with your architecture gate script"
+  #     - name: Run backend unit & integration tests
+  #       run: echo "Replace with your backend test command"
+
+  # frontend:
+  #   needs: changes
+  #   if: >-
+  #     ${{ !cancelled() && (
+  #     needs.changes.result == 'skipped' ||
+  #     needs.changes.outputs.frontend == 'true' ||
+  #     needs.changes.outputs.ci == 'true' ||
+  #     needs.changes.outputs.other == 'true' ) }}
+  #   runs-on: ubuntu-latest
+  #   timeout-minutes: 20
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - name: Typecheck, lint & build
+  #       run: echo "Replace with npm ci && npm run typecheck && npm run build"
+
+  # contract-smoke:
+  #   needs: changes
+  #   if: >-
+  #     ${{ !cancelled() && (
+  #     needs.changes.result == 'skipped' ||
+  #     needs.changes.outputs.contract == 'true' ||
+  #     needs.changes.outputs.ci == 'true' ||
+  #     needs.changes.outputs.other == 'true' ) }}
+  #   runs-on: ubuntu-latest
+  #   timeout-minutes: 10
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - name: Validate OpenAPI / contract smoke tests
+  #       run: echo "Replace with your contract smoke test"

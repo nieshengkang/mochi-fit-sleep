@@ -1,0 +1,23 @@
+name: QA Task
+description: QA / 契约 / 并发 / E2E / 故障注入验证任务
+title: "[QA] "
+labels: ["qa"]
+body:
+  - type: input
+    id: target
+    attributes:
+      label: Target Task / Feature
+    validations:
+      required: true
+  - type: textarea
+    id: invariant
+    attributes:
+      label: Business Invariants（需独立验证的业务不变量）
+    validations:
+      required: true
+  - type: textarea
+    id: cases
+    attributes:
+      label: Test Cases & Real-vs-Mock Scope
+    validations:
+      required: true

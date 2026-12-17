@@ -1,0 +1,10 @@
+# 默认审核人（多人协作或新项目请按需调整）
+* @nieshengkang
+
+# 保护基线与核心契约
+/AGENTS.md @nieshengkang
+/WORK_EXECUTION_PROTOCOL.md @nieshengkang
+/docs/00-ssot/ @nieshengkang
+/docs/02-architecture/ @nieshengkang
+/docs/04-api/ @nieshengkang
+/.github/ @nieshengkang

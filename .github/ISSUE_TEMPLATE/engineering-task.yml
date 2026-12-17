@@ -1,0 +1,45 @@
+name: Engineering Task
+description: 可交给 AI Worker 执行的开发任务或垂直切片
+title: "[TASK] "
+labels: ["engineering"]
+body:
+  - type: input
+    id: owner
+    attributes:
+      label: Owner Role
+      placeholder: "backend / frontend / qa"
+    validations:
+      required: true
+  - type: input
+    id: dependencies
+    attributes:
+      label: Dependencies
+      placeholder: "无 / 依赖 TASK-xxx 或 CCR-xxx"
+  - type: textarea
+    id: source
+    attributes:
+      label: SSOT / PRD / Contract Source
+    validations:
+      required: true
+  - type: textarea
+    id: allowed
+    attributes:
+      label: Allowed Modules
+    validations:
+      required: true
+  - type: textarea
+    id: forbidden
+    attributes:
+      label: Forbidden Modules
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Required Tests
+    validations:
+      required: true
