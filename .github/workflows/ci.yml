@@ -9,15 +9,12 @@ on:
 permissions:
   contents: read
 
-# PR 迭代时取消同一 PR 的过期 run；
-# push 到 develop / main 作为合并验收证据，每个 run 独立分组且不取消。
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # 仅在 PR 上按改动路径分类；push 到 develop / main 跳过过滤并触发全量检查。
-  # 分类原则：宁多跑不漏跑——未归类路径走 other=true 触发全量。
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -64,7 +61,6 @@ jobs:
           echo "### CI path filter (PR only; push to develop/main runs full suite)" >> "$GITHUB_STEP_SUMMARY"
           echo "backend=${{ steps.filter.outputs.backend }} frontend=${{ steps.filter.outputs.frontend }} contract=${{ steps.filter.outputs.contract }} ci=${{ steps.filter.outputs.ci }} other=${{ steps.filter.outputs.other }}" >> "$GITHUB_STEP_SUMMARY"
 
-  # 仓库治理基线检查（开箱即用，确保关键治理文件存在且无未解决的合并冲突标记）
   governance-check:
     needs: changes
     if: ${{ !cancelled() }}
@@ -72,6 +68,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
       - name: Verify required governance files
         shell: bash
         run: |
@@ -88,54 +87,189 @@ jobs:
             echo "Found unresolved merge conflict markers!"
             exit 1
           fi
+      - name: Run W0/W1 planning DAG and PRD coverage checks
+        run: python -B -X utf8 planning/progress/2026-12-18/p1-app/verify.py
 
-  # ============================================================================
-  # 新项目接入代码后，按需取消以下 Job 注释并替换为你的真实构建/测试/架构门禁命令
-  # ============================================================================
+  architecture-and-isolation-gates:
+    needs: changes
+    if: >-
+      ${{ !cancelled() && (
+      needs.changes.result == 'skipped' ||
+      needs.changes.outputs.backend == 'true' ||
+      needs.changes.outputs.frontend == 'true' ||
+      needs.changes.outputs.contract == 'true' ||
+      needs.changes.outputs.ci == 'true' ||
+      needs.changes.outputs.other == 'true' ) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install PyYAML for OpenAPI and gate checks
+        run: python -m pip install --no-cache-dir pyyaml
+      - name: Run architecture, release isolation, and OpenAPI gates
+        run: python -B -X utf8 e2e/gates/check_architecture_and_isolation.py
+      - name: Run independent positive and negative gate tests
+        run: python -B -X utf8 -m unittest discover -s e2e/gates -v
 
-  # backend:
-  #   needs: changes
-  #   if: >-
-  #     ${{ !cancelled() && (
-  #     needs.changes.result == 'skipped' ||
-  #     needs.changes.outputs.backend == 'true' ||
-  #     needs.changes.outputs.ci == 'true' ||
-  #     needs.changes.outputs.other == 'true' ) }}
-  #   runs-on: ubuntu-latest
-  #   timeout-minutes: 30
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - name: Run architecture & dependency checks
-  #       run: echo "Replace with your architecture gate script"
-  #     - name: Run backend unit & integration tests
-  #       run: echo "Replace with your backend test command"
+  backend:
+    needs: changes
+    if: >-
+      ${{ !cancelled() && (
+      needs.changes.result == 'skipped' ||
+      needs.changes.outputs.backend == 'true' ||
+      needs.changes.outputs.ci == 'true' ||
+      needs.changes.outputs.other == 'true' ) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci_isolated_root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_isolated_root"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Validate backend Docker Compose configuration
+        working-directory: backend
+        env:
+          MOCHI_MYSQL_ROOT_PASSWORD: ci_placeholder_root
+          MOCHI_DB_USER: mochi_app
+          MOCHI_DB_PASSWORD: ci_placeholder_password
+          MOCHI_DB_NAME: mochi_test_isolated
+        run: docker compose -f docker-compose.yml config -q
+      - name: Install frozen backend dependencies
+        working-directory: backend
+        run: uv sync --frozen
+      - name: Run backend integration tests against isolated MySQL 8.4
+        working-directory: backend
+        env:
+          MOCHI_TEST_MYSQL_ADMIN_URL: mysql+pymysql://root:ci_isolated_root@127.0.0.1:3306/mysql
+        run: uv run pytest -v
 
-  # frontend:
-  #   needs: changes
-  #   if: >-
-  #     ${{ !cancelled() && (
-  #     needs.changes.result == 'skipped' ||
-  #     needs.changes.outputs.frontend == 'true' ||
-  #     needs.changes.outputs.ci == 'true' ||
-  #     needs.changes.outputs.other == 'true' ) }}
-  #   runs-on: ubuntu-latest
-  #   timeout-minutes: 20
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - name: Typecheck, lint & build
-  #       run: echo "Replace with npm ci && npm run typecheck && npm run build"
+  frontend-android:
+    needs: changes
+    if: >-
+      ${{ !cancelled() && (
+      needs.changes.result == 'skipped' ||
+      needs.changes.outputs.frontend == 'true' ||
+      needs.changes.outputs.ci == 'true' ||
+      needs.changes.outputs.other == 'true' ) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: 'stable'
+          cache: true
+      - name: Print Flutter toolchain version
+        working-directory: frontend
+        run: flutter --version
+      - name: Fetch Flutter dependencies
+        working-directory: frontend
+        run: flutter pub get
+      - name: Run Flutter static analysis
+        working-directory: frontend
+        run: flutter analyze
+      - name: Run Flutter widget tests
+        working-directory: frontend
+        run: flutter test
+      - name: Build Android debug APK
+        working-directory: frontend
+        run: flutter build apk --debug
 
-  # contract-smoke:
-  #   needs: changes
-  #   if: >-
-  #     ${{ !cancelled() && (
-  #     needs.changes.result == 'skipped' ||
-  #     needs.changes.outputs.contract == 'true' ||
-  #     needs.changes.outputs.ci == 'true' ||
-  #     needs.changes.outputs.other == 'true' ) }}
-  #   runs-on: ubuntu-latest
-  #   timeout-minutes: 10
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - name: Validate OpenAPI / contract smoke tests
-  #       run: echo "Replace with your contract smoke test"
+  frontend-ios-unsigned:
+    needs: changes
+    if: >-
+      ${{ !cancelled() && (
+      needs.changes.result == 'skipped' ||
+      needs.changes.outputs.frontend == 'true' ||
+      needs.changes.outputs.ci == 'true' ||
+      needs.changes.outputs.other == 'true' ) }}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: 'stable'
+          cache: true
+      - name: Print Flutter toolchain version
+        working-directory: frontend
+        run: flutter --version
+      - name: Fetch Flutter dependencies
+        working-directory: frontend
+        run: flutter pub get
+      - name: Build unsigned iOS runner
+        working-directory: frontend
+        run: flutter build ios --no-codesign
+
+  ci-summary:
+    needs:
+      - changes
+      - governance-check
+      - architecture-and-isolation-gates
+      - backend
+      - frontend-android
+      - frontend-ios-unsigned
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report CI execution matrix and explicit not-executed boundaries
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RES_CHANGES: ${{ needs.changes.result }}
+          RES_GOV: ${{ needs.governance-check.result }}
+          RES_GATES: ${{ needs.architecture-and-isolation-gates.result }}
+          RES_BACKEND: ${{ needs.backend.result }}
+          RES_ANDROID: ${{ needs.frontend-android.result }}
+          RES_IOS: ${{ needs.frontend-ios-unsigned.result }}
+        run: |
+          {
+            echo "## CI Execution Summary (event: ${EVENT_NAME})"
+            echo ""
+            echo "| Job | Result |"
+            echo "|---|---|"
+            echo "| changes | ${RES_CHANGES} |"
+            echo "| governance-check | ${RES_GOV} |"
+            echo "| architecture-and-isolation-gates | ${RES_GATES} |"
+            echo "| backend (MySQL 8.4) | ${RES_BACKEND} |"
+            echo "| frontend-android | ${RES_ANDROID} |"
+            echo "| frontend-ios-unsigned (macos-latest) | ${RES_IOS} |"
+            echo ""
+            echo "### Explicitly NOT Executed by CI (Requires Physical Device / External Gates)"
+            echo "- BLE heart rate / calorie physical device verification (APP-05 / APP-06, gated by GH)"
+            echo "- 15/30/60 min lockscreen audio & interruption verification (Q01 / APP-08)"
+            echo "- Real WeChat / Password / Apple login and account deletion SLA (GI / Q02)"
+            echo "- Production database migration or host capacity load testing"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          for r in "$RES_GOV" "$RES_GATES" "$RES_BACKEND" "$RES_ANDROID" "$RES_IOS"; do
+            if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then
+              echo "CI summary failed because a required job had status: $r"
+              exit 1
+            fi
+          done
