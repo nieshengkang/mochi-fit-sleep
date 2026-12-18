@@ -3,7 +3,7 @@
 - **提出方**：Backend Engineer（`APP-03` 任务产出）
 - **关联任务 / Issue**：`APP-03`（来源 `PRD §10–11`、`Q02`、`Q03`、`Q04`、`G0`、`CCR-20261218-APP-01`）
 - **当前 Contract**：`docs/03-database/`、`docs/04-api/` 目前仅含说明文件，尚无已批准生效的接口、Schema 或事件契约。
-- **状态**：**待契约审核人（`GC`）及对应业务门禁评审**；未获批前**不落入** `docs/03-database/` 或 `docs/04-api/`，不作为已生效契约，不得由客户端或服务端直接编码上线。
+- **状态**：**已批准（`GC` 基础会话与记录域于 2026-12-18 批准生效；正式基线已落盘至 [01-SCHEMA-会话与核心记录-v1.0.md](../../docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md)、[01-SESSION-RECORDS-Contract-v1.0.md](../../docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md) 与 [openapi.yaml](../../docs/04-api/openapi.yaml)）**。登录通道扩展（`GI + GC`）与手环/健康平台扩展（`GH + GC`）仍未批且默认关闭。
 - **发现的问题**（先用人话描述用户/系统会遇到什么问题）：
   原浏览器原型把用户状态全存在本机 `localStorage`，一旦换到双端 App + 服务端持久化，如果不在编码前把规则钉死，会出现 6 类典型事故：
   1. 断网重试或快速连点把同一条 10 分钟运动计成 2 次、甚至提前把奖杯发给非同一账号或重复授奖；
@@ -72,7 +72,7 @@
 |---|---|---|
 | `GET /api/v1/me` | 读取当前有效会话对应的账号概况、授权快照、当前穿戴、奖杯权益与注销状态 | 响应：`accountId`（脱敏对外标识）、`accountStatus`（`active` / `deleting`）、`consent`（`saveEnabled`, `consentVersion`, `policyVersion`）、`wardrobe`（`equippedOutfit`, `unlockedOutfits`, `trophy`）、`serverTimeMs` |
 | `POST /api/v1/auth/logout` | 幂等使当前会话令牌立即失效；不删除已确认账号历史 | 请求：`requestId`；响应：`loggedOut: true` |
-| `POST /api/v1/account/deletion-requests` | 发起账号注销申请，要求明确确认动作与告知版本；事务内把账号置为 `deleting`、使所有有效会话失效并进入注销异步清理 | 请求：`requestId`, `confirmText`, `policyVersion`；响应：`deletionRequestId`, `status`（`pending`/`processing`/`completed`）, `slaDeadlineAtMs`（受 `Q02` 裁决配置） |
+| `POST /api/v1/account/deletion-requests` | 发起账号注销申请，要求明确确认动作与告知版本；事务内把账号置为 `deleting`、使所有有效会话失效并进入注销异步清理 | 请求：`requestId`, `confirmText`, `policyVersion`；响应：`deletionRequestId`, `status`（`pending`/`processing`/`completed`）, `slaDeadlineAtMs`（`Q02` 已批定为契约层可配置 `MOCHI_DELETION_SLA_BUSINESS_DAYS`，默认 `15` 个工作日，正式上线前以法务定稿《隐私政策》为准） |
 | `GET /api/v1/account/deletion-requests/{deletionRequestId}` | 查询注销进度；支持以原注销凭据或受限状态令牌查询（仅允许查询本人申请） | 响应：`deletionRequestId`, `status`, `requestedAtMs`, `completedAtMs` |
 
 - **登录扩展待并审条款（`GI + GC` 单独签批）**：
@@ -129,7 +129,7 @@
   2. **时间对完整性**：`bedAtMs` 与 `wakeAtMs` 必须同为 `null` 或同时存在；若同时存在，`wakeAtMs > bedAtMs` 且 `wakeAtMs` 转北京时间的自然日必须等于 `wakeDay`；卧床时长分钟数由查询时动态计算，无时间时返回 `null`（绝不返回 `0` 参与均值）；
   3. **唯一性与乐观锁**：`journals` 表按 `(account_id, active_wake_day)` 设唯一约束（使用生成列或删除标记拆分，确保删除后允许该日重建而不冲突）；更新检查 `version = expectedVersion`，过期返回 `409 VERSION_CONFLICT` + 最新服务端快照；
   4. **原子跨日移动**：同一事务内按 `(min(fromWakeDay, toWakeDay), max(fromWakeDay, toWakeDay))` 固定顺序锁定两日记录，检查源日 `journalId` 与 `expectedVersion` 匹配且目标日无有效记录后一次完成迁移，目标日已占则返回 `409 TARGET_DAY_OCCUPIED` + 目标日快照，绝不允许“删了原日但目标日失败”；
-  5. **`Q04` 待联调确认点**：客户端草稿须锁定开始编辑时的 `wakeDay`（不随跨过午夜 00:00 自动跳日）；若需增加“超长卧床时长温柔提醒”，需在 `Q04` 明确提醒阈值及是否非阻断，服务端默认不设硬上限阻断。
+  5. **`Q04` 已批口径**：服务端**不设卧床时长硬上限**（不阻断保存）；客户端草稿须锁定开始编辑时的 `wakeDay`（不随跨过午夜 00:00 自动跳日），并在 `APP-14` 增加**超过 16 小时的非阻断温柔提醒**（提示确认日期，仍允许一键保存）。
 
 ---
 
@@ -189,6 +189,6 @@
 | `PRD 10.4` | 写入前核授权、复用活动号、同号异载冲突、晨记原子移日、删除优先、撤回清空队列 | §1.3、§2.2–2.4、§3 (`T2`, `T3`, `T5`, `T6`) |
 | `PRD 11.1–11.3` | UTC 毫秒/`YYYY-MM-DD`、`accountId` 仅取会话、6 运动/3 档助眠/6 装扮枚举、统一失败分支 | §1.1–1.4、§2.1–2.5 |
 | `PRD A03` & `§09` (`G0`) | 当前结果页单条有效运动例外；装扮保存独立于 `saveEnabled` | §2.3、§2.5、§3 (`T4`) |
-| `Q02`（法务与注销） | 协议/隐私版本记录、注销处理时限与状态查询（时限值待法务最终确定） | §2.1 `deletion-requests`、`policyVersion` |
-| `Q03`（弱网与多端并发） | 会话隔离、可撤回队列、穿戴后端核验、删除优先与注销态拦截 | §1.3、§2.1–2.5、§3 (`T1~T8`) |
-| `Q04`（晨记快照与跨午夜） | 分离确认快照与草稿、锁定编辑起床日、`clearTimes`、不设卧床硬上限（提醒阈值待确认） | §2.4 |
+| `Q02`（法务与注销） | 协议/隐私版本记录、注销处理时限与状态查询（2026-12-18 已批可配置 `DELETION_SLA_BUSINESS_DAYS`，默认 `15` 个工作日；法务条款待定稿） | §2.1 `deletion-requests`、`policyVersion` |
+| `Q03`（弱网与多端并发） | 会话隔离、可撤回队列、穿戴后端核验、删除优先与注销态拦截（基础契约已批，待并发联调实测） | §1.3、§2.1–2.5、§3 (`T1~T8`) |
+| `Q04`（晨记快照与跨午夜） | 分离确认快照与草稿、锁定编辑起床日、`clearTimes`、服务端无硬上限（2026-12-18 已批 `APP-14` 增加 `>16h` 非阻断温柔提醒） | §2.4 |
