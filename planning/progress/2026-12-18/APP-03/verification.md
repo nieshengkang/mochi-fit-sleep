@@ -2,7 +2,7 @@
 
 - **日期**：2026-12-18
 - **分支 / Worktree**：`feat/APP-03-session-records-contract`（`F:\chongwu\wt-app-03`）
-- **交付物**：[CCR-20261218-APP-03-session-records-contract.md](../../ccr/CCR-20261218-APP-03-session-records-contract.md)
+- **交付物**：[CCR-20261218-APP-03-session-records-contract.md](../../../ccr/CCR-20261218-APP-03-session-records-contract.md)
 
 ## 1. 检查命令与结果
 
