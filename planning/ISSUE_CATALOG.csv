@@ -2,7 +2,7 @@ issue_id,title,owner_role,wave,priority,status,dependencies,source,pr_or_evidenc
 APP-01,双端最小工程,frontend,1,P1,IN_PROGRESS,G0 GD GW,D00 Q06,feat/APP-01-dual-platform-scaffold,progress/2026-12-18/p1-app/issues.md#app-01
 APP-02,服务端最小工程,backend,1,P1,DONE,G0 GD GW,D00 Q03,feat/APP-02-backend-scaffold,progress/2026-12-18/p1-app/issues.md#app-02
 APP-03,会话与记录契约评审,backend,1,P1,DONE,G0 GD GW,PRD10-11 Q02 Q03 Q04,feat/APP-03-session-records-contract,progress/2026-12-18/p1-app/issues.md#app-03
-APP-04,双端与后端质量门禁,qa,1,P1,REVIEW,APP-01 APP-02,D00 E08 E11,feat/APP-04-quality-gates,progress/2026-12-18/p1-app/issues.md#app-04
+APP-04,双端与后端质量门禁,qa,1,P1,DONE,APP-01 APP-02,D00 E08 E11,feat/APP-04-quality-gates,progress/2026-12-18/p1-app/issues.md#app-04
 APP-05,iOS 心率通道验证,frontend,1,P1,BLOCKED,APP-01 GH,CCR-20261218-APP-01 Q06,,progress/2026-12-18/p1-app/issues.md#app-05
 APP-06,Android 心率通道验证,frontend,1,P1,BLOCKED,APP-01 GH,CCR-20261218-APP-01 Q06,,progress/2026-12-18/p1-app/issues.md#app-06
 APP-07,游客首页与运动计时,frontend,1,P1,BLOCKED,APP-01,A01 A05 B01 B02 B03 B04 B07 B09 B10 E07 E09 E10,,progress/2026-12-18/p1-app/issues.md#app-07

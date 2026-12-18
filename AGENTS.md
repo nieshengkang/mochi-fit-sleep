@@ -35,9 +35,9 @@ SSOT（docs/00-ssot/01-SSOT-煤球运动睡眠助手-v1.0.md）
   - 所有写接口（运动/助眠/晨记/穿戴/授权）须带唯一操作号 `requestId` 实现幂等，写入前核验 `saveEnabled` 与授权/记录版本，禁止跨账号读写或客户端直接覆盖；
   - 正式 App / 小程序发布包严禁包含原型演示工具（时段切换、一周示例、快进、样例身份、本地模拟同步）。
 - **架构与质量检查命令**：
-  - 后端测试命令：`待 APP-02 / APP-04 建仓实测后填入并同步接入 .github/workflows/ci.yml`
-  - 前端构建与检查命令：`待 APP-01 / APP-04 建仓实测后填入并同步接入 .github/workflows/ci.yml`
-  - 架构检查命令：`待 APP-04 架构门禁脚本建立后填入`
+  - 后端测试命令：`cd backend && uv sync --frozen && uv run pytest -v`（已接入 `.github/workflows/ci.yml` `backend` 作业，并在本地独立 `MySQL 8.4` 完成实测）
+  - 前端构建与检查命令：`cd frontend && flutter pub get && flutter analyze && flutter test && flutter build apk --debug`（Android 已通过方案 A Docker 容器实测；iOS 无签名编译 `flutter build ios --no-codesign` 已配置在 `.github/workflows/ci.yml` `macos-latest`，待首次推送远端触发实跑）
+  - 架构检查命令：`python -B -X utf8 e2e/gates/check_architecture_and_isolation.py` 与门禁正负例单测 `python -B -X utf8 -m unittest discover -s e2e/gates -v`（已接入 `.github/workflows/ci.yml` `architecture-and-isolation-gates` 作业）
 
 ## 4. 产品硬规则（提炼自 SSOT / PRD V1.0）
 
