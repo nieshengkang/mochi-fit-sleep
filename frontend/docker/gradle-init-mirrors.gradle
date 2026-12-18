@@ -1,0 +1,28 @@
+def rewriteRepo = { repo ->
+    if (repo instanceof MavenArtifactRepository) {
+        def url = repo.url.toString()
+        if (url.startsWith("https://dl.google.com/dl/android/maven2")) {
+            repo.setUrl("https://maven.aliyun.com/repository/google")
+        } else if (url.startsWith("https://repo.maven.apache.org/maven2")) {
+            repo.setUrl("https://mirrors.cloud.tencent.com/nexus/repository/maven-public/")
+        } else if (url.startsWith("https://plugins.gradle.org/m2")) {
+            repo.setUrl("https://maven.aliyun.com/repository/gradle-plugin")
+        } else if (url.startsWith("https://storage.googleapis.com/download.flutter.io")) {
+            repo.setUrl("https://storage.flutter-io.cn/download.flutter.io")
+        }
+    }
+}
+
+gradle.beforeSettings { settings ->
+    settings.pluginManagement.repositories.all(rewriteRepo)
+    settings.dependencyResolutionManagement.repositories.all(rewriteRepo)
+}
+
+gradle.projectsLoaded {
+    if (gradle.parent == null) {
+        rootProject.allprojects {
+            buildscript.repositories.all(rewriteRepo)
+            repositories.all(rewriteRepo)
+        }
+    }
+}
