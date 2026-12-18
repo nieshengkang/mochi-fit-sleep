@@ -1,0 +1,903 @@
+openapi: 3.1.0
+info:
+  title: mochi-fit-sleep Session & Core Records API
+  version: 1.0.0
+  description: >
+    Approved GC baseline contract (2026-12-18) for session inspection, consent,
+    workouts, sleep sessions, journals, wardrobe, and account deletion.
+    Login channels (GI+GC) and wearable/health platform extensions (GH+GC) remain
+    fail-closed pending separate approval.
+servers:
+  - url: /api/v1
+security:
+  - BearerAuth: []
+paths:
+  /me:
+    get:
+      operationId: getMe
+      summary: Get current account profile, consent, and wardrobe summary
+      responses:
+        "200":
+          description: Account summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          $ref: "#/components/responses/Error401"
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Idempotently revoke current session token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestIdOnly"
+      responses:
+        "200":
+          description: Session revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogoutResponse"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "409":
+          $ref: "#/components/responses/Error409"
+  /account/deletion-requests:
+    post:
+      operationId: createDeletionRequest
+      summary: Submit account deletion request (Q02 configurable SLA, default 15 business days)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeletionRequestCreate"
+      responses:
+        "202":
+          description: Deletion request accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletionRequestStatus"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "409":
+          $ref: "#/components/responses/Error409"
+  /account/deletion-requests/{deletionRequestId}:
+    get:
+      operationId: getDeletionRequestStatus
+      summary: Query account deletion progress
+      parameters:
+        - name: deletionRequestId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      responses:
+        "200":
+          description: Deletion progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletionRequestStatus"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "404":
+          $ref: "#/components/responses/Error404"
+  /me/consent:
+    put:
+      operationId: updateConsent
+      summary: Enable or withdraw personal record saving consent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsentUpdateRequest"
+      responses:
+        "200":
+          description: Updated consent snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsentSnapshot"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "409":
+          $ref: "#/components/responses/Error409"
+  /me/wardrobe/equipped:
+    put:
+      operationId: equipOutfit
+      summary: Save single equipped outfit (independent of saveEnabled per G0/PRD 09)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EquipOutfitRequest"
+      responses:
+        "200":
+          description: Updated wardrobe state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WardrobeSummary"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+  /workouts:
+    post:
+      operationId: createWorkout
+      summary: Confirm or sync a qualified workout (>= 300s)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkoutCreateRequest"
+      responses:
+        "200":
+          description: Workout confirmed (including idempotent replay)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityConfirmResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+  /workouts/{workoutId}:
+    delete:
+      operationId: deleteWorkout
+      summary: Tombstone delete a confirmed workout without revoking star_trophy
+      parameters:
+        - name: workoutId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestIdOnly"
+      responses:
+        "200":
+          description: Deleted state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteRecordResponse"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+  /sessions:
+    post:
+      operationId: createSleepSession
+      summary: Confirm or sync a qualified sleep audio session (>= 300s, no A03 exception)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SleepSessionCreateRequest"
+      responses:
+        "200":
+          description: Sleep session confirmed (including idempotent replay)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityConfirmResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "422":
+          $ref: "#/components/responses/Error422"
+  /sessions/{sessionId}:
+    delete:
+      operationId: deleteSleepSession
+      summary: Tombstone delete a confirmed sleep session without revoking star_trophy
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestIdOnly"
+      responses:
+        "200":
+          description: Deleted state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteRecordResponse"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+  /home/summary:
+    get:
+      operationId: getHomeSummary
+      summary: Get server-confirmed home & sleep overview summary for a Beijing calendar day
+      parameters:
+        - name: day
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/BeijingDay"
+      responses:
+        "200":
+          description: Confirmed summary including [D-1 18:00, D 04:00) night facts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomeSummaryResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+  /workouts/weekly:
+    get:
+      operationId: getWeeklyWorkouts
+      summary: Get Monday-based natural week workout breakdown (sum seconds before floor minutes)
+      parameters:
+        - name: weekStart
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/BeijingDay"
+      responses:
+        "200":
+          description: Weekly workout summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeeklyWorkoutsResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+  /records/history:
+    get:
+      operationId: listRecordHistory
+      summary: Cursor-paginated confirmed record history
+      parameters:
+        - name: category
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [workouts, sessions, journals]
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Paged confirmed history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordHistoryResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+  /journals/{wakeDay}:
+    put:
+      operationId: upsertJournal
+      summary: Create or update morning journal within 7-day window (no server bed-duration cap per Q04)
+      parameters:
+        - name: wakeDay
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/BeijingDay"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JournalUpsertRequest"
+      responses:
+        "200":
+          description: Confirmed journal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalRecord"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+  /journals/{journalId}/move:
+    post:
+      operationId: moveJournal
+      summary: Atomically move a journal to another wakeDay within 7-day window
+      parameters:
+        - name: journalId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JournalMoveRequest"
+      responses:
+        "200":
+          description: Moved journal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JournalRecord"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+  /journals/{journalId}:
+    delete:
+      operationId: deleteJournal
+      summary: Tombstone delete a morning journal
+      parameters:
+        - name: journalId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JournalDeleteRequest"
+      responses:
+        "200":
+          description: Deleted state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteRecordResponse"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  responses:
+    Error400:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Error401:
+      description: Invalid or revoked session
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Error403:
+      description: Consent disabled or item not owned
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Error404:
+      description: Record not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Error409:
+      description: Conflict (idempotency, version, occupied day, deleted, or deleting account)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Error422:
+      description: Qualification threshold (< 300s) or time range error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+  schemas:
+    RequestId:
+      type: string
+      minLength: 16
+      maxLength: 64
+      pattern: "^[A-Za-z0-9._:-]+$"
+    BeijingDay:
+      type: string
+      pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+    WorkoutType:
+      type: string
+      enum: [walk, stretch, run, rope, strength, kettlebell]
+    OutfitId:
+      type: string
+      enum: [moon_collar, amber_headband, moon_pillow, cloud_cap, aurora_phones, star_trophy]
+    JournalMood:
+      type: string
+      enum: [good, fine, poor]
+    ErrorCode:
+      type: string
+      enum:
+        - VALIDATION_ERROR
+        - SESSION_INVALID
+        - CONSENT_DISABLED
+        - ITEM_NOT_OWNED
+        - RECORD_NOT_FOUND
+        - IDEMPOTENCY_CONFLICT
+        - VERSION_CONFLICT
+        - TARGET_DAY_OCCUPIED
+        - RECORD_ALREADY_DELETED
+        - ACCOUNT_DELETING
+        - QUALIFICATION_NOT_MET
+        - SERVICE_UNAVAILABLE
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, retryable, details]
+          properties:
+            code:
+              $ref: "#/components/schemas/ErrorCode"
+            message:
+              type: string
+            retryable:
+              type: boolean
+            details:
+              type: object
+              additionalProperties: true
+    RequestIdOnly:
+      type: object
+      required: [requestId]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+    ConsentSnapshot:
+      type: object
+      required: [saveEnabled, consentVersion, policyVersion, updatedAtMs]
+      properties:
+        saveEnabled:
+          type: boolean
+        consentVersion:
+          type: integer
+          minimum: 1
+        policyVersion:
+          type: string
+        updatedAtMs:
+          type: integer
+          minimum: 0
+    ConsentUpdateRequest:
+      type: object
+      required: [requestId, saveEnabled, policyVersion]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+        saveEnabled:
+          type: boolean
+        policyVersion:
+          type: string
+          minLength: 1
+          maxLength: 32
+        expectedConsentVersion:
+          type: integer
+          minimum: 1
+    TrophyReward:
+      type: object
+      required: [unlocked, rewardCode]
+      properties:
+        unlocked:
+          type: boolean
+        rewardCode:
+          type: string
+          enum: [star_trophy]
+        grantedAtMs:
+          type: [integer, "null"]
+        sourceKind:
+          type: [string, "null"]
+          enum: [workout, sleep_session, null]
+        sourceRecordId:
+          type: [string, "null"]
+    WardrobeSummary:
+      type: object
+      required: [equippedOutfit, unlockedOutfits, trophy]
+      properties:
+        equippedOutfit:
+          $ref: "#/components/schemas/OutfitId"
+        unlockedOutfits:
+          type: array
+          items:
+            $ref: "#/components/schemas/OutfitId"
+        trophy:
+          $ref: "#/components/schemas/TrophyReward"
+    EquipOutfitRequest:
+      type: object
+      required: [requestId, outfitId]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+        outfitId:
+          $ref: "#/components/schemas/OutfitId"
+    MeResponse:
+      type: object
+      required: [accountId, accountStatus, consent, wardrobe, serverTimeMs]
+      properties:
+        accountId:
+          type: string
+        accountStatus:
+          type: string
+          enum: [active, deleting, deleted]
+        consent:
+          $ref: "#/components/schemas/ConsentSnapshot"
+        wardrobe:
+          $ref: "#/components/schemas/WardrobeSummary"
+        serverTimeMs:
+          type: integer
+          minimum: 0
+    LogoutResponse:
+      type: object
+      required: [loggedOut]
+      properties:
+        loggedOut:
+          type: boolean
+    DeletionRequestCreate:
+      type: object
+      required: [requestId, confirmText, policyVersion]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+        confirmText:
+          type: string
+          minLength: 1
+        policyVersion:
+          type: string
+          minLength: 1
+          maxLength: 32
+    DeletionRequestStatus:
+      type: object
+      required: [deletionRequestId, status, requestedAtMs, slaDeadlineAtMs]
+      properties:
+        deletionRequestId:
+          type: string
+        status:
+          type: string
+          enum: [pending, processing, completed]
+        requestedAtMs:
+          type: integer
+          minimum: 0
+        slaDeadlineAtMs:
+          type: integer
+          minimum: 0
+        completedAtMs:
+          type: [integer, "null"]
+    WorkoutCreateRequest:
+      type: object
+      required: [requestId, workoutId, type, startAtMs, endedAtMs, totalSec, seconds, endReason, consentVersion, sourceEntry]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+        workoutId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        type:
+          $ref: "#/components/schemas/WorkoutType"
+        startAtMs:
+          type: integer
+          minimum: 0
+        endedAtMs:
+          type: integer
+          minimum: 0
+        totalSec:
+          type: integer
+          enum: [600, 900, 1200]
+        seconds:
+          type: integer
+          minimum: 300
+          maximum: 1200
+        endReason:
+          type: string
+          enum: [completed, early_stop, recovered_stop]
+        consentVersion:
+          type: integer
+          minimum: 1
+        sourceEntry:
+          type: string
+          enum: [normal, a03_result_exception]
+    SleepSessionCreateRequest:
+      type: object
+      required: [requestId, sessionId, trackId, startAtMs, endedAtMs, totalSec, seconds, interrupted, endReason, consentVersion]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+        sessionId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        trackId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        startAtMs:
+          type: integer
+          minimum: 0
+        endedAtMs:
+          type: integer
+          minimum: 0
+        totalSec:
+          type: integer
+          enum: [900, 1800, 3600]
+        seconds:
+          type: integer
+          minimum: 300
+          maximum: 3600
+        interrupted:
+          type: boolean
+        endReason:
+          type: string
+          enum: [timer_ended, manual_stop, interrupted]
+        consentVersion:
+          type: integer
+          minimum: 1
+    ActivityConfirmResponse:
+      type: object
+      required: [recordId, activityDay, seconds, confirmedAtMs, newlyGrantedTrophy, status]
+      properties:
+        recordId:
+          type: string
+        activityDay:
+          $ref: "#/components/schemas/BeijingDay"
+        seconds:
+          type: integer
+          minimum: 300
+        confirmedAtMs:
+          type: integer
+          minimum: 0
+        newlyGrantedTrophy:
+          type: boolean
+        status:
+          type: string
+          enum: [confirmed]
+    DeleteRecordResponse:
+      type: object
+      required: [recordId, deleted, deletedAtMs]
+      properties:
+        recordId:
+          type: string
+        deleted:
+          type: boolean
+        deletedAtMs:
+          type: integer
+          minimum: 0
+    JournalUpsertRequest:
+      type: object
+      required: [requestId, mood, expectedVersion, consentVersion]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+        mood:
+          $ref: "#/components/schemas/JournalMood"
+        bedAtMs:
+          type: [integer, "null"]
+        wakeAtMs:
+          type: [integer, "null"]
+        clearTimes:
+          type: boolean
+          default: false
+        expectedVersion:
+          type: integer
+          minimum: 0
+        consentVersion:
+          type: integer
+          minimum: 1
+    JournalMoveRequest:
+      type: object
+      required: [requestId, fromWakeDay, toWakeDay, expectedVersion, consentVersion]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+        fromWakeDay:
+          $ref: "#/components/schemas/BeijingDay"
+        toWakeDay:
+          $ref: "#/components/schemas/BeijingDay"
+        expectedVersion:
+          type: integer
+          minimum: 1
+        mood:
+          $ref: "#/components/schemas/JournalMood"
+        bedAtMs:
+          type: [integer, "null"]
+        wakeAtMs:
+          type: [integer, "null"]
+        clearTimes:
+          type: boolean
+          default: false
+        consentVersion:
+          type: integer
+          minimum: 1
+    JournalDeleteRequest:
+      type: object
+      required: [requestId, expectedVersion]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+        expectedVersion:
+          type: integer
+          minimum: 1
+    JournalRecord:
+      type: object
+      required: [journalId, wakeDay, mood, version, updatedAtMs]
+      properties:
+        journalId:
+          type: string
+        wakeDay:
+          $ref: "#/components/schemas/BeijingDay"
+        mood:
+          $ref: "#/components/schemas/JournalMood"
+        bedAtMs:
+          type: [integer, "null"]
+        wakeAtMs:
+          type: [integer, "null"]
+        bedDurationMin:
+          type: [integer, "null"]
+        version:
+          type: integer
+          minimum: 1
+        updatedAtMs:
+          type: integer
+          minimum: 0
+    HomeSummaryResponse:
+      type: object
+      required: [day, nightStretchSeconds, nightSleepSeconds, todayWorkoutCount, todayWorkoutSeconds, todayJournal]
+      properties:
+        day:
+          $ref: "#/components/schemas/BeijingDay"
+        nightStretchSeconds:
+          type: integer
+          minimum: 0
+        nightSleepSeconds:
+          type: integer
+          minimum: 0
+        todayWorkoutCount:
+          type: integer
+          minimum: 0
+        todayWorkoutSeconds:
+          type: integer
+          minimum: 0
+        todayJournal:
+          oneOf:
+            - $ref: "#/components/schemas/JournalRecord"
+            - type: "null"
+    WeeklyWorkoutsResponse:
+      type: object
+      required: [weekStart, totalSeconds, checkedDays, days]
+      properties:
+        weekStart:
+          $ref: "#/components/schemas/BeijingDay"
+        totalSeconds:
+          type: integer
+          minimum: 0
+        checkedDays:
+          type: integer
+          minimum: 0
+          maximum: 7
+        days:
+          type: array
+          items:
+            type: object
+            required: [day, totalSeconds, items]
+            properties:
+              day:
+                $ref: "#/components/schemas/BeijingDay"
+              totalSeconds:
+                type: integer
+                minimum: 0
+              items:
+                type: array
+                items:
+                  type: object
+                  required: [workoutId, type, startAtMs, totalSec, seconds, endReason]
+                  properties:
+                    workoutId:
+                      type: string
+                    type:
+                      $ref: "#/components/schemas/WorkoutType"
+                    startAtMs:
+                      type: integer
+                    totalSec:
+                      type: integer
+                    seconds:
+                      type: integer
+                    endReason:
+                      type: string
+    RecordHistoryResponse:
+      type: object
+      required: [category, items, hasMore]
+      properties:
+        category:
+          type: string
+          enum: [workouts, sessions, journals]
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        nextCursor:
+          type: [string, "null"]
+        hasMore:
+          type: boolean

@@ -1,24 +1,24 @@
 # 煤球 · 研发文件全景
 
-自动生成于 2026-12-18 15:15:58（北京时间） · codex/wave1-preparation · 837d6d0
+自动生成于 2026-12-18 19:55:02（北京时间） · codex/wave1-preparation · 5505605
 
 [打开交互画布](./%E7%85%A4%E7%90%83_AI%E7%A0%94%E5%8F%91%E6%96%87%E4%BB%B6%E5%85%A8%E6%99%AF.html) · HTML 与本索引随本地监听器更新，PNG 为手动导出快照。
 
-**W2 分工开发**  READY_FOR_EXECUTION（GW 已批准；首组 APP-02、APP-03 已转 READY，APP-01 待补本机 Flutter / Android SDK / JDK 17）
+**W2 分工开发**  IN_PROGRESS（APP-03 已完成并获 GC 基础域批复转 DONE；APP-02 待审合入 REVIEW；APP-01 Android 通过待补 iOS 云端编译）
 
-受阻 5 · 可开工 2
+进行中 1 · 评审中 1 · 已完成 1 · 受阻 4
 
 
 ## 任务与阻断
 
-- APP-01 · 双端最小工程 · BLOCKED · frontend · G0 GD GW
-- APP-02 · 服务端最小工程 · READY · backend · G0 GD GW
-- APP-03 · 会话与记录契约评审 · READY · backend · G0 GD GW
+- APP-01 · 双端最小工程 · IN_PROGRESS · frontend · G0 GD GW
+- APP-02 · 服务端最小工程 · REVIEW · backend · G0 GD GW
+- APP-03 · 会话与记录契约评审 · DONE · backend · G0 GD GW
 - APP-04 · 双端与后端质量门禁 · BLOCKED · qa · APP-01 APP-02
 - APP-05 · iOS 心率通道验证 · BLOCKED · frontend · APP-01 GH
 - APP-06 · Android 心率通道验证 · BLOCKED · frontend · APP-01 GH
 - APP-07 · 游客首页与运动计时 · BLOCKED · frontend · APP-01
-- APP-01 · 构建验收 · GW 已批准且同意 iOS 首轮采用 GitHub Actions macos-latest 无签名编译；当前 Windows 本机缺少 Flutter SDK、JDK 17+ 及完整 Android SDK（仅检出 platform-tools 与 JDK 1.8） · Frontend / QA
+- APP-01 · 构建验收 · Android 已通过 Docker 容器实测构建（app-debug.apk）与单测；仅剩 iOS 无签名编译（flutter build ios --no-codesign）待 APP-04 在 GitHub Actions macos-latest 执行 · Frontend / QA
 - APP-04 / 07 · 分别等待双端及服务端工程、客户端工程交接。另需批准启动对应任务 · Frontend / Backend / QA
 - APP-05 / 06 · GH · 等待客户端工程、测试设备与授权、型号及实时阈值。禁止提前开启真实采集 · 产品 / 隐私负责人 / QA
 
@@ -39,7 +39,7 @@
 
 ## 文件索引
 
-收录 211 份文件。排除本图产物、忽略项、敏感路径和外部链接。缺少人工说明时按路径和文档标题归类。
+收录 216 份文件。排除本图产物、忽略项、敏感路径和外部链接。缺少人工说明时按路径和文档标题归类。
 
 ### 1 产品需求与原型
 
@@ -207,9 +207,10 @@
 | [.ai/templates/ccr-template.md](../../.ai/templates/ccr-template.md) | 记录旧契约、变更理由、影响面、审批人和待确认事项。 | 2026-11-20 10:53:55 |
 | [.github/ISSUE_TEMPLATE/contract-change-request.yml](../../.github/ISSUE_TEMPLATE/contract-change-request.yml) | 将共享契约调整提交为可追踪的变更请求。 | 2026-11-20 10:54:34 |
 | [docs/01-prd/10-双端App与手环边界人工裁决补充-v1.0.md](../../docs/01-prd/10-%E5%8F%8C%E7%AB%AFApp%E4%B8%8E%E6%89%8B%E7%8E%AF%E8%BE%B9%E7%95%8C%E4%BA%BA%E5%B7%A5%E8%A3%81%E5%86%B3%E8%A1%A5%E5%85%85-v1.0.md) | 文档 · 按路径自动归类，具体用途以源文件为准。 | 2026-12-18 14:01:44 |
-| [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) | 跟踪技术选型与产品待裁决事项。 | 2026-12-18 15:15:53 |
+| [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) | 跟踪技术选型与产品待裁决事项。 | 2026-12-18 19:53:34 |
 | [planning/ccr/.gitkeep](../../planning/ccr/.gitkeep) | 保证空的变更申请目录进入版本控制。 | 2026-11-20 10:55:47 |
 | [planning/ccr/CCR-20261218-APP-01.md](../../planning/ccr/CCR-20261218-APP-01.md) | 双端范围、身份与手环的变更提案，审批结论须核对正式台账。 | 2026-12-18 15:15:53 |
+| [planning/ccr/CCR-20261218-APP-03-session-records-contract.md](../../planning/ccr/CCR-20261218-APP-03-session-records-contract.md) | 文档 · 按路径自动归类，具体用途以源文件为准。 | 2026-12-18 19:51:50 |
 
 ### 4 技术选型与契约
 
@@ -219,8 +220,11 @@
 |---|---|---|
 | [docs/02-architecture/01-TECH-BASELINE-TEMPLATE.md](../../docs/02-architecture/01-TECH-BASELINE-TEMPLATE.md) | 撰写架构边界和质量策略的空白参考。 | 2026-11-20 10:55:08 |
 | [docs/02-architecture/01-TECH-BASELINE-煤球运动睡眠助手-v1.0.md](../../docs/02-architecture/01-TECH-BASELINE-%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B-v1.0.md) | 约束身份隔离、幂等、版本并发与功能开关。 | 2026-12-18 15:11:40 |
-| [docs/03-database/README.md](../../docs/03-database/README.md) | 说明表结构、迁移和回滚的评审要求。 | 2026-11-20 10:55:10 |
-| [docs/04-api/README.md](../../docs/04-api/README.md) | 接口先登记、先审批，字段缺失须提变更。 | 2026-11-20 10:55:11 |
+| [docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md](../../docs/03-database/01-SCHEMA-%E4%BC%9A%E8%AF%9D%E4%B8%8E%E6%A0%B8%E5%BF%83%E8%AE%B0%E5%BD%95-v1.0.md) | 文档 · 按路径自动归类，具体用途以源文件为准。 | 2026-12-18 19:52:29 |
+| [docs/03-database/README.md](../../docs/03-database/README.md) | 说明表结构、迁移和回滚的评审要求。 | 2026-12-18 19:52:29 |
+| [docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md](../../docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md) | 文档 · 按路径自动归类，具体用途以源文件为准。 | 2026-12-18 19:54:25 |
+| [docs/04-api/README.md](../../docs/04-api/README.md) | 接口先登记、先审批，字段缺失须提变更。 | 2026-12-18 19:52:29 |
+| [docs/04-api/openapi.yaml](../../docs/04-api/openapi.yaml) | 配置 · 按路径自动归类，具体用途以源文件为准。 | 2026-12-18 19:53:06 |
 | [docs/08-engineering/README.md](../../docs/08-engineering/README.md) | 预留依赖边界、分支与门禁说明。 | 2026-11-20 10:55:15 |
 | [planning/progress/2026-12-18/p1-app/architecture.md](../../planning/progress/2026-12-18/p1-app/architecture.md) | 记录 Flutter、FastAPI、MySQL 的选择依据，版本和容量仍待验证。 | 2026-12-18 10:37:35 |
 
@@ -232,19 +236,20 @@
 |---|---|---|
 | [.ai/templates/task-template.md](../../.ai/templates/task-template.md) | 填入职责、前置、允许和禁止路径、验收用例及回滚。 | 2026-11-20 10:53:57 |
 | [.github/ISSUE_TEMPLATE/engineering-task.yml](../../.github/ISSUE_TEMPLATE/engineering-task.yml) | 在 GitHub 中收集工程任务的范围、责任、验收与测试。 | 2026-11-20 10:54:32 |
-| [WORK_STATE.md](../../WORK_STATE.md) | READY_FOR_EXECUTION（GW 已批准；首组 APP-02、APP-03 已转 READY，APP-01 待补本机 Flutter / Android SDK / JDK 17） | 2026-12-18 15:15:42 |
+| [WORK_STATE.md](../../WORK_STATE.md) | IN_PROGRESS（APP-03 已完成并获 GC 基础域批复转 DONE；APP-02 待审合入 REVIEW；APP-01 Android 通过待补 iOS 云端编译） | 2026-12-18 19:54:55 |
 | [docs/diagram/煤球_AI协作与研发进度.html](../../docs/diagram/%E7%85%A4%E7%90%83_AI%E5%8D%8F%E4%BD%9C%E4%B8%8E%E7%A0%94%E5%8F%91%E8%BF%9B%E5%BA%A6.html) | 上一版 W1 协作岗位和任务依赖图，保留历史展示。 | 2026-12-18 11:06:31 |
 | [docs/diagram/煤球_AI协作与研发进度.md](../../docs/diagram/%E7%85%A4%E7%90%83_AI%E5%8D%8F%E4%BD%9C%E4%B8%8E%E7%A0%94%E5%8F%91%E8%BF%9B%E5%BA%A6.md) | 上一版 W1 协作岗位和任务依赖图，保留历史展示。 | 2026-12-18 11:06:39 |
 | [docs/diagram/煤球_AI协作与研发进度.png](../../docs/diagram/%E7%85%A4%E7%90%83_AI%E5%8D%8F%E4%BD%9C%E4%B8%8E%E7%A0%94%E5%8F%91%E8%BF%9B%E5%BA%A6.png) | 上一版 W1 协作岗位和任务依赖图，保留历史展示。 | 2026-12-18 11:06:38 |
-| [planning/BLOCKED_QUEUE.md](../../planning/BLOCKED_QUEUE.md) | 产品范围、协作模式、开工、环境和设备分别由谁解除。 | 2026-12-18 15:15:53 |
+| [planning/BLOCKED_QUEUE.md](../../planning/BLOCKED_QUEUE.md) | 产品范围、协作模式、开工、环境和设备分别由谁解除。 | 2026-12-18 17:54:42 |
 | [planning/DAILY_STATUS_PROMPT.md](../../planning/DAILY_STATUS_PROMPT.md) | 按主台账、阻断队列与 PR / CI 输出进度和待裁决内容。 | 2026-11-20 10:55:40 |
-| [planning/ISSUE_CATALOG.csv](../../planning/ISSUE_CATALOG.csv) | 受阻 5 · 可开工 2 | 2026-12-18 15:15:42 |
+| [planning/ISSUE_CATALOG.csv](../../planning/ISSUE_CATALOG.csv) | 进行中 1 · 评审中 1 · 已完成 1 · 受阻 4 | 2026-12-18 19:53:34 |
 | [planning/history/.gitkeep](../../planning/history/.gitkeep) | 将状态归档目录保留在 Git 中。 | 2026-11-20 10:55:48 |
 | [planning/history/WORK_STATE-2026-12-17-v1.0.md](../../planning/history/WORK_STATE-2026-12-17-v1.0.md) | 保留 W0 初始状态，仅用于追溯，不作为当前授权。 | 2026-12-18 11:00:13 |
 | [planning/issues/.gitkeep](../../planning/issues/.gitkeep) | 预留单任务卡目录。实际候选卡在 p1-app/issues.md。 | 2026-11-20 10:55:49 |
+| [planning/progress/2026-12-18/APP-03/verification.md](../../planning/progress/2026-12-18/APP-03/verification.md) | 文档 · 按路径自动归类，具体用途以源文件为准。 | 2026-12-18 19:54:25 |
 | [planning/progress/2026-12-18/canvas-sync/verification.md](../../planning/progress/2026-12-18/canvas-sync/verification.md) | 文档 · 按路径自动归类，具体用途以源文件为准。 | 2026-12-18 11:43:11 |
 | [planning/progress/2026-12-18/p1-app/ISSUE_CATALOG.csv](../../planning/progress/2026-12-18/p1-app/ISSUE_CATALOG.csv) | W0 候选范围和依赖。 | 2026-12-18 10:27:24 |
-| [planning/progress/2026-12-18/p1-app/README.md](../../planning/progress/2026-12-18/p1-app/README.md) | 索引选型、设备和任务，解释 G0、GD、GW 等阻断条件。 | 2026-12-18 15:15:53 |
+| [planning/progress/2026-12-18/p1-app/README.md](../../planning/progress/2026-12-18/p1-app/README.md) | 索引选型、设备和任务，解释 G0、GD、GW 等阻断条件。 | 2026-12-18 19:53:34 |
 | [planning/progress/2026-12-18/p1-app/issues.md](../../planning/progress/2026-12-18/p1-app/issues.md) | 各任务负责人、文件边界、验收条件和测试要求。 | 2026-12-18 10:32:46 |
 | [planning/progress/2026-12-18/wave1/README.md](../../planning/progress/2026-12-18/wave1/README.md) | 列出前三项可并行的文件边界、交接证据、后续依赖和环境缺口。 | 2026-12-18 15:15:53 |
 
@@ -338,7 +343,7 @@
 
 ## 直接关联
 
-按有依据的文件对去重，共 284 条。用途分类不等于运行时依赖。
+按有依据的文件对去重，共 308 条。用途分类不等于运行时依赖。
 
 | 来源 | 关系 | 目标 | 证据 |
 |---|---|---|---|
@@ -414,7 +419,7 @@
 | WORK_STATE.md | 文档引用 | WORK_EXECUTION_PROTOCOL.md | [WORK_STATE.md](../../WORK_STATE.md) L3 |
 | WORK_STATE.md | 文档引用 | planning/progress/2026-12-18/wave1/README.md | [WORK_STATE.md](../../WORK_STATE.md) L3 |
 | WORK_STATE.md | 文档引用 | docs/01-prd/README.md | [WORK_STATE.md](../../WORK_STATE.md) L17 |
-| WORK_STATE.md | 文档引用 | docs/01-prd/10-双端App与手环边界人工裁决补充-v1.0.md | [WORK_STATE.md](../../WORK_STATE.md) L23 |
+| WORK_STATE.md | 文档引用 | docs/01-prd/10-双端App与手环边界人工裁决补充-v1.0.md | [WORK_STATE.md](../../WORK_STATE.md) L17 |
 | WORK_STATE.md | 文档引用 | docs/00-ssot/01-SSOT-煤球运动睡眠助手-v1.0.md | [WORK_STATE.md](../../WORK_STATE.md) L17 |
 | WORK_STATE.md | 文档引用 | AGENTS.md | [WORK_STATE.md](../../WORK_STATE.md) L17 |
 | WORK_STATE.md | 文档引用 | planning/progress/2026-12-18/app-concept/VIS-OVERLAY.md | [WORK_STATE.md](../../WORK_STATE.md) L17 |
@@ -422,8 +427,9 @@
 | WORK_STATE.md | 文档引用 | planning/OPEN_DECISIONS.md | [WORK_STATE.md](../../WORK_STATE.md) L18 |
 | WORK_STATE.md | 文档引用 | planning/ISSUE_CATALOG.csv | [WORK_STATE.md](../../WORK_STATE.md) L19 |
 | WORK_STATE.md | 文档引用 | planning/progress/2026-12-18/p1-app/issues.md | [WORK_STATE.md](../../WORK_STATE.md) L19 |
-| WORK_STATE.md | 文档引用 | planning/ccr/CCR-20261218-APP-01.md | [WORK_STATE.md](../../WORK_STATE.md) L23 |
-| WORK_STATE.md | 文档引用 | planning/BLOCKED_QUEUE.md | [WORK_STATE.md](../../WORK_STATE.md) L23 |
+| WORK_STATE.md | 文档引用 | docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md | [WORK_STATE.md](../../WORK_STATE.md) L24 |
+| WORK_STATE.md | 文档引用 | docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md | [WORK_STATE.md](../../WORK_STATE.md) L24 |
+| WORK_STATE.md | 文档引用 | docs/04-api/openapi.yaml | [WORK_STATE.md](../../WORK_STATE.md) L24 |
 | assets/ip/ip_master.webp | 索引登记 | assets/ip/manifest.json | [assets/ip/manifest.json](../../assets/ip/manifest.json) L7 |
 | 产品形象ip/raw_transparent/ip_master.png | 素材映射 | assets/ip/ip_master.webp | [assets/ip/manifest.json](../../assets/ip/manifest.json) L6 |
 | assets/ip/ip_sleep_drowsy.webp | 索引登记 | assets/ip/manifest.json | [assets/ip/manifest.json](../../assets/ip/manifest.json) L15 |
@@ -499,6 +505,17 @@
 | docs/02-architecture/01-TECH-BASELINE-煤球运动睡眠助手-v1.0.md | 文档引用 | planning/OPEN_DECISIONS.md | [docs/02-architecture/01-TECH-BASELINE-煤球运动睡眠助手-v1.0.md](../../docs/02-architecture/01-TECH-BASELINE-%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B-v1.0.md) L3 |
 | docs/02-architecture/01-TECH-BASELINE-煤球运动睡眠助手-v1.0.md | 文档引用 | docs/01-prd/10-双端App与手环边界人工裁决补充-v1.0.md | [docs/02-architecture/01-TECH-BASELINE-煤球运动睡眠助手-v1.0.md](../../docs/02-architecture/01-TECH-BASELINE-%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B-v1.0.md) L12 |
 | docs/02-architecture/01-TECH-BASELINE-煤球运动睡眠助手-v1.0.md | 文档引用 | planning/progress/2026-12-18/p1-app/architecture.md | [docs/02-architecture/01-TECH-BASELINE-煤球运动睡眠助手-v1.0.md](../../docs/02-architecture/01-TECH-BASELINE-%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B-v1.0.md) L13 |
+| docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md | 文档引用 | planning/ccr/CCR-20261218-APP-03-session-records-contract.md | [docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md](../../docs/03-database/01-SCHEMA-%E4%BC%9A%E8%AF%9D%E4%B8%8E%E6%A0%B8%E5%BF%83%E8%AE%B0%E5%BD%95-v1.0.md) L4 |
+| docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md | 文档引用 | docs/00-ssot/01-SSOT-煤球运动睡眠助手-v1.0.md | [docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md](../../docs/03-database/01-SCHEMA-%E4%BC%9A%E8%AF%9D%E4%B8%8E%E6%A0%B8%E5%BF%83%E8%AE%B0%E5%BD%95-v1.0.md) L4 |
+| docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md | 文档引用 | docs/01-prd/10-双端App与手环边界人工裁决补充-v1.0.md | [docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md](../../docs/03-database/01-SCHEMA-%E4%BC%9A%E8%AF%9D%E4%B8%8E%E6%A0%B8%E5%BF%83%E8%AE%B0%E5%BD%95-v1.0.md) L4 |
+| docs/03-database/README.md | 文档引用 | docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md | [docs/03-database/README.md](../../docs/03-database/README.md) L5 |
+| docs/03-database/README.md | 文档引用 | planning/ccr/CCR-20261218-APP-03-session-records-contract.md | [docs/03-database/README.md](../../docs/03-database/README.md) L5 |
+| docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md | 文档引用 | docs/04-api/openapi.yaml | [docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md](../../docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md) L51 |
+| docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md | 文档引用 | docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md | [docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md](../../docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md) L5 |
+| docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md | 文档引用 | planning/ccr/CCR-20261218-APP-03-session-records-contract.md | [docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md](../../docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md) L57 |
+| docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md | 文档引用 | docs/01-prd/10-双端App与手环边界人工裁决补充-v1.0.md | [docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md](../../docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md) L5 |
+| docs/04-api/README.md | 文档引用 | docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md | [docs/04-api/README.md](../../docs/04-api/README.md) L5 |
+| docs/04-api/README.md | 文档引用 | docs/04-api/openapi.yaml | [docs/04-api/README.md](../../docs/04-api/README.md) L6 |
 | docs/diagram/煤球_AI协作与研发进度.md | 文档引用 | WORK_STATE.md | [docs/diagram/煤球_AI协作与研发进度.md](../../docs/diagram/%E7%85%A4%E7%90%83_AI%E5%8D%8F%E4%BD%9C%E4%B8%8E%E7%A0%94%E5%8F%91%E8%BF%9B%E5%BA%A6.md) L119 |
 | docs/diagram/煤球_AI协作与研发进度.md | 文档引用 | WORK_EXECUTION_PROTOCOL.md | [docs/diagram/煤球_AI协作与研发进度.md](../../docs/diagram/%E7%85%A4%E7%90%83_AI%E5%8D%8F%E4%BD%9C%E4%B8%8E%E7%A0%94%E5%8F%91%E8%BF%9B%E5%BA%A6.md) L111 |
 | docs/diagram/煤球_AI协作与研发进度.md | 文档引用 | planning/progress/2026-12-18/wave1/README.md | [docs/diagram/煤球_AI协作与研发进度.md](../../docs/diagram/%E7%85%A4%E7%90%83_AI%E5%8D%8F%E4%BD%9C%E4%B8%8E%E7%A0%94%E5%8F%91%E8%BF%9B%E5%BA%A6.md) L178 |
@@ -514,15 +531,25 @@
 | planning/ISSUE_CATALOG.csv | 任务卡定位 | planning/progress/2026-12-18/p1-app/issues.md | [planning/ISSUE_CATALOG.csv](../../planning/ISSUE_CATALOG.csv) L8 |
 | planning/OPEN_DECISIONS.md | 文档引用 | planning/progress/2026-12-18/p1-app/architecture.md | [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) L7 |
 | planning/OPEN_DECISIONS.md | 文档引用 | docs/01-prd/10-双端App与手环边界人工裁决补充-v1.0.md | [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) L7 |
+| planning/OPEN_DECISIONS.md | 文档引用 | docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md | [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) L11 |
+| planning/OPEN_DECISIONS.md | 文档引用 | docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md | [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) L10 |
+| planning/OPEN_DECISIONS.md | 文档引用 | docs/04-api/openapi.yaml | [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) L10 |
 | planning/ccr/CCR-20261218-APP-01.md | 文档引用 | docs/01-prd/10-双端App与手环边界人工裁决补充-v1.0.md | [planning/ccr/CCR-20261218-APP-01.md](../../planning/ccr/CCR-20261218-APP-01.md) L3 |
 | planning/ccr/CCR-20261218-APP-01.md | 文档引用 | docs/00-ssot/01-SSOT-煤球运动睡眠助手-v1.0.md | [planning/ccr/CCR-20261218-APP-01.md](../../planning/ccr/CCR-20261218-APP-01.md) L12 |
 | planning/ccr/CCR-20261218-APP-01.md | 文档引用 | docs/01-prd/01-PRD-煤球运动睡眠助手-v1.0.md | [planning/ccr/CCR-20261218-APP-01.md](../../planning/ccr/CCR-20261218-APP-01.md) L12 |
 | planning/ccr/CCR-20261218-APP-01.md | 文档引用 | planning/OPEN_DECISIONS.md | [planning/ccr/CCR-20261218-APP-01.md](../../planning/ccr/CCR-20261218-APP-01.md) L27 |
+| planning/ccr/CCR-20261218-APP-03-session-records-contract.md | 文档引用 | docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md | [planning/ccr/CCR-20261218-APP-03-session-records-contract.md](../../planning/ccr/CCR-20261218-APP-03-session-records-contract.md) L6 |
+| planning/ccr/CCR-20261218-APP-03-session-records-contract.md | 文档引用 | docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md | [planning/ccr/CCR-20261218-APP-03-session-records-contract.md](../../planning/ccr/CCR-20261218-APP-03-session-records-contract.md) L6 |
+| planning/ccr/CCR-20261218-APP-03-session-records-contract.md | 文档引用 | docs/04-api/openapi.yaml | [planning/ccr/CCR-20261218-APP-03-session-records-contract.md](../../planning/ccr/CCR-20261218-APP-03-session-records-contract.md) L6 |
+| planning/ccr/CCR-20261218-APP-03-session-records-contract.md | 文档引用 | docs/00-ssot/01-SSOT-煤球运动睡眠助手-v1.0.md | [planning/ccr/CCR-20261218-APP-03-session-records-contract.md](../../planning/ccr/CCR-20261218-APP-03-session-records-contract.md) L15 |
+| planning/ccr/CCR-20261218-APP-03-session-records-contract.md | 文档引用 | docs/01-prd/01-PRD-煤球运动睡眠助手-v1.0.md | [planning/ccr/CCR-20261218-APP-03-session-records-contract.md](../../planning/ccr/CCR-20261218-APP-03-session-records-contract.md) L15 |
+| planning/ccr/CCR-20261218-APP-03-session-records-contract.md | 文档引用 | docs/01-prd/10-双端App与手环边界人工裁决补充-v1.0.md | [planning/ccr/CCR-20261218-APP-03-session-records-contract.md](../../planning/ccr/CCR-20261218-APP-03-session-records-contract.md) L15 |
 | planning/history/WORK_STATE-2026-12-17-v1.0.md | 文档引用 | docs/01-prd/01-PRD-煤球运动睡眠助手-v1.0.md | [planning/history/WORK_STATE-2026-12-17-v1.0.md](../../planning/history/WORK_STATE-2026-12-17-v1.0.md) L20 |
 | planning/history/WORK_STATE-2026-12-17-v1.0.md | 文档引用 | docs/00-ssot/01-SSOT-煤球运动睡眠助手-v1.0.md | [planning/history/WORK_STATE-2026-12-17-v1.0.md](../../planning/history/WORK_STATE-2026-12-17-v1.0.md) L20 |
 | planning/history/WORK_STATE-2026-12-17-v1.0.md | 文档引用 | docs/02-architecture/01-TECH-BASELINE-煤球运动睡眠助手-v1.0.md | [planning/history/WORK_STATE-2026-12-17-v1.0.md](../../planning/history/WORK_STATE-2026-12-17-v1.0.md) L20 |
 | planning/history/WORK_STATE-2026-12-17-v1.0.md | 文档引用 | planning/BLOCKED_QUEUE.md | [planning/history/WORK_STATE-2026-12-17-v1.0.md](../../planning/history/WORK_STATE-2026-12-17-v1.0.md) L25 |
 | planning/history/WORK_STATE-2026-12-17-v1.0.md | 文档引用 | planning/OPEN_DECISIONS.md | [planning/history/WORK_STATE-2026-12-17-v1.0.md](../../planning/history/WORK_STATE-2026-12-17-v1.0.md) L25 |
+| planning/progress/2026-12-18/APP-03/verification.md | 文档引用 | planning/ccr/CCR-20261218-APP-03-session-records-contract.md | [planning/progress/2026-12-18/APP-03/verification.md](../../planning/progress/2026-12-18/APP-03/verification.md) L5 |
 | planning/progress/2026-12-18/app-concept/E2E-REPORT.md | 文档引用 | planning/progress/2026-12-18/app-concept/VIS-OVERLAY.md | [planning/progress/2026-12-18/app-concept/E2E-REPORT.md](../../planning/progress/2026-12-18/app-concept/E2E-REPORT.md) L20 |
 | planning/progress/2026-12-18/app-concept/E2E-REPORT.md | 文档引用 | planning/progress/2026-12-18/app-concept/night/E2E-REPORT.md | [planning/progress/2026-12-18/app-concept/E2E-REPORT.md](../../planning/progress/2026-12-18/app-concept/E2E-REPORT.md) L42 |
 | planning/progress/2026-12-18/app-concept/E2E-REPORT.md | 文档引用 | planning/ccr/CCR-20261218-APP-01.md | [planning/progress/2026-12-18/app-concept/E2E-REPORT.md](../../planning/progress/2026-12-18/app-concept/E2E-REPORT.md) L48 |
@@ -556,6 +583,8 @@
 | planning/progress/2026-12-18/p1-app/README.md | 文档引用 | docs/01-prd/10-双端App与手环边界人工裁决补充-v1.0.md | [planning/progress/2026-12-18/p1-app/README.md](../../planning/progress/2026-12-18/p1-app/README.md) L26 |
 | planning/progress/2026-12-18/p1-app/README.md | 文档引用 | docs/00-ssot/01-SSOT-煤球运动睡眠助手-v1.0.md | [planning/progress/2026-12-18/p1-app/README.md](../../planning/progress/2026-12-18/p1-app/README.md) L15 |
 | planning/progress/2026-12-18/p1-app/README.md | 文档引用 | planning/OPEN_DECISIONS.md | [planning/progress/2026-12-18/p1-app/README.md](../../planning/progress/2026-12-18/p1-app/README.md) L16 |
+| planning/progress/2026-12-18/p1-app/README.md | 文档引用 | docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md | [planning/progress/2026-12-18/p1-app/README.md](../../planning/progress/2026-12-18/p1-app/README.md) L18 |
+| planning/progress/2026-12-18/p1-app/README.md | 文档引用 | docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md | [planning/progress/2026-12-18/p1-app/README.md](../../planning/progress/2026-12-18/p1-app/README.md) L18 |
 | planning/progress/2026-12-18/p1-app/README.md | 文档引用 | planning/ISSUE_CATALOG.csv | [planning/progress/2026-12-18/p1-app/README.md](../../planning/progress/2026-12-18/p1-app/README.md) L28 |
 | planning/progress/2026-12-18/p1-app/README.md | 文档引用 | planning/progress/2026-12-18/wave1/README.md | [planning/progress/2026-12-18/p1-app/README.md](../../planning/progress/2026-12-18/p1-app/README.md) L26 |
 | planning/progress/2026-12-18/p1-app/README.md | 文档引用 | WORK_STATE.md | [planning/progress/2026-12-18/p1-app/README.md](../../planning/progress/2026-12-18/p1-app/README.md) L28 |

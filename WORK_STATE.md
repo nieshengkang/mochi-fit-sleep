@@ -4,13 +4,13 @@
 
 - **PROJECT**: `mochi-fit-sleep`
 - **MODE**: `FULL`（2026-12-18 `GD` 已确认保留完整治理模式）
-- **STATE_VERSION**: `1.4`
+- **STATE_VERSION**: `1.6`
 - **UPDATED_AT**: `2026-12-18`
 - **CURRENT_PHASE**: `W2_WAVE_IN_PROGRESS`（分工开发）
-- **CURRENT_STATUS**: `READY_FOR_EXECUTION`（GW 已批准；首组 APP-02、APP-03 已转 READY，APP-01 待补本机 Flutter / Android SDK / JDK 17）
-- **VERIFIED_BASELINE**: `837d6d0` 已在远程设计分支，复核时 main、develop 均为 `257d60b`，未合入 App 变更。
-- **CURRENT_AUTHORIZATION**: 已批准 D00 主栈、G0 产品边界、GD=FULL 与 GW 首组三项（APP-01～APP-03）开工授权，并同意 APP-01 的 iOS 首轮采用 GitHub Actions macos-latest 无签名编译（flutter build ios --no-codesign）。仍无共享契约生效（GC）、手环/真实登录启用（GH/GI）、合并 develop/main 或生产部署授权。
-- **NEXT_PHASE**: 按 FULL 模式创建隔离分支依次/并行推进 APP-02 与 APP-03，补齐本机 Flutter/Android SDK/JDK 17 后推进 APP-01；首组交接后再评审 APP-04 与 APP-07。
+- **CURRENT_STATUS**: `IN_PROGRESS`（APP-03 已完成并获 GC 基础域批复转 DONE；APP-02 待审合入 REVIEW；APP-01 Android 通过待补 iOS 云端编译）
+- **VERIFIED_BASELINE**: `5505605`（`codex/wave1-preparation` 文档基线）；`main`、`develop` 仍为 `257d60b`，任务代码在独立 Worktree 提交，均未合入。
+- **CURRENT_AUTHORIZATION**: 已批准 D00 主栈、G0 产品边界、GD=FULL、GW 首组三项（APP-01～APP-03）及 GC 基础会话与记录契约（含 Q02 默认 15 工作日可配 SLA、Q04 服务端无硬上限与客户端 `>16h` 非阻断提醒）。仍无具体登录渠道（GI）、手环/健康平台数据（GH）、合并 develop/main、启动 APP-04 或生产部署授权。
+- **NEXT_PHASE**: 人工 CTO 决定是否将 APP-02/APP-03 合入 develop 并批准启动 APP-04（接入 CI 与 macos-latest iOS 无签名构建），随后评审 APP-07。
 
 ## 进度与证据
 
@@ -20,5 +20,6 @@
 
 ## 决策与依赖
 
-- [G0 产品边界裁决](docs/01-prd/10-双端App与手环边界人工裁决补充-v1.0.md)（关联 [APP 变更提案](planning/ccr/CCR-20261218-APP-01.md)）、协作模式（`GD=FULL`）与首组开工授权（`GW`）均已生效，详见[阻断队列](planning/BLOCKED_QUEUE.md)。
-- 首组中 `APP-02`、`APP-03` 已转为 `READY`；`APP-01` 已获准并采用云端 `macos-latest` 无签名编译作为 iOS 首轮门禁，当前仅剩本机补装 Flutter SDK、JDK 17+ 与完整 Android SDK。手环、真实登录、健康数据读写和生产环境均未启用。
+- **APP-02**（`feat/APP-02-backend-scaffold` @ `0756616`，`REVIEW`）：已完成 Python 3.13 + FastAPI + SQLAlchemy 2 + PyMySQL + Alembic 空骨架及 Docker Compose 隔离配置；本机 MySQL 8.4.9 与 Docker `mysql:8.4` 均通过 `7 passed`（无业务表、无业务接口）。
+- **APP-03**（`feat/APP-03-session-records-contract` @ `3205089`，`DONE`）：`GC` 基础会话与记录契约（含 `Q02` 可配 15 工作日 SLA、`Q04` 服务端无硬上限与 `APP-14` `>16h` 提醒）已于 2026-12-18 批准并正式落盘至 [数据库 Schema](docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md)、[API 契约](docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md) 与 [OpenAPI 3.1](docs/04-api/openapi.yaml)。`GI` 登录通道与 `GH` 手环/健康平台扩展仍保持 `fail-closed`。
+- **APP-01**（`feat/APP-01-dual-platform-scaffold` @ `413bb36`，`IN_PROGRESS`）：已通过方案 A Docker（`Flutter 3.50.3` / `Dart 3.14.3`）完成 `flutter analyze`（0 issues）、`flutter test`（1 passed）、`flutter build apk --debug`（151M）及隔离扫描；iOS 无签名编译待 `APP-04` 在 GitHub Actions `macos-latest` 补齐。手环、真实登录、健康数据读写和生产环境均未启用。
