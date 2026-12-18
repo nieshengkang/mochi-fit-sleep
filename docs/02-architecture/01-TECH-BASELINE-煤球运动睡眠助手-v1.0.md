@@ -8,11 +8,12 @@
 - **交互原型**：纯原生 HTML / CSS / JavaScript 单页架构（源码位于 `prototype/`），通过 `python prototype/build.py` 打包为可离线运行的单文件原型 `图标精修版/煤球运动睡眠助手.html`（内置 `localStorage` 体验存储、Web Audio 合成雨声与桌面演示控制台）。
 - **设计系统与美术资产**：`assets/ip/`、`assets/scenes/`、`assets/motion/`、`assets/ui/`（WebP 透明层/场景图、MP4 静音循环头图与 `manifest.json` 索引），配套全套视觉总览 `图标精修版/UI视觉交付总览_图标精修版.png`。
 
-### 1.2 正式版技术栈选型（待拍板 · `D00`）
-- **微信小程序客户端**：`[待技术选型确认：微信原生 WXML/WXSS vs Taro vs UniApp]`
-- **后端服务**：`[待技术选型确认：Node.js / Python / Java / Go / 微信云开发]`
-- **存储与中间件**：`[待技术选型确认：PostgreSQL / MySQL / 微信云数据库]`
-- **音频与媒体能力**：`[待真机验证 Q01：三档预混音源（15/30/60 分钟末 15 秒渐弱）与微信后台/锁屏音频能力]`
+### 1.2 正式版技术栈选型（已部分确认 · `D00` & `G0`）
+- **端形态定位（`G0` 2026-12-18 已批准）**：正式业务主体转为 **iOS + Android 双端 App**；原微信小程序不再维护完整业务版，仅按需保留极简「快捷登录确认页」。详见 [10-双端App与手环边界人工裁决补充-v1.0.md](../01-prd/10-双端App与手环边界人工裁决补充-v1.0.md)。
+- **双端 App 客户端（`D00` 已确认主栈）**：**Flutter + Dart**（具体稳定版本、系统集成细节及最低系统下限见 [architecture.md](../../planning/progress/2026-12-18/p1-app/architecture.md)，待 `APP-01` 与 `Q06` 实测锁定）。
+- **后端服务（`D00` 已确认主栈）**：**Python + FastAPI**（推荐 Python 3.13 / Pydantic 2 / Uvicorn，待 `APP-02` 隔离验证）。
+- **存储与中间件（`D00` 已确认主栈）**：**MySQL**（推荐 MySQL 8.4 LTS / InnoDB + SQLAlchemy 2 + PyMySQL + Alembic，待 `APP-02` 隔离验证；治理档位 `GD` 已确认 `FULL`，具体部署容量待隔离环境验证）。
+- **音频与媒体能力**：`[待双端真机验证 Q01：三档预混音源（15/30/60 分钟末 15 秒渐弱）与 iOS/Android 后台/锁屏音频能力]`
 
 ## 2. 仓库与目录结构
 
@@ -30,8 +31,8 @@ prototype/              # 图标精修版交互原型源码（css/、js/、build
 docs/                   # 权威分层文档（00-ssot ~ 09-deployment）
 planning/               # 任务台账、CCR、阻塞队列、待裁决清单与验收证据
 scripts/                # Git 分支初始化与 Worktree 管理脚本
-backend/                # [待建] 正式版后端服务代码
-frontend/               # [待建] 正式版微信小程序代码（或按端拆分）
+backend/                # [待建] 正式版后端服务代码（Python + FastAPI）
+frontend/               # [待建] 正式版双端 App 代码（Flutter：iOS + Android）
 e2e/                    # [待建] 端到端与契约测试
 ```
 

@@ -1,0 +1,74 @@
+{
+  "ip/ip_master.webp": {
+    "source": "assets/ip/ip_master.webp",
+    "sha256": "8311be943ee8962aff02184cce58e44c156eec787ee35924f9871998f144eec4"
+  },
+  "ip/ip_mood_greet.webp": {
+    "source": "assets/ip/ip_mood_greet.webp",
+    "sha256": "0d348916ab74acc930fb103b0b617a7d1f949bab7ff137df2bdaaed915031a78"
+  },
+  "ip/ip_mood_happy.webp": {
+    "source": "assets/ip/ip_mood_happy.webp",
+    "sha256": "d4184bd1a3b2a1e7a21f7ed2b57a99cdebf263a590bcdb50fe1893bf53e9076c"
+  },
+  "ip/ip_mood_victory.webp": {
+    "source": "assets/ip/ip_mood_victory.webp",
+    "sha256": "289b0749711510f1f5ab9feb8f50522ea6a88fbccab6a04015a98963a5575924"
+  },
+  "ip/ip_sleep_drowsy.webp": {
+    "source": "assets/ip/ip_sleep_drowsy.webp",
+    "sha256": "a2c7255c9656b171dd1873487452838700a6d09496667bf47756bab9db6d2fec"
+  },
+  "ip/ip_sport_remind.webp": {
+    "source": "assets/ip/ip_sport_remind.webp",
+    "sha256": "598571d70d539311b1d7ad51fbc8f7f7db9216b920a9e4d3dc7d8391a80b4fcf"
+  },
+  "ip/ip_sport_rope.webp": {
+    "source": "assets/ip/ip_sport_rope.webp",
+    "sha256": "b7b681db21676c56fa015142cd987efa71b5e1aa3f011258f8aeb339d4d1a7a2"
+  },
+  "ip/ip_sport_warmup.webp": {
+    "source": "assets/ip/ip_sport_warmup.webp",
+    "sha256": "32706b6730834d6de43c3984fd8f9672d3c4e1b5b4b615c4ea30c70bca032b0c"
+  },
+  "ip/ip_sport_win.webp": {
+    "source": "assets/ip/ip_sport_win.webp",
+    "sha256": "fa56ee736b4c6549e740875608dfc0d62f1d5360f319570c863e14635ddf186e"
+  },
+  "ip/ip_sport_strength.webp": {
+    "source": "assets/ip/ip_sport_strength.webp",
+    "sha256": "220a6f6626a46d61f828e44877aeb8ddb23ca0439ad5d65aec80943d6d564959"
+  },
+  "ip/ip_sport_kettlebell.webp": {
+    "source": "assets/ip/ip_sport_kettlebell.webp",
+    "sha256": "e6c1649c85beaa7bf9bec9ba2e933c67bea8aeb95a09ffaaf2884531f6b5add7"
+  },
+  "ip/ip_state_empty.webp": {
+    "source": "assets/ip/ip_state_empty.webp",
+    "sha256": "f61aba48755937e77cdf00881f44a6899a599ecafb7cea4d48f4f30e8764dc0f"
+  },
+  "ui/workout_stretch.webp": {
+    "source": "assets/ui/workout_stretch.webp",
+    "sha256": "c9fe9090bb79b51d375316f4dc1c0f04764a41d2a05ad0954823b50835d5ba3c"
+  },
+  "ui/workout_run.webp": {
+    "source": "assets/ui/workout_run.webp",
+    "sha256": "11920bd0be52e45125590b84bb45f975f7603bc7cc07576d378218f256e0a2dd"
+  },
+  "ui/workout_rope.webp": {
+    "source": "assets/ui/workout_rope.webp",
+    "sha256": "63af3c58f87fda9fb2528448a2b5cbbd1a573a407792ab6408cfe5daa50b9cdf"
+  },
+  "scenes/scene_sleep_pillow.webp": {
+    "source": "assets/scenes/scene_sleep_pillow.webp",
+    "sha256": "750bb907f5acd9e5d65d69f627fddc8920c07eb6849f273d594f5b8bcb4d2370"
+  },
+  "scenes/scene_sleep_deep.webp": {
+    "source": "assets/scenes/scene_sleep_deep.webp",
+    "sha256": "ea76026fe322bce8462c1fb3adf19193068255362ec5bc6c5174024fbcf09449"
+  },
+  "band.png": {
+    "source": "planning/progress/2026-12-18/app-concept/source/band.png",
+    "sha256": "91802bd1ee880cd0dc89882227322ece2833188bde5823b094fd151634f2d28b"
+  }
+}

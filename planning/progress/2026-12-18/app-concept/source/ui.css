@@ -1,0 +1,113 @@
+*{box-sizing:border-box}
+:root{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;color:#191920;font-weight:400;font-size:14px;background:#edf0f5;-webkit-font-smoothing:antialiased}
+body,h1,h2,h3,p,figure{margin:0}
+button{font:inherit;color:inherit;padding:0;border:0;cursor:pointer;background:none;text-align:inherit}
+button:focus-visible{outline:3px solid #fbac33;outline-offset:2px}
+svg,img{display:block;flex:none}
+img{object-fit:contain}
+.phone{
+ --bg:#f6f7f9;--card:white;--shade:#18181b;--muted:#676976;--weak:#9094a2;--line:#18182110;
+ --shadow:0 8px 24px #15182909,0 1px 4px #15182903;--orange:#f99b0a;--mint:#10b981;--purple:#8964f4;
+ --ink:#282432;--shell:#f3f4f7;--tint:#fff2da;--accent:#9c5306;--radius:23px;--px:17px;
+ width:390px;height:844px;background:var(--bg);position:relative;color:var(--shade);isolation:isolate;
+ padding:0 var(--px) 29px;overflow:hidden;font-size:14px;line-height:1.45;text-align:left;font-variant-numeric:tabular-nums;
+}
+.phone.android{--radius:20px;--px:18px}
+.phone.night{--bg:#0d1324;--card:#161e35;--muted:#b5c1da;--shade:#f6f8ff;--weak:#98a9ca;--line:#91a9e32b;--shell:#253050;--tint:#403345;--accent:#ffcb72;--ink:#f9e1b6;--shadow:0 14px 30px #050a1955;--mq-ink:#dbcffa;--mq-paper:#253453}
+.phone h1,.phone h2,.phone h3{font-weight:750;letter-spacing:-.5px;line-height:1.26}
+.phone h1{font-size:26px;display:flex;gap:7px;align-items:center}
+.phone h2{font-size:22px}
+.phone h3{font-size:16px;display:flex;gap:6px;align-items:center}
+.phone p,.phone small,.subtle,.note,.fine,.rowval,.axis{color:var(--muted)}
+.phone p{line-height:1.65;font-size:13px}
+.phone small{font-size:12px;line-height:1.5;font-weight:450}
+.phone b,.phone strong{font-weight:700}
+.phone img{user-select:none}
+.phone button:active{opacity:.75}
+.status,.top,.bar,.row,.badge,.tabs,.tiny,.cta,.pill,.textlink,.slim,.strip,.found,.righttext,.titlerow,.usercard,.weekline,.exercise,.axis,.micro>span,.profilegrid,.player,.stretch,.bit,.hintcat,.advice,.connectstrip,.awarded,.warn,.facts,.livefacts,.runline,.pulsecard{display:flex;align-items:center}
+.status{height:46px;justify-content:space-between;padding:0 10px 4px 12px;position:relative;z-index:2;font:600 16px "Segoe UI",sans-serif}
+.android .status{font-size:14px;padding:0 2px 8px;height:40px}
+.gesture{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);height:4.5px;width:128px;background:var(--shade);border-radius:10px;opacity:.85}
+.android .gesture{bottom:8px;width:108px;opacity:.56;height:4px}
+.top{justify-content:space-between;height:75px;padding-bottom:8px}
+.top small{display:block;margin-top:3px;font-size:13px}
+.bar{height:52px;position:relative;justify-content:space-between;margin-bottom:14px;z-index:1}
+.bar strong{position:absolute;left:48px;right:48px;text-align:center;font-size:18px;pointer-events:none}
+.android .bar strong{left:38px;text-align:left;right:auto}
+.back{width:44px;height:44px;margin-left:-10px;display:grid;place-items:center}
+.android .back svg{transform:rotate(180deg)}
+.textlink{font-weight:600;font-size:13px;color:var(--accent);min-height:34px;justify-content:center;gap:3px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.stack.compact{gap:12px}
+.card{background:var(--card);box-shadow:var(--shadow);border:1px solid var(--line);border-radius:var(--radius);position:relative}
+.card.warm,.warm{background:radial-gradient(ellipse at 83% 54%,#ffe09a88,transparent 61%),linear-gradient(132deg,#fffefa 0%,#fff7e7 62%,#fff1ce);border-color:#f4c66c60;overflow:hidden}
+.pad{padding:17px}
+.titlerow,.axis,.weekline,.runline{justify-content:space-between}
+.titlerow{min-height:24px}
+.titlerow .textlink{min-height:24px}
+.titlerow small{font-size:12px}
+.titlerow>b{font-size:18px}
+.rows{padding:2px 16px}
+.row{width:100%;gap:11px;min-height:57px;text-align:left;font-size:14px;font-weight:600}
+.row+.row{border-top:1px solid var(--line)}
+.grow{flex:1;min-width:0}
+.grow small,.advice small,.usercard small,.awarded small{display:block;margin-top:3px}
+.rowval{font-size:12px;font-weight:450;margin-right:-6px}
+.rowval:empty{display:none}
+.bit{justify-content:center;width:32px;height:32px;border-radius:11px;flex:none}
+.orange{color:#ed840b;background:#fff0d6}.lilac{color:#8554df;background:#f1eaff}.blue{color:#407ae6;background:#e9efff}.green{color:#089971;background:#dcf8ee}.red{color:#ed5063;background:#ffebee}
+.badge,.pill,.tiny,.cta{justify-content:center;gap:5px;white-space:nowrap;border-radius:99px;padding:0 14px;font-size:13px;font-weight:650}
+.pill{background:var(--tint);color:var(--accent);height:35px;padding-inline:12px;font-size:12px;}
+.linked,.badge.ok{background:#dbf7ed;color:#067758}
+.offline{background:#fff0d7;color:#a1500a}
+.badge{display:inline-flex;padding:4px 10px;font-size:11.5px}
+.badge i{height:6px;width:6px;border-radius:50%;background:currentColor}
+.badge.gray{background:#edefef;color:#696e77}
+.tiny,.cta{background:linear-gradient(106deg,#ffbd28,#ff7610);box-shadow:0 6px 17px #f4951828;color:#372308}
+.tiny{height:40px;padding:0 17px}
+.cta{height:51px;width:100%;font-size:16px;gap:8px}
+.black{background:#202127;color:#fff;box-shadow:none}
+.wechat{background:#07bb62;color:#fff;box-shadow:0 6px 17px #0ab36721}
+.wechatalt,.brandgreen{color:#03ac5a}
+.plain{background:white;border:1px solid #dfe0e7;color:#222128;box-shadow:none}
+.dock{position:absolute;bottom:40px;left:21px;right:21px;display:grid;justify-items:center;gap:12px}
+.android .dock{bottom:31px}
+.note,.fine{font-size:12px;line-height:1.65}
+.phone .note{font-size:12px}
+.centered{text-align:center}
+.switch{width:44px;height:26px;border-radius:30px;background:#d8dae3;flex:none;padding:3px}
+.switch i{width:20px;height:20px;display:block;background:white;box-shadow:0 1px 4px #3332;border-radius:50%}
+.switch[aria-checked=true]{background:var(--mint)}
+.switch[aria-checked=true] i{margin-left:auto}
+.tabs{position:absolute;bottom:30px;left:15px;right:15px;justify-content:space-around;background:var(--card);height:70px;border:1px solid var(--line);border-radius:24px;box-shadow:0 8px 21px #121a2912}
+.android .tabs{bottom:26px;border-radius:20px}
+.tabs button{position:relative;flex:1;display:grid;gap:3px;justify-items:center;align-content:center;height:100%;padding-bottom:5px;font-size:11.5px;color:var(--muted)}
+.tabs button:not(.current){--mq-ink:#888995;--mq-honey:transparent;--mq-paper:transparent;--mq-iris:transparent}
+.night .tabs button:not(.current){--mq-ink:#adb7d0}
+.tabs button.current{color:var(--ink);font-weight:700}
+.tabs .current:after{content:"";width:12px;height:3px;background:#ffaf1c;position:absolute;bottom:6px;border-radius:5px}
+.tabs .mq-face{width:31px;height:26px}
+.tabs button:not(.current) .mq-face{opacity:.6;filter:grayscale(.75)}
+.night .tabs .mq-face{opacity:1!important;filter:drop-shadow(0 0 1px #ffe1b3)!important}
+.cat{filter:drop-shadow(0 9px 10px #3f201119)}
+.advice,.hintcat{gap:10px;padding:13px 14px;background:#fff6e6;color:#694618;border-radius:17px;font-size:13px;line-height:1.6}
+.advice small{color:#826038}
+.chart{width:100%;overflow:visible}
+.axis{font-size:11px;margin-top:2px}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:54px;margin:25px 0}
+.bars div{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border-bottom:1px solid var(--line)}
+.bars b,.bars span{font:600 11px/18px "Segoe UI","Microsoft YaHei",sans-serif}
+.bars i{width:65%;max-width:26px;flex:none;border-radius:6px 6px 3px 3px;background:linear-gradient(#ff9818,#ffbf5b)}
+.bars div:nth-child(even) i{background:linear-gradient(#27cd94,#97e8c8)}
+.bars span{position:absolute;bottom:-21px;color:var(--muted)}
+.bars div:nth-child(5) span{color:#bb5d06}
+.micro>span{font-size:12px;gap:5px;color:var(--muted);margin-bottom:4px}
+.micro>b,.facts b,.bigreading b,.win strong,.livetimer strong,.sporthero b,.ring strong,.profilegrid b{font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-weight:720;font-variant-numeric:tabular-nums;line-height:1.16;letter-spacing:-.6px}
+.micro b{font-size:25px}
+.facts{justify-content:space-around;text-align:center}
+.facts>div{flex:1;display:grid;place-items:center;gap:3px}
+.facts>div+div,.profilegrid button+button{border-left:1px solid var(--line)}
+.facts span{font-size:12px;color:var(--muted)}
+.facts b{font-size:23px}
+.facts+.facts{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.facts small{font-size:11px}
