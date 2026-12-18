@@ -54,7 +54,18 @@ class Review(unittest.TestCase):
         self.assertEqual(header, original)
         ids = {t["issue_id"] for t in tasks}
         self.assertEqual(len(tasks), len(ids))
-        self.assertFalse(ids.intersection(t["issue_id"] for t in existing))
+        # A promoted card keeps its identity. Its execution status lives in the main catalog.
+        active_ids = [row["issue_id"] for row in existing]
+        self.assertEqual(len(active_ids), len(set(active_ids)), "Duplicate live issue ID")
+        snapshot = {task["issue_id"]: task for task in tasks}
+        first_wave = {key for key, task in snapshot.items() if task["wave"] == "1"}
+        self.assertTrue(first_wave.issubset(active_ids), first_wave.difference(active_ids))
+        for row in existing:
+            if row["issue_id"] in snapshot:
+                original_card = snapshot[row["issue_id"]]
+                for column in ("title", "owner_role", "wave", "priority", "dependencies", "source"):
+                    self.assertEqual(row[column], original_card[column], (row["issue_id"], column))
+                self.assertEqual(row["notes"], f"progress/2026-12-18/p1-app/{original_card['notes']}")
         gates = {"G0", "GD", "GW", "GC", "GH", "GI"}
         graph = {}
         cards = (HERE / "issues.md").read_text(encoding="utf-8")
