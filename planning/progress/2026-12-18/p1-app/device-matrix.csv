@@ -1,0 +1,7 @@
+device,platform,region,firmware,phone,os,build,hrs_notify,foreground,locked,background,reconnect,active_kcal,revocation,result,evidence
+Xiaomi Smart Band 10,iOS,,,,,,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,
+Xiaomi Smart Band 10,Android,,,,,,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,
+HUAWEI Band 10,iOS,,,,,,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,
+HUAWEI Band 10,Android,,,,,,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,
+Polar Verity Sense,iOS,,,,,,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,N/A,NOT_RUN,NOT_RUN,
+Polar Verity Sense,Android,,,,,,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,NOT_RUN,N/A,NOT_RUN,NOT_RUN,
