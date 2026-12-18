@@ -1,0 +1,118 @@
+"""Fail-closed configuration for the isolated backend scaffold."""
+
+from __future__ import annotations
+
+from urllib.parse import quote_plus
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
+
+FORBIDDEN_DB_NAMES = frozenset(
+    {"mysql", "sys", "information_schema", "performance_schema"}
+)
+ALLOWED_ENVS = frozenset({"local", "test", "ci"})
+
+
+class Settings(BaseSettings):
+    """Application and isolated database settings."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="MOCHI_",
+        extra="forbid",
+        case_sensitive=False,
+    )
+
+    env: str = Field(default="local")
+    log_level: str = Field(default="INFO")
+
+    database_url: SecretStr | None = Field(default=None)
+    db_host: str | None = Field(default=None)
+    db_port: int = Field(default=3306, ge=1, le=65535)
+    db_user: str | None = Field(default=None)
+    db_password: SecretStr | None = Field(default=None)
+    db_name: str | None = Field(default=None)
+
+    db_pool_size: int = Field(default=2, ge=1, le=10)
+    db_max_overflow: int = Field(default=2, ge=0, le=10)
+    db_pool_timeout: int = Field(default=5, ge=1, le=60)
+    db_pool_recycle: int = Field(default=1800, ge=60, le=86400)
+    db_connect_timeout: int = Field(default=5, ge=1, le=30)
+
+    @model_validator(mode="after")
+    def _validate_isolated_configuration(self) -> "Settings":
+        normalized_env = self.env.strip().lower()
+        if normalized_env not in ALLOWED_ENVS:
+            raise ValueError(
+                f"MOCHI_ENV={self.env!r} is rejected; APP-02 only permits {sorted(ALLOWED_ENVS)}"
+            )
+        self.env = normalized_env
+
+        if self.database_url is not None:
+            raw_url = self.database_url.get_secret_value().strip()
+            if not raw_url:
+                raise ValueError("MOCHI_DATABASE_URL must not be empty")
+            parsed = make_url(raw_url)
+            if parsed.drivername != "mysql+pymysql":
+                raise ValueError("Only mysql+pymysql driver is allowed")
+            if not parsed.host or not parsed.username or not parsed.password:
+                raise ValueError("MOCHI_DATABASE_URL must include host, user, and password")
+            db_name = (parsed.database or "").strip()
+            self._validate_db_name(db_name)
+            return self
+
+        missing = [
+            name
+            for name, val in (
+                ("MOCHI_DB_HOST", self.db_host),
+                ("MOCHI_DB_USER", self.db_user),
+                ("MOCHI_DB_PASSWORD", self.db_password.get_secret_value() if self.db_password else None),
+                ("MOCHI_DB_NAME", self.db_name),
+            )
+            if not val or not val.strip()
+        ]
+        if missing:
+            raise ValueError(f"Missing required isolated database settings: {', '.join(missing)}")
+
+        self._validate_db_name(self.db_name.strip())
+        return self
+
+    @staticmethod
+    def _validate_db_name(db_name: str) -> None:
+        lowered = db_name.lower()
+        if not lowered or lowered in FORBIDDEN_DB_NAMES:
+            raise ValueError(f"Database name {db_name!r} is forbidden")
+        if "prod" in lowered:
+            raise ValueError(f"Production-like database name {db_name!r} is rejected")
+
+    def build_sqlalchemy_url(self) -> str:
+        """Build the SQLAlchemy MySQL URL. Keep return value out of logs."""
+        if self.database_url is not None:
+            return self.database_url.get_secret_value().strip()
+        assert self.db_host and self.db_user and self.db_password and self.db_name
+        user = quote_plus(self.db_user.strip())
+        password = quote_plus(self.db_password.get_secret_value())
+        host = self.db_host.strip()
+        name = self.db_name.strip()
+        return f"mysql+pymysql://{user}:{password}@{host}:{self.db_port}/{name}?charset=utf8mb4"
+
+    def safe_dsn(self) -> str:
+        """Return a redacted DSN suitable for diagnostics."""
+        parsed = make_url(self.build_sqlalchemy_url())
+        return parsed.render_as_string(hide_password=True)
+
+    def secret_values(self) -> tuple[str, ...]:
+        """Return sensitive credential strings for log redaction."""
+        values: list[str] = []
+        if self.db_password is not None:
+            values.append(self.db_password.get_secret_value())
+        if self.database_url is not None:
+            parsed = make_url(self.database_url.get_secret_value())
+            if parsed.password:
+                values.append(parsed.password)
+        return tuple(v for v in values if v)
+
+    def __repr__(self) -> str:
+        return (
+            f"Settings(env={self.env!r}, dsn={self.safe_dsn()!r}, "
+            f"pool_size={self.db_pool_size}, max_overflow={self.db_max_overflow})"
+        )
