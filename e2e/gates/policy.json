@@ -1,0 +1,39 @@
+{
+  "forbidden_demo_tokens": [
+    "prototype/",
+    "clockOffset",
+    "fast_forward",
+    "fastForward",
+    "demoMode",
+    "demo_console",
+    "mock_sync",
+    "mockSync",
+    "fake_identity",
+    "sampleIdentity",
+    "localStorage",
+    "week_sample"
+  ],
+  "forbidden_unapproved_capabilities": [
+    "flutter_blue",
+    "BLUETOOTH_SCAN",
+    "BLUETOOTH_CONNECT",
+    "NSBluetoothAlwaysUsageDescription",
+    "HealthKit",
+    "health_connect",
+    "NSHealthShareUsageDescription",
+    "geolocator",
+    "ACCESS_FINE_LOCATION"
+  ],
+  "forbidden_cross_layer": {
+    "frontend_lib": [
+      "backend/",
+      "prototype/",
+      "e2e/"
+    ],
+    "backend_app": [
+      "frontend/",
+      "prototype/",
+      "e2e/"
+    ]
+  }
+}

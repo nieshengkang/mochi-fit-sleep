@@ -1,0 +1,362 @@
+[
+  {
+    "platform": "iOS",
+    "id": 1,
+    "name": "今日 · 访客",
+    "route": "#ios/1",
+    "theme": "light",
+    "file": "iOS/01_今日_访客.png",
+    "sha256": "0be5d6d4134d025db8e06bcd626716d7d81766754c20e9050e0ad15a42d83128"
+  },
+  {
+    "platform": "iOS",
+    "id": 2,
+    "name": "选择登录方式",
+    "route": "#ios/2",
+    "theme": "light",
+    "file": "iOS/02_选择登录方式.png",
+    "sha256": "1b8daa1620e73940dd702efc5982201e1f38a6dc9de67b8f6a3105e0f699e00e"
+  },
+  {
+    "platform": "iOS",
+    "id": 3,
+    "name": "小程序确认",
+    "route": "#ios/3",
+    "theme": "light",
+    "file": "iOS/03_小程序确认.png",
+    "sha256": "e2b4e67e925dca95c13efff8c805e4fcc7b9ed0fcaa96541b3b1f8b527c0bd5c"
+  },
+  {
+    "platform": "iOS",
+    "id": 4,
+    "name": "账号密码登录",
+    "route": "#ios/4",
+    "theme": "light",
+    "file": "iOS/04_账号密码登录.png",
+    "sha256": "0d3f3b3c5add0dd5365ef8d17aa1793115d63741a3d56a69c5094093d56629cc"
+  },
+  {
+    "platform": "iOS",
+    "id": 5,
+    "name": "创建账号",
+    "route": "#ios/5",
+    "theme": "light",
+    "file": "iOS/05_创建账号.png",
+    "sha256": "49ffe5ce5c3417ef1d135b3b229c7915480920479a1f835c3b87fdb7ce270fd2"
+  },
+  {
+    "platform": "iOS",
+    "id": 6,
+    "name": "找回密码",
+    "route": "#ios/6",
+    "theme": "light",
+    "file": "iOS/06_找回密码.png",
+    "sha256": "b5bb0c0856e40799e128d70dbf2b25440f9d43495dbe1aafd74253d7d9eba68e"
+  },
+  {
+    "platform": "iOS",
+    "id": 7,
+    "name": "添加手环",
+    "route": "#ios/7",
+    "theme": "light",
+    "file": "iOS/07_添加手环.png",
+    "sha256": "feb397d3087ebe94908f2b1df53a47089b237f283229fe9cb5a352415bf00ccf"
+  },
+  {
+    "platform": "iOS",
+    "id": 8,
+    "name": "选择读取项目",
+    "route": "#ios/8",
+    "theme": "light",
+    "file": "iOS/08_选择读取项目.png",
+    "sha256": "2ce3a51f12528cc7f8422331c82a5735bff8b6c1ab8587baacbd54cf099d7ef8"
+  },
+  {
+    "platform": "iOS",
+    "id": 9,
+    "name": "我的手环",
+    "route": "#ios/9",
+    "theme": "light",
+    "file": "iOS/09_我的手环.png",
+    "sha256": "04cde4748a8c479c784553397c0d35cca3b2e591be071a4375af430edc2c9154"
+  },
+  {
+    "platform": "iOS",
+    "id": 10,
+    "name": "今日 · 已连接",
+    "route": "#ios/10",
+    "theme": "light",
+    "file": "iOS/10_今日_已连接.png",
+    "sha256": "8a6d63d0557430d22db0f5dc31d5058390b0c9199a860f51e78430b3b157c2d3"
+  },
+  {
+    "platform": "iOS",
+    "id": 11,
+    "name": "运动打卡",
+    "route": "#ios/11",
+    "theme": "light",
+    "file": "iOS/11_运动打卡.png",
+    "sha256": "dee8e8618ff44bd238dc707ae567c41590e4baf64045b5dcdec955f8b728f6cf"
+  },
+  {
+    "platform": "iOS",
+    "id": 12,
+    "name": "实时运动",
+    "route": "#ios/12",
+    "theme": "light",
+    "file": "iOS/12_实时运动.png",
+    "sha256": "42a70584de8773cf6a467437de2fb50c1d51938ee2b8d3b177c80d8ae3d20484"
+  },
+  {
+    "platform": "iOS",
+    "id": 13,
+    "name": "手环断连",
+    "route": "#ios/13",
+    "theme": "light",
+    "file": "iOS/13_手环断连.png",
+    "sha256": "1bf039c31f52c0b34f0990049fa7cdbd18dbca76169b62b49cf5ba8fd4ce4d0c"
+  },
+  {
+    "platform": "iOS",
+    "id": 14,
+    "name": "运动报告",
+    "route": "#ios/14",
+    "theme": "light",
+    "file": "iOS/14_运动报告.png",
+    "sha256": "50b66a7bb9c20f02a7311cf922b0abe5c3e94c00da411dffe99cedba76ef6730"
+  },
+  {
+    "platform": "iOS",
+    "id": 15,
+    "name": "七日趋势",
+    "route": "#ios/15",
+    "theme": "light",
+    "file": "iOS/15_七日趋势.png",
+    "sha256": "26cd705abe9e832a219526492d454249e8f77de89260c730b6838286dd6f2f2e"
+  },
+  {
+    "platform": "iOS",
+    "id": 16,
+    "name": "我的",
+    "route": "#ios/16",
+    "theme": "light",
+    "file": "iOS/16_我的.png",
+    "sha256": "995e80663f9b5bc3cdb16e301d8adfa2e0371b294c1fb458fecf8db2109546b2"
+  },
+  {
+    "platform": "iOS",
+    "id": 17,
+    "name": "账号与安全",
+    "route": "#ios/17",
+    "theme": "light",
+    "file": "iOS/17_账号与安全.png",
+    "sha256": "b80e071f0cb764b933ba3eefea408a43fc73b25d74b7fffe122ec7690ec5e306"
+  },
+  {
+    "platform": "iOS",
+    "id": 18,
+    "name": "数据与隐私",
+    "route": "#ios/18",
+    "theme": "light",
+    "file": "iOS/18_数据与隐私.png",
+    "sha256": "fab17f76318f95c835117945f3e28486fc44afa6ff54ced84b84d3ee77662f9b"
+  },
+  {
+    "platform": "iOS",
+    "id": 19,
+    "name": "睡前助眠",
+    "route": "#ios/19",
+    "theme": "night",
+    "file": "iOS/19_睡前助眠.png",
+    "sha256": "4b0585fe98c88aaf7bc83da7a044e507f0a995f837ca00220162d3cccff47d4b"
+  },
+  {
+    "platform": "iOS",
+    "id": 20,
+    "name": "晨记回顾",
+    "route": "#ios/20",
+    "theme": "night",
+    "file": "iOS/20_晨记回顾.png",
+    "sha256": "6beeb92246ac1aabe667b21ba9881d7a45f2e643a990f39fdec9e91fbe8647bd"
+  },
+  {
+    "platform": "Android",
+    "id": 1,
+    "name": "今日 · 访客",
+    "route": "#android/1",
+    "theme": "light",
+    "file": "Android/01_今日_访客.png",
+    "sha256": "873c907fa1b49374a79acee0dbf83b6cdf557374c8a2d2ae895da1ef830dcb98"
+  },
+  {
+    "platform": "Android",
+    "id": 2,
+    "name": "选择登录方式",
+    "route": "#android/2",
+    "theme": "light",
+    "file": "Android/02_选择登录方式.png",
+    "sha256": "457ccdd8519e76ee5e38815f147a8e94380f1377c0982a121cef97789f2e01a2"
+  },
+  {
+    "platform": "Android",
+    "id": 3,
+    "name": "小程序确认",
+    "route": "#android/3",
+    "theme": "light",
+    "file": "Android/03_小程序确认.png",
+    "sha256": "b4d5dac971df5ed18b1d1eaf7288243a61b5d202cb3d061753a7b5191a7cb710"
+  },
+  {
+    "platform": "Android",
+    "id": 4,
+    "name": "账号密码登录",
+    "route": "#android/4",
+    "theme": "light",
+    "file": "Android/04_账号密码登录.png",
+    "sha256": "762b3761ffcbe8cb7a9692c3d50b8022a82bf2ed35740de9d09a4f73a1f97f8a"
+  },
+  {
+    "platform": "Android",
+    "id": 5,
+    "name": "创建账号",
+    "route": "#android/5",
+    "theme": "light",
+    "file": "Android/05_创建账号.png",
+    "sha256": "e366911651e378ed7c67ed4cedc8994e41210dd38a7391994e17f74ef22c3ab7"
+  },
+  {
+    "platform": "Android",
+    "id": 6,
+    "name": "找回密码",
+    "route": "#android/6",
+    "theme": "light",
+    "file": "Android/06_找回密码.png",
+    "sha256": "8f6efba89cb9bcbba27c80a2af8a9fe122ce677a5ff2d6ee98b4227f325f83fb"
+  },
+  {
+    "platform": "Android",
+    "id": 7,
+    "name": "添加手环",
+    "route": "#android/7",
+    "theme": "light",
+    "file": "Android/07_添加手环.png",
+    "sha256": "742cb31b9fa06224320f72a19f68faea2ce06fd8362d9e69dc6f2ebac7222580"
+  },
+  {
+    "platform": "Android",
+    "id": 8,
+    "name": "选择读取项目",
+    "route": "#android/8",
+    "theme": "light",
+    "file": "Android/08_选择读取项目.png",
+    "sha256": "4e031cf3a7405dfde2057e09923ab96d504003a81fe632349d112fbb1115fb09"
+  },
+  {
+    "platform": "Android",
+    "id": 9,
+    "name": "我的手环",
+    "route": "#android/9",
+    "theme": "light",
+    "file": "Android/09_我的手环.png",
+    "sha256": "fad1283479c06c3ca739cb875a793f518c40d02169f30df4dff9ab6873836446"
+  },
+  {
+    "platform": "Android",
+    "id": 10,
+    "name": "今日 · 已连接",
+    "route": "#android/10",
+    "theme": "light",
+    "file": "Android/10_今日_已连接.png",
+    "sha256": "bfc400c64e70a6a74d56fe1f43ccfb03cdd0ae54b907d9f8ee2d94a23482ed8f"
+  },
+  {
+    "platform": "Android",
+    "id": 11,
+    "name": "运动打卡",
+    "route": "#android/11",
+    "theme": "light",
+    "file": "Android/11_运动打卡.png",
+    "sha256": "5ed37f851835bf5b6a7e0dcda2c3126bd0725358fd4279b80b54772068977cf7"
+  },
+  {
+    "platform": "Android",
+    "id": 12,
+    "name": "实时运动",
+    "route": "#android/12",
+    "theme": "light",
+    "file": "Android/12_实时运动.png",
+    "sha256": "a3847cc646134dfa51d3860c757148227d9552f98ef8c6439ddf24854a78ac85"
+  },
+  {
+    "platform": "Android",
+    "id": 13,
+    "name": "手环断连",
+    "route": "#android/13",
+    "theme": "light",
+    "file": "Android/13_手环断连.png",
+    "sha256": "52d56f3525252b6f438b00ad73aad94cd28137b21da19075406131f3896e98d8"
+  },
+  {
+    "platform": "Android",
+    "id": 14,
+    "name": "运动报告",
+    "route": "#android/14",
+    "theme": "light",
+    "file": "Android/14_运动报告.png",
+    "sha256": "a524adcec3013e8177cb410530ef64588024f6688994fd9780d4cca46041ed0b"
+  },
+  {
+    "platform": "Android",
+    "id": 15,
+    "name": "七日趋势",
+    "route": "#android/15",
+    "theme": "light",
+    "file": "Android/15_七日趋势.png",
+    "sha256": "c802bc6d8916e77431243278c5e5002b8d33015b4d51e2c6780a8a5aa21778d5"
+  },
+  {
+    "platform": "Android",
+    "id": 16,
+    "name": "我的",
+    "route": "#android/16",
+    "theme": "light",
+    "file": "Android/16_我的.png",
+    "sha256": "6b17fa1f9c49cfa64d0127cde22358d357d27dba1e645ec7be5fdad2e5ee181f"
+  },
+  {
+    "platform": "Android",
+    "id": 17,
+    "name": "账号与安全",
+    "route": "#android/17",
+    "theme": "light",
+    "file": "Android/17_账号与安全.png",
+    "sha256": "c07b8a7e9dedbfa4e6db9458a081710989130c5e513d68c0363be7370e976a87"
+  },
+  {
+    "platform": "Android",
+    "id": 18,
+    "name": "数据与隐私",
+    "route": "#android/18",
+    "theme": "light",
+    "file": "Android/18_数据与隐私.png",
+    "sha256": "81902135892f2a49b9bd03a38921cd08e36992a5e86ab8d1e8b1efe2e0b85b62"
+  },
+  {
+    "platform": "Android",
+    "id": 19,
+    "name": "睡前助眠",
+    "route": "#android/19",
+    "theme": "night",
+    "file": "Android/19_睡前助眠.png",
+    "sha256": "3a0dab671831e299842fe7aa66094ee9d219c2411d16e22ffa8550ad5cfdae95"
+  },
+  {
+    "platform": "Android",
+    "id": 20,
+    "name": "晨记回顾",
+    "route": "#android/20",
+    "theme": "night",
+    "file": "Android/20_晨记回顾.png",
+    "sha256": "abdc7e51322010f435a7784c32c63d28896f78137a1be0fa2001a60ecffc7c95"
+  }
+]

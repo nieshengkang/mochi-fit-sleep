@@ -1,34 +1,26 @@
-# Work State
+# Work State · 煤球运动睡眠助手
 
-> 唯一当前状态入口。严禁靠聊天历史推测项目进度；本文件保持“一页纸”精简，历史版本归档至 `planning/history/`。
+[上一版状态（2026-12-17）](planning/history/WORK_STATE-2026-12-17-v1.0.md) · [执行协议](WORK_EXECUTION_PROTOCOL.md) · [首批排期与检查结果](planning/progress/2026-12-18/wave1/README.md)
 
-- **PROJECT**: `煤球运动睡眠助手（mochi-fit-sleep）`
-- **MODE**: `FULL`（初建保留完整治理骨架；W0 时可确认维持 `FULL` 或精简为 `LITE`）
-- **STATE_VERSION**: `1.0`
-- **UPDATED_AT**: `2026-12-17`
-- **CURRENT_PHASE**: `W0_BOOTSTRAP_VALIDATION`
-- **CURRENT_STATUS**: `SCAFFOLD_READY_AWAITING_W0`
-- **VERIFIED_BASELINE**: `main 与 develop 本地基线已建立（含 V1.0 图标精修版与 AI 治理架构；尚未推送远端，尚未合并正式版业务代码）`
-- **NEXT_PHASE**: `待人工确认开启下一步（拍板正式版技术栈与治理档位后，执行 W0 基线校验并启动需求拆解）`
-- **CURRENT_AUTHORIZATION**: `仅授权完成 AI Coding 基础架构搭建；未授权执行需求拆解、修改 SSOT、编写业务代码、执行 Git 提交/推送或合并分支`
+- **PROJECT**: `mochi-fit-sleep`
+- **MODE**: `FULL`（2026-12-18 `GD` 已确认保留完整治理模式）
+- **STATE_VERSION**: `1.9`
+- **UPDATED_AT**: `2026-12-18`
+- **CURRENT_PHASE**: `W2_WAVE_IN_PROGRESS`（分工开发）
+- **CURRENT_STATUS**: `IN_PROGRESS`（APP-02/03/04 已合入本地 develop 且 DONE；APP-01 已合入本地 develop，待推送远端触发 macos-latest iOS 无签名编译）
+- **VERIFIED_BASELINE**: 本地 `develop` 已合入 `APP-01`、`APP-02`、`APP-03`、`APP-04`（合入提交 `98fbe82`）；`main` 仍为 `257d60b`，均未推送远端。
+- **CURRENT_AUTHORIZATION**: 已批准 D00 主栈、G0 产品边界、GD=FULL、GW 首组、GC 基础会话与记录契约，以及将 APP-01～04 合入本地 develop。仍无具体登录渠道（GI）、手环/健康平台数据（GH）、推送远端、合并 main、启动 APP-07 或生产部署授权。
+- **NEXT_PHASE**: 人工 CTO 授权推送 `develop` 至远端触发 GitHub Actions 首跑（含 `macos-latest` iOS 无签名编译），并决定是否启动 `APP-07`。
 
----
+## 进度与证据
 
-## 1. 当前结论与进行中事项
+- [原小程序基线](docs/01-prd/README.md)与[G0 增量裁决](docs/01-prd/10-双端App与手环边界人工裁决补充-v1.0.md)已落盘并同步至 [SSOT](docs/00-ssot/01-SSOT-煤球运动睡眠助手-v1.0.md) 与 [AGENTS.md](AGENTS.md)。[双端图集](planning/progress/2026-12-18/app-concept/VIS-OVERLAY.md)和[夜间验证](planning/progress/2026-12-18/app-concept/night/E2E-REPORT.md)仅为离线演示，无原生包或设备联调结论。
+- [D00](planning/OPEN_DECISIONS.md) 已确认 Flutter + Python / FastAPI + MySQL。具体版本与部署容量仍待工程验证。
+- [主台账](planning/ISSUE_CATALOG.csv)已登记第一批 7 项，[任务卡](planning/progress/2026-12-18/p1-app/issues.md)列明目录、验收和测试。16 项候选中其余 9 项暂不启动。
 
-- 已复用 `ai-coding-starter` 完成仓库 AI 协作治理骨架搭建（`.ai/`、`.github/`、`docs/`、`planning/`、`scripts/` 与根目录规范文件）；
-- 已挂载 [01-PRD-煤球运动睡眠助手-v1.0.md](docs/01-prd/01-PRD-煤球运动睡眠助手-v1.0.md)，并起草 [01-SSOT-煤球运动睡眠助手-v1.0.md](docs/00-ssot/01-SSOT-煤球运动睡眠助手-v1.0.md) 与 [01-TECH-BASELINE-煤球运动睡眠助手-v1.0.md](docs/02-architecture/01-TECH-BASELINE-煤球运动睡眠助手-v1.0.md)；
-- 暂未执行需求拆解（`planning/ISSUE_CATALOG.csv` 与 `planning/issues/` 保持空白），等待人工开启下一步任务。
+## 决策与依赖
 
-## 2. 当前阻断（Blockers）与待人工裁决
-
-- 详见 [planning/BLOCKED_QUEUE.md](planning/BLOCKED_QUEUE.md)（当前无）与 [planning/OPEN_DECISIONS.md](planning/OPEN_DECISIONS.md)（已登记 `D00` 正式版技术选型与 `Q01`~`Q06` PRD 待确认项）。
-
-## 3. 已验证里程碑与证据索引
-
-- **2026-12-17（设计/原型交付基线）**：完成 100% 原创煤球 IP 资产、9 页交互原型与 UI 视觉交付总览（`图标精修版/煤球运动睡眠助手.html`、`图标精修版/PRD_煤球运动睡眠助手_图标精修版.html`、`图标精修版/UI视觉交付总览_图标精修版.png`）。
-
-## 4. 遗留风险与红线提醒
-
-- `develop` 用于研发集成，`main` 仅用于正式发布；
-- 任何未实际执行的验收项（如微信真机锁屏音频、生产迁移、真实微信登录与注销时限）必须如实标注为“未执行”，不得外推为已完成。
+- **APP-02**（`feat/APP-02-backend-scaffold` @ `0756616`，`DONE`）：已合入本地 `develop`（`83cf7c5`），Python 3.13 + FastAPI + SQLAlchemy 2 + PyMySQL + Alembic 空骨架及 Docker Compose 隔离配置；合入前经本机 MySQL 8.4.9 与 Docker `mysql:8.4` 均通过 `7 passed`，合入后在 `develop` 复测隔离 MySQL 8.4.9 通过 **`7 passed`**（无业务表、无业务接口）。
+- **APP-03**（`feat/APP-03-session-records-contract` @ `3205089`，`DONE`）：`GC` 基础会话与记录契约（含 `Q02` 可配 15 工作日 SLA、`Q04` 服务端无硬上限与 `APP-14` `>16h` 提醒）已于 2026-12-18 批准并正式落盘至 [数据库 Schema](docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md)、[API 契约](docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md) 与 [OpenAPI 3.1](docs/04-api/openapi.yaml)。`GI` 登录通道与 `GH` 手环/健康平台扩展仍保持 `fail-closed`。
+- **APP-01**（`feat/APP-01-dual-platform-scaffold` @ `413bb36`，`IN_PROGRESS`）：已合入本地 `develop`（`f2268c2`），已通过方案 A Docker（`Flutter 3.50.3` / `Dart 3.14.3`）完成 `flutter analyze`（0 issues）、`flutter test`（1 passed）、`flutter build apk --debug`（151M）及隔离扫描；iOS 无签名编译待授权推送 `develop` 触发 GitHub Actions `macos-latest` 后补齐转 `DONE`。手环、真实登录、健康数据读写和生产环境均未启用。
+- **APP-04**（`feat/APP-04-quality-gates` @ `66a733d`，`DONE`）：已合入本地 `develop`（`98fbe82`），已在 `develop` 复测通过 `e2e/gates/`（5 组检查 + 6 项含 5 组独立负例单元测试全过）与 `.github/workflows/ci.yml`（7 作业含 `macos-latest` iOS 无签名编译与显式未执行项汇总）；远端 Actions 首跑待推送授权。
