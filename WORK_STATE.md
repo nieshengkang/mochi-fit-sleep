@@ -4,13 +4,13 @@
 
 - **PROJECT**: `mochi-fit-sleep`
 - **MODE**: `FULL`（2026-12-18 `GD` 已确认保留完整治理模式）
-- **STATE_VERSION**: `1.9`
+- **STATE_VERSION**: `2.0`
 - **UPDATED_AT**: `2026-12-18`
 - **CURRENT_PHASE**: `W2_WAVE_IN_PROGRESS`（分工开发）
-- **CURRENT_STATUS**: `IN_PROGRESS`（APP-02/03/04 已合入本地 develop 且 DONE；APP-01 已合入本地 develop，待推送远端触发 macos-latest iOS 无签名编译）
-- **VERIFIED_BASELINE**: 本地 `develop` 已合入 `APP-01`、`APP-02`、`APP-03`、`APP-04`（合入提交 `98fbe82`）；`main` 仍为 `257d60b`，均未推送远端。
-- **CURRENT_AUTHORIZATION**: 已批准 D00 主栈、G0 产品边界、GD=FULL、GW 首组、GC 基础会话与记录契约，以及将 APP-01～04 合入本地 develop。仍无具体登录渠道（GI）、手环/健康平台数据（GH）、推送远端、合并 main、启动 APP-07 或生产部署授权。
-- **NEXT_PHASE**: 人工 CTO 授权推送 `develop` 至远端触发 GitHub Actions 首跑（含 `macos-latest` iOS 无签名编译），并决定是否启动 `APP-07`。
+- **CURRENT_STATUS**: `IN_PROGRESS`（APP-01～04 均已合入远端 origin/develop 且 CI 全绿 DONE；待批准启动 APP-07）
+- **VERIFIED_BASELINE**: 远端 `origin/develop` 已合入 PR `#1`（`0e973b9`，包含 `APP-01`～`04` 与基线文档），PR CI（`#50303460139`）与 `develop` `push` CI（`#50306303758`）双路径全绿；本地 `develop` 已归档 `APP-01 -> DONE` 台账同步提交；`main` 仍为 `257d60b`。
+- **CURRENT_AUTHORIZATION**: 已批准 D00 主栈、G0 产品边界、GD=FULL、GW 首组、GC 基础会话与记录契约、合入 PR `#1` 至 `origin/develop`。仍无具体登录渠道（GI）、手环/健康平台数据（GH）、合并 main、启动 APP-07、后续台账 PR 推送或生产部署授权。
+- **NEXT_PHASE**: 人工 CTO 评审是否启动 `APP-07`（游客首页与运动计时），后续可随下一批 PR 一并将本地 `APP-01 -> DONE` 台账更新合入 `origin/develop`。
 
 ## 进度与证据
 
@@ -20,7 +20,7 @@
 
 ## 决策与依赖
 
-- **APP-02**（`feat/APP-02-backend-scaffold` @ `0756616`，`DONE`）：已合入本地 `develop`（`83cf7c5`），Python 3.13 + FastAPI + SQLAlchemy 2 + PyMySQL + Alembic 空骨架及 Docker Compose 隔离配置；合入前经本机 MySQL 8.4.9 与 Docker `mysql:8.4` 均通过 `7 passed`，合入后在 `develop` 复测隔离 MySQL 8.4.9 通过 **`7 passed`**（无业务表、无业务接口）。
+- **APP-02**（`feat/APP-02-backend-scaffold` @ `0756616`，`DONE`）：已通过 PR `#1` 合入 `origin/develop`（`0e973b9`），Python 3.13 + FastAPI + SQLAlchemy 2 + PyMySQL + Alembic 空骨架及 Docker Compose 隔离配置；提交 `96654f7` 修复了 CI Docker 网桥下的测试夹具动态主机最小权限授权，已在本地隔离 MySQL 8.4.9（`7 passed`）与 GitHub Actions `MySQL 8.4` 服务容器双路径通过（无业务表、无业务接口）。
 - **APP-03**（`feat/APP-03-session-records-contract` @ `3205089`，`DONE`）：`GC` 基础会话与记录契约（含 `Q02` 可配 15 工作日 SLA、`Q04` 服务端无硬上限与 `APP-14` `>16h` 提醒）已于 2026-12-18 批准并正式落盘至 [数据库 Schema](docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md)、[API 契约](docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md) 与 [OpenAPI 3.1](docs/04-api/openapi.yaml)。`GI` 登录通道与 `GH` 手环/健康平台扩展仍保持 `fail-closed`。
-- **APP-01**（`feat/APP-01-dual-platform-scaffold` @ `413bb36`，`IN_PROGRESS`）：已合入本地 `develop`（`f2268c2`），已通过方案 A Docker（`Flutter 3.50.3` / `Dart 3.14.3`）完成 `flutter analyze`（0 issues）、`flutter test`（1 passed）、`flutter build apk --debug`（151M）及隔离扫描；iOS 无签名编译待授权推送 `develop` 触发 GitHub Actions `macos-latest` 后补齐转 `DONE`。手环、真实登录、健康数据读写和生产环境均未启用。
-- **APP-04**（`feat/APP-04-quality-gates` @ `66a733d`，`DONE`）：已合入本地 `develop`（`98fbe82`），已在 `develop` 复测通过 `e2e/gates/`（5 组检查 + 6 项含 5 组独立负例单元测试全过）与 `.github/workflows/ci.yml`（7 作业含 `macos-latest` iOS 无签名编译与显式未执行项汇总）；远端 Actions 首跑待推送授权。
+- **APP-01**（`feat/APP-01-dual-platform-scaffold` @ `413bb36`，`DONE`）：已通过 PR `#1` 合入 `origin/develop`（`0e973b9`），已通过方案 A Docker（`Flutter 3.50.3` / `Dart 3.14.3`）以及 GitHub Actions PR（`#50303460139`）与 `develop` `push`（`#50306303758`）双路径验证完成 `flutter analyze`、`flutter test`、`flutter build apk --debug` 与 `macos-latest` `flutter build ios --no-codesign`（`3m37s`）全过。手环、真实登录、健康数据读写和生产环境均未启用。
+- **APP-04**（`feat/APP-04-quality-gates` @ `66a733d`，`DONE`）：已通过 PR `#1` 合入 `origin/develop`（`0e973b9`），`e2e/gates/`（5 组检查 + 6 项含 5 组独立负例单元测试全过）与 `.github/workflows/ci.yml` 已在 PR `#50303460139`（7/7 pass）与 `develop` `push` `#50306303758`（`changes: skipped` + 6/6 活跃作业 `success`）双路径实跑通过，并显式保留未执行真机项边界。

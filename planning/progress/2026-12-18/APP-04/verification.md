@@ -31,5 +31,11 @@ git grep -nE '^(<{7}|={7}|>{7})' -- ':!.github/workflows/ci.yml'
 
 ## 2. 未在本地执行的项（Anti-Fake 声明）
 
-- **远端 GitHub Actions（含 `ubuntu-latest` 全量与 `macos-latest` iOS 无签名编译）尚未触发运行**：本分支尚未合入 `develop` 且未推送至远端 `origin`，因此远端 Runner 上的真实执行（含 `flutter build ios --no-codesign`）必须在获批合入/推送后观察实际 Actions 结果方可认定通过；
+- **远端 GitHub Actions（含 `ubuntu-latest` 全量与 `macos-latest` iOS 无签名编译）**：本地分支合并前尚未触发远端 Runner，已在合入 PR `#1` 时按双路径实跑补齐（见第 3 节）；
 - **真机与外部系统项**：BLE 心率真机（`APP-05`/`06`）、锁屏三档音频（`Q01`/`APP-08`）、真实微信/Apple 登录（`GI`）与生产迁移均不在本 CI 覆盖范围内，在 `ci-summary` 中显式列为未执行项。
+
+## 3. 远端 GitHub Actions 首次实跑记录（PR 与 push 双路径）
+
+- **PR `#1` 全量实跑（Run `#50303460139` · `pull_request` · 提交 `96654f7`）**：[运行记录](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/50303460139) 全部 **7/7** 作业通过：`changes`（`9s`）、`governance-check`（`9s`）、`architecture-and-isolation-gates`（`9s`）、`backend`（`38s`，`MySQL 8.4` 容器）、`frontend-android`（`3m42s`）、`frontend-ios-unsigned`（`3m37s`，`macos-latest`）、`ci-summary`（`3s`）；
+- **`develop` `push` 全量实跑（Run `#50306303758` · `push` · 提交 `0e973b9`）**：[运行记录](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/50306303758) `changes` 按预期 `skipped`（`0s`），全部 **6/6** 活跃作业 `success`：`governance-check`（`9s`）、`architecture-and-isolation-gates`（`13s`）、`backend`（`40s`）、`frontend-android`（`5m12s`）、`frontend-ios-unsigned`（`3m37s`，`macos-latest`）、`ci-summary`（`3s`）；
+- **仍未执行边界（Anti-Fake 不变）**：BLE 心率/消耗真机（`GH` / `APP-05` / `APP-06`）、15/30/60 分钟锁屏音频中断（`Q01` / `APP-08`）、真实微信/密码/Apple 登录及注销 SLA（`GI` / `Q02`）与生产库压测仍未执行。

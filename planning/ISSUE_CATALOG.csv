@@ -1,5 +1,5 @@
 issue_id,title,owner_role,wave,priority,status,dependencies,source,pr_or_evidence,notes
-APP-01,双端最小工程,frontend,1,P1,IN_PROGRESS,G0 GD GW,D00 Q06,feat/APP-01-dual-platform-scaffold,progress/2026-12-18/p1-app/issues.md#app-01
+APP-01,双端最小工程,frontend,1,P1,DONE,G0 GD GW,D00 Q06,feat/APP-01-dual-platform-scaffold,progress/2026-12-18/p1-app/issues.md#app-01
 APP-02,服务端最小工程,backend,1,P1,DONE,G0 GD GW,D00 Q03,feat/APP-02-backend-scaffold,progress/2026-12-18/p1-app/issues.md#app-02
 APP-03,会话与记录契约评审,backend,1,P1,DONE,G0 GD GW,PRD10-11 Q02 Q03 Q04,feat/APP-03-session-records-contract,progress/2026-12-18/p1-app/issues.md#app-03
 APP-04,双端与后端质量门禁,qa,1,P1,DONE,APP-01 APP-02,D00 E08 E11,feat/APP-04-quality-gates,progress/2026-12-18/p1-app/issues.md#app-04
