@@ -2,7 +2,6 @@
 
 | 任务 / 专题 | 阻断原因 | 负责解阻方（AI / 人工 CTO / 外部） | 关联 CCR 或 Decision | 登记日期 |
 |---|---|---|---|---|
-| APP-07 · 游客计时 | APP-01～04 均已合入远端 origin/develop 且 CI 全绿（APP-01 DONE），仅待人工批准启动 APP-07 | Frontend | [第一批依赖](ISSUE_CATALOG.csv) | 2026-12-18 |
 | APP-05 / 06 · GH | 等待客户端工程、测试设备与授权、型号及实时阈值。禁止提前开启真实采集 | 产品 / 隐私负责人 / QA | [六组设备验证单](progress/2026-12-18/p1-app/device-matrix.csv) | 2026-12-18 |
 
 已解阻记录：
@@ -12,3 +11,4 @@
 - 2026-12-18 人工 CTO 批准将 `APP-01` 合入 `develop` 并启动 `APP-04`。
 - 2026-12-18 人工 CTO 批准将 `APP-04` 合入本地 `develop`（合入提交 `98fbe82`，架构门禁 `5/5` 与单测 `6/6` 已在 `develop` 复测通过）。
 - 2026-12-18 人工 CTO 批准合入 PR `#1` 至远端 `origin/develop`（合入提交 `0e973b9`），PR CI（`#50303460139`）与 `develop` `push` CI（`#50306303758`）均全量通过（含 `macos-latest` `flutter build ios --no-codesign`），`APP-01` 正式转为 `DONE`。
+- 2026-12-18 人工 CTO 批准启动 `APP-07`（游客首页与运动计时）：已在独立 Worktree `F:\chongwu\wt-app-07`（分支 `feat/APP-07-guest-home-workout-timer` @ `c6c86ee`）完成实现与容器构建/17 项全量自动化测试及门禁校验，待审 `REVIEW`。
