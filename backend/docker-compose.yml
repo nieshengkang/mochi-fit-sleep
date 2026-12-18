@@ -1,0 +1,44 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MOCHI_MYSQL_ROOT_PASSWORD:?Set MOCHI_MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MOCHI_DB_NAME:?Set MOCHI_DB_NAME}
+      MYSQL_USER: ${MOCHI_DB_USER:?Set MOCHI_DB_USER}
+      MYSQL_PASSWORD: ${MOCHI_DB_PASSWORD:?Set MOCHI_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:13306:3306"
+    volumes:
+      - mochi_isolated_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      MOCHI_ENV: ${MOCHI_ENV:-local}
+      MOCHI_DB_HOST: mysql
+      MOCHI_DB_PORT: 3306
+      MOCHI_DB_USER: ${MOCHI_DB_USER:?Set MOCHI_DB_USER}
+      MOCHI_DB_PASSWORD: ${MOCHI_DB_PASSWORD:?Set MOCHI_DB_PASSWORD}
+      MOCHI_DB_NAME: ${MOCHI_DB_NAME:?Set MOCHI_DB_NAME}
+      MOCHI_DB_POOL_SIZE: ${MOCHI_DB_POOL_SIZE:-2}
+      MOCHI_DB_MAX_OVERFLOW: ${MOCHI_DB_MAX_OVERFLOW:-2}
+      MOCHI_DB_POOL_TIMEOUT: ${MOCHI_DB_POOL_TIMEOUT:-5}
+      MOCHI_DB_POOL_RECYCLE: ${MOCHI_DB_POOL_RECYCLE:-1800}
+      MOCHI_DB_CONNECT_TIMEOUT: ${MOCHI_DB_CONNECT_TIMEOUT:-5}
+      MOCHI_LOG_LEVEL: ${MOCHI_LOG_LEVEL:-INFO}
+    ports:
+      - "127.0.0.1:18000:8000"
+
+volumes:
+  mochi_isolated_mysql_data:
