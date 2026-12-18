@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -114,6 +115,12 @@ def _provision_isolated_databases(
         with conn.cursor() as cur:
             cur.execute("SELECT VERSION()")
             version = str(cur.fetchone()[0])
+            cur.execute("SELECT SUBSTRING_INDEX(USER(), '@', -1)")
+            observed_host = str(cur.fetchone()[0]).strip()
+            if not re.fullmatch(r"[A-Za-z0-9._:-]+", observed_host):
+                raise RuntimeError(f"Unexpected MySQL client host reported by USER(): {observed_host!r}")
+            grant_hosts = list(dict.fromkeys(("127.0.0.1", "localhost", observed_host)))
+
             cur.execute(
                 f"CREATE DATABASE IF NOT EXISTS `{APP_DB}` "
                 "CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
@@ -122,30 +129,19 @@ def _provision_isolated_databases(
                 f"CREATE DATABASE IF NOT EXISTS `{FORBIDDEN_DB}` "
                 "CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
             )
-            cur.execute(
-                f"CREATE USER IF NOT EXISTS '{APP_USER}'@'127.0.0.1' "
-                f"IDENTIFIED BY '{APP_PASS}'"
-            )
-            cur.execute(
-                f"CREATE USER IF NOT EXISTS '{APP_USER}'@'localhost' "
-                f"IDENTIFIED BY '{APP_PASS}'"
-            )
-            cur.execute(
-                f"ALTER USER '{APP_USER}'@'127.0.0.1' IDENTIFIED BY '{APP_PASS}'"
-            )
-            cur.execute(
-                f"ALTER USER '{APP_USER}'@'localhost' IDENTIFIED BY '{APP_PASS}'"
-            )
-            cur.execute(f"REVOKE ALL PRIVILEGES, GRANT OPTION FROM '{APP_USER}'@'127.0.0.1'")
-            cur.execute(f"REVOKE ALL PRIVILEGES, GRANT OPTION FROM '{APP_USER}'@'localhost'")
-            cur.execute(
-                f"GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES "
-                f"ON `{APP_DB}`.* TO '{APP_USER}'@'127.0.0.1'"
-            )
-            cur.execute(
-                f"GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES "
-                f"ON `{APP_DB}`.* TO '{APP_USER}'@'localhost'"
-            )
+            for grant_host in grant_hosts:
+                cur.execute(
+                    f"CREATE USER IF NOT EXISTS '{APP_USER}'@'{grant_host}' "
+                    f"IDENTIFIED BY '{APP_PASS}'"
+                )
+                cur.execute(
+                    f"ALTER USER '{APP_USER}'@'{grant_host}' IDENTIFIED BY '{APP_PASS}'"
+                )
+                cur.execute(f"REVOKE ALL PRIVILEGES, GRANT OPTION FROM '{APP_USER}'@'{grant_host}'")
+                cur.execute(
+                    f"GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES "
+                    f"ON `{APP_DB}`.* TO '{APP_USER}'@'{grant_host}'"
+                )
             cur.execute("FLUSH PRIVILEGES")
             return version
 
