@@ -12,3 +12,5 @@
 - 2026-12-18 人工 CTO 批准将 `APP-04` 合入本地 `develop`（合入提交 `98fbe82`，架构门禁 `5/5` 与单测 `6/6` 已在 `develop` 复测通过）。
 - 2026-12-18 人工 CTO 批准合入 PR `#1` 至远端 `origin/develop`（合入提交 `0e973b9`），PR CI（`#50303460139`）与 `develop` `push` CI（`#50306303758`）均全量通过（含 `macos-latest` `flutter build ios --no-codesign`），`APP-01` 正式转为 `DONE`。
 - 2026-12-18 人工 CTO 批准启动 `APP-07`（游客首页与运动计时）：已在独立 Worktree `F:\chongwu\wt-app-07`（分支 `feat/APP-07-guest-home-workout-timer` @ `c6c86ee`）完成实现与容器构建/17 项全量自动化测试及门禁校验，待审 `REVIEW`。
+- 2026-12-19 人工 CTO 批准合入 PR `#2` 至远端 `origin/develop`（合入提交 `2ec6c7e`），PR CI（`#50466614023`）与 `develop` `push` CI（`#50482565084`）双路径全绿（含 `macos-latest` `flutter build ios --no-codesign`）；`APP-07` 正式归档为 `DONE`（物理真机小屏大字与读屏验收留待后续真机阶段）。
+- 2026-12-19 Wave 2 无外部阻断任务 `APP-08`（并发音频与锁屏验证，依赖 `APP-04` + `APP-07`）晋升至主台账 `READY`（待人工 CTO 拍板 4 项实施决策后开工编码；`Q01` 真机锁屏验证仍保持 `OPEN`）。
