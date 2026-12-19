@@ -47,8 +47,14 @@ git -C "F:\chongwu\wt-app-07" diff --exit-code 257d60b HEAD -- prototype assets 
 | `E09` | `theme_controller_test.dart` | 自动昼夜在 `05:59`/`06:00`/`17:59`/`18:00` 准确切换；手选固定主题锁定不变 |
 | `E10` | `theme_controller_test.dart`, `widget_test.dart` | 本机独立文件持久化（不依赖登录）、计时中途切主题不中断计时、写盘失败仍切外观并弹出 `本次已切换，未能保存主题偏好` |
 
-## 4. 未在本地执行的项（Anti-Fake 显式边界）
+## 4. 远端 GitHub Actions 全量 CI 与 PR `#2` 合入实测
 
-- **远端 GitHub Actions `macos-latest`（`flutter build ios --no-codesign`）尚未在本分支运行**：待 CTO 批准合入与后续 PR 推送后触发 `macos-latest` 验证；
-- **物理真机小屏大字与无障碍读屏（TalkBack / VoiceOver）实机操作 walkthrough 尚未在真机完成**：当前 `E07` 由 `320×568` + `TextScaler.linear(1.6)` + `Semantics` 树自动化覆盖，真机手势与读屏体验仍待真机排期补齐；
+- **PR `#2` 合入**：[PR #2](https://github.com/nieshengkang/mochi-fit-sleep/pull/2) 已于 `2026-12-19T11:36:33Z` 合入 `origin/develop`（合入提交 `2ec6c7e`，含游客首页/运动计时实现与 1:1 App 概念昼夜视觉稿复刻）；
+- **PR 路径实测（Run `#50466614023` · 提交 `64564a0`）**：[运行记录](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/50466614023) `completed` / **`success`**；
+- **`develop` `push` 路径实测（Run `#50482565084` · 提交 `2ec6c7e`）**：[运行记录](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/50482565084) 于 `2026-12-19T11:41:04Z` 完成，**全绿**：`changes`（`skipped`，符合 `push develop` 全量执行规则）、`governance-check`、`architecture-and-isolation-gates`、`backend`、`frontend-android`、`frontend-ios-unsigned`（`macos-latest` `flutter build ios --no-codesign`）与 `ci-summary` 均为 **`success`**；
+- **归档结论**：`APP-07` 代码实现、自动化测试与双端无签名编译 CI 均已获实证通过，归档为 **`DONE`**；物理真机验收留待后续真机阶段。
+
+## 5. 未在本地/CI 执行的项（Anti-Fake 显式边界）
+
+- **物理真机小屏大字与无障碍读屏（TalkBack / VoiceOver）实机操作 walkthrough 尚未在真机完成**：当前 `E07` 由 `320×568` + `TextScaler.linear(1.6)` + `Semantics` 树自动化覆盖，真机手势与读屏体验留待真机排期补齐；
 - **真实登录与个人记录保存（`APP-09`/`10`）、真实音频引擎与锁屏（`APP-08`）、BLE 心率/消耗（`APP-05`/`06`）**继续保持未接入与关闭状态，结果页及晨记点击明确给出诚实边界提示，无虚假保存与虚假打卡。
