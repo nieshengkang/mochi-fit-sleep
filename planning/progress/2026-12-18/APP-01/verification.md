@@ -29,4 +29,11 @@ docker run --rm -v "${PWD}/frontend:/workspace" -v mochi_gradle_cache:/root/.gra
 
 - **iOS 构建未在本机执行**：Windows + Linux Docker 容器无法运行 macOS/Xcode，未执行 `flutter build ios --no-codesign`；
 - 按已批准 `GW` 方案，已将 `flutter pub get` + `flutter build ios --no-codesign` 命令写明在 [frontend/README.md](../../../../frontend/README.md)，待 `APP-04` QA 在 `.github/workflows/ci.yml` 的 `macos-latest` 跑通后补齐双端编译门禁；
-- **当前结论**：**仅单端 Android 已通过容器构建与单测验收**，双端真机与 iOS 编译尚待后续步骤补齐。
+- **当前结论（合入远端 CI 前）**：仅单端 Android 已通过容器构建与单测验收，双端编译门禁待远端 CI 补齐。
+
+## 4. 远端 GitHub Actions 全量 CI 实测（补齐 macOS iOS 无签名编译）
+
+- **PR `#1` 合入**：[PR #1](https://github.com/nieshengkang/mochi-fit-sleep/pull/1) 已于 `2026-12-18` 合入 `origin/develop`（合入提交 `0e973b9`），远端临时分支 `feat/wave1-develop-sync` 已删除；
+- **PR 路径实测（Run `#50303460139` · 提交 `96654f7`）**：[运行记录](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/50303460139) 全部 7 项作业通过，其中 `frontend-android`（`3m42s`：`flutter analyze`、`flutter test`、`flutter build apk --debug`）与 `frontend-ios-unsigned`（`macos-latest`，`3m37s`：`flutter build ios --no-codesign`）均 `pass`；
+- **`develop` `push` 路径实测（Run `#50306303758` · 提交 `0e973b9`）**：[运行记录](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/50306303758) 中 `frontend-android`（`5m12s`）与 `frontend-ios-unsigned`（`macos-latest`，`3m37s`）再次 `success`；
+- **更新结论**：`APP-01` 双端最小工程骨架的分析、Widget 单测、Android Debug APK 构建与 macOS `flutter build ios --no-codesign` 无签名编译均已获实证通过（转为 `DONE`）；真机 BLE 心率/消耗（`GH`）、15/30/60 分钟锁屏音频中断（`Q01`）、真实微信/密码/Apple 登录及注销 SLA（`GI`/`Q02`）与生产部署仍未执行。
