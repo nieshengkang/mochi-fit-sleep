@@ -10,6 +10,7 @@ import 'package:mochi_fit_sleep/features/workout/workout_controller.dart';
 import 'package:mochi_fit_sleep/main.dart';
 
 import 'helpers/fake_clock.dart';
+import 'helpers/fake_sleep_audio_engine.dart';
 
 void main() {
   testWidgets('A01 & A05: opens directly on 02 Home without login gate and refreshes across Beijing slots', (
@@ -121,10 +122,13 @@ void main() {
     WidgetTester tester,
   ) async {
     final clock = FakeAppClock.fromBeijing(2026, 12, 18, 20, 0);
+    final sleepEngine = FakeSleepAudioEngine();
+    addTearDown(sleepEngine.dispose);
     await tester.pumpWidget(
       MochiFitSleepApp(
         clock: clock,
         store: InMemoryKeyValueStore(),
+        sleepAudioEngine: sleepEngine,
         enableBoundaryTimer: false,
       ),
     );
@@ -216,11 +220,12 @@ void main() {
     await tester.tap(find.text('知道了'));
     await tester.pumpAndSettle();
 
-    // B09: Stretch result rain button -> opens 07 Sleep Player -> back returns to 04 Sleep Overview.
+    // B09: Stretch result rain button -> opens 07 Sleep Player, starts playback -> back returns to 04 Sleep Overview.
     await tester.ensureVisible(find.text('听一会儿雨声'));
     await tester.tap(find.text('听一会儿雨声'));
     await tester.pumpAndSettle();
     expect(find.text('助眠播放器'), findsOneWidget);
+    expect(sleepEngine.startCallCount, 1);
     await tester.ensureVisible(find.text('返回助眠'));
     await tester.tap(find.text('返回助眠'));
     await tester.pumpAndSettle();
