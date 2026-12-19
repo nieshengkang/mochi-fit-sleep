@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/mochi_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/widgets/mochi_asset_image.dart';
+import '../../core/widgets/mochi_icons.dart';
+import '../../core/widgets/mochi_surfaces.dart';
 import '../theme/theme_mode_sheet.dart';
 
 class _OutfitPreviewItem {
@@ -93,6 +95,7 @@ class _WardrobePreviewPageState extends State<WardrobePreviewPage> {
   @override
   Widget build(BuildContext context) {
     final tokens = MochiThemeTokens.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final current = _selected;
 
     return PopScope(
@@ -103,136 +106,198 @@ class _WardrobePreviewPageState extends State<WardrobePreviewPage> {
       child: Scaffold(
         backgroundColor: tokens.pageBackground,
         appBar: AppBar(
-          backgroundColor: tokens.pageBackground,
+          backgroundColor: isDark ? const Color(0xFF121C36) : tokens.pageBackground,
           surfaceTintColor: Colors.transparent,
+          elevation: 0,
           leading: IconButton(
             tooltip: '返回',
             onPressed: widget.onBack,
-            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           ),
           title: Text(
             '煤球装扮 · 5 / 6',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: tokens.textPrimary,
-                ),
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: tokens.textPrimary,
+            ),
           ),
           actions: [
             IconButton(
               tooltip: '主题模式',
               onPressed: () => showThemeModeSheet(context, widget.themeController),
-              icon: const Icon(Icons.brightness_6_outlined),
+              icon: MochiIcon(MochiIconName.dayNight, size: 21, inkColor: tokens.textPrimary),
             ),
           ],
         ),
-        body: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  decoration: BoxDecoration(
-                    color: tokens.cardBackground,
-                    borderRadius: BorderRadius.circular(MochiThemeTokens.cardRadiusLg),
-                    border: Border.all(color: tokens.cardBorder),
-                  ),
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    children: [
-                      MochiAssetImage(
-                        current.stageAsset,
-                        width: 140,
-                        height: 140,
-                        semanticLabel: current.name,
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        current.name,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: tokens.textPrimary,
+        body: MochiPageBackdrop(
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(17, 10, 17, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  MochiWarmCard(
+                    padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 158,
+                          height: 158,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: isDark
+                                  ? const <Color>[
+                                      Color(0x55FFE7A3),
+                                      Color(0x28DFA557),
+                                      Color(0x00A78784),
+                                    ]
+                                  : const <Color>[
+                                      Color(0xAAFFDB89),
+                                      Color(0x55FFE8AC),
+                                      Color(0x00FFE8AC),
+                                    ],
+                              stops: const <double>[0.0, 0.56, 1.0],
                             ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        current.requiresTrophy
-                            ? '未解锁 · 仅预览条件：${current.description}'
-                            : current.description,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: tokens.textSecondary,
-                            ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _kOutfitItems.length,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    childAspectRatio: 0.9,
-                  ),
-                  itemBuilder: (context, index) {
-                    final item = _kOutfitItems[index];
-                    final selected = item.id == _selectedId;
-                    return Semantics(
-                      button: true,
-                      selected: selected,
-                      label: item.name,
-                      child: Material(
-                        color: selected ? tokens.amberSoft : tokens.cardBackground,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(MochiThemeTokens.cardRadiusMd),
-                          side: BorderSide(
-                            color: selected ? tokens.amber : tokens.cardBorder,
+                          ),
+                          child: MochiGlowMascot(
+                            current.stageAsset,
+                            width: 144,
+                            height: 144,
+                            semanticLabel: current.name,
+                            haloStrength: 0.9,
                           ),
                         ),
-                        child: InkWell(
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              current.name,
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: tokens.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: current.requiresTrophy
+                                    ? (isDark ? const Color(0x22FBA747) : const Color(0xFFFFF0D7))
+                                    : (isDark ? const Color(0x2132DDA6) : const Color(0xFFDBF7ED)),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                current.requiresTrophy ? '待解锁' : '已解锁',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: current.requiresTrophy
+                                      ? (isDark ? const Color(0xFFFFCB80) : const Color(0xFFA1500A))
+                                      : (isDark ? const Color(0xFF83EFCB) : const Color(0xFF067758)),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          current.requiresTrophy
+                              ? '未解锁 · 仅预览条件：${current.description}'
+                              : current.description,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            height: 1.45,
+                            color: isDark ? const Color(0xFFC7CEE4) : tokens.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: _kOutfitItems.length,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 10,
+                      mainAxisSpacing: 10,
+                      childAspectRatio: 0.84,
+                    ),
+                    itemBuilder: (context, index) {
+                      final item = _kOutfitItems[index];
+                      final selected = item.id == _selectedId;
+                      return Semantics(
+                        button: true,
+                        selected: selected,
+                        label: item.name,
+                        child: MochiCard(
+                          radius: 18,
+                          selected: selected,
                           onTap: () => setState(() => _selectedId = item.id),
-                          borderRadius: BorderRadius.circular(MochiThemeTokens.cardRadiusMd),
-                          child: Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Expanded(
-                                  child: MochiAssetImage(item.thumbAsset),
+                          padding: const EdgeInsets.fromLTRB(6, 8, 6, 7),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: MochiGlowMascot(
+                                  item.thumbAsset,
+                                  haloStrength: selected ? 0.9 : 0.45,
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  item.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                        color: tokens.textPrimary,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                item.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: selected && isDark
+                                      ? const Color(0xFFFFCF76)
+                                      : tokens.textPrimary,
+                                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                                 ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                item.requiresTrophy ? '待解锁' : (selected ? '试穿中' : '已解锁'),
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: item.requiresTrophy
+                                      ? (isDark ? const Color(0xFFFFCB80) : const Color(0xFFA1500A))
+                                      : selected
+                                          ? (isDark ? const Color(0xFFFFCF76) : tokens.amberText)
+                                          : tokens.textTertiary,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 14),
-                FilledButton(
-                  onPressed: () => showHonestBoundaryNotice(
-                    context,
-                    title: '游客试穿预览',
-                    message: '游客可单选试穿已解锁装扮；保存当前穿戴需在后续版本登录后校验归属权。',
+                      );
+                    },
                   ),
-                  child: const Text('保存当前装扮'),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  MochiGoldPillButton(
+                    label: '保存当前装扮',
+                    expand: true,
+                    height: 50,
+                    fontSize: 15,
+                    onTap: () => showHonestBoundaryNotice(
+                      context,
+                      title: '游客试穿预览',
+                      message: '游客可单选试穿已解锁装扮；保存当前穿戴需在后续版本登录后校验归属权。',
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

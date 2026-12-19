@@ -8,6 +8,8 @@ import '../../core/theme/mochi_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/time/beijing_clock.dart';
 import '../../core/widgets/mochi_asset_image.dart';
+import '../../core/widgets/mochi_icons.dart';
+import '../../core/widgets/mochi_surfaces.dart';
 import '../theme/theme_mode_sheet.dart';
 import 'workout_controller.dart';
 import 'workout_models.dart';
@@ -159,7 +161,6 @@ class _SportTimerPageState extends State<SportTimerPage>
     } else if (action == 'continue') {
       widget.workoutController.resume();
     } else {
-      // Dismissing dialog restores the state prior to opening it (B04).
       widget.workoutController.markRecoveryPromptHandled();
       if (wasRunning && widget.workoutController.hasActiveWorkout) {
         widget.workoutController.resume();
@@ -200,6 +201,7 @@ class _SportTimerPageState extends State<SportTimerPage>
         final session = widget.workoutController.activeSession;
         final result = widget.workoutController.lastResult;
         final tokens = MochiThemeTokens.of(context);
+        final isDark = Theme.of(context).brightness == Brightness.dark;
 
         return PopScope(
           canPop: false,
@@ -211,76 +213,110 @@ class _SportTimerPageState extends State<SportTimerPage>
           child: Scaffold(
             backgroundColor: tokens.pageBackground,
             appBar: AppBar(
-              backgroundColor: tokens.pageBackground,
+              backgroundColor: isDark ? const Color(0xFF121C36) : tokens.pageBackground,
               surfaceTintColor: Colors.transparent,
+              elevation: 0,
               leading: IconButton(
                 tooltip: '返回',
                 onPressed: _handleBackNavigation,
-                icon: const Icon(Icons.arrow_back_ios_new_rounded),
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
               ),
               title: Text(
                 session != null
                     ? '${session.spec.name} · ${session.running ? '进行中' : '已暂停'}'
                     : '本次运动',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: tokens.textPrimary,
-                    ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w700,
+                  color: tokens.textPrimary,
+                ),
               ),
               actions: [
+                if (session != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 2),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0x20FFBF54) : const Color(0xFFFFF2DA),
+                          borderRadius: BorderRadius.circular(99),
+                          border: Border.all(
+                            color: isDark ? const Color(0x33FFCC76) : const Color(0x40F4C66C),
+                          ),
+                        ),
+                        child: Text(
+                          '纯计时',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? const Color(0xFFFFCF76) : tokens.amberText,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 IconButton(
                   tooltip: '主题模式',
                   onPressed: () =>
                       showThemeModeSheet(context, widget.themeController),
-                  icon: const Icon(Icons.brightness_6_outlined),
+                  icon: MochiIcon(
+                    MochiIconName.dayNight,
+                    size: 21,
+                    inkColor: tokens.textPrimary,
+                  ),
                 ),
               ],
             ),
-            body: SafeArea(
-              top: false,
-              child: session != null
-                  ? _ActiveTimerBody(
-                      session: session,
-                      controller: widget.workoutController,
-                      mascotAnimation: _mascotController,
-                      onToggleRun: () {
-                        if (session.running) {
-                          widget.workoutController.pause();
-                        } else {
-                          widget.workoutController.resume();
-                        }
-                      },
-                      onHoldEnded: widget.workoutController.finish,
-                      onShortTapHint: _handleShortTapHint,
-                      onAccessibleEndConfirm: () =>
-                          _openLeaveConfirmDialog(recovering: false),
-                    )
-                  : result != null
-                      ? _WorkoutResultBody(
-                          result: result,
-                          onTapLoginSave: () => showHonestBoundaryNotice(
-                            context,
-                            title: '暂未开通登录保存',
-                            message:
-                                '当前为游客体验模式，暂不支持正式登录与个人记录保存；本次有效时长仍可用于继续体验听雨流程。',
+            body: MochiPageBackdrop(
+              child: SafeArea(
+                top: false,
+                child: session != null
+                    ? _ActiveTimerBody(
+                        session: session,
+                        controller: widget.workoutController,
+                        mascotAnimation: _mascotController,
+                        onToggleRun: () {
+                          if (session.running) {
+                            widget.workoutController.pause();
+                          } else {
+                            widget.workoutController.resume();
+                          }
+                        },
+                        onHoldEnded: widget.workoutController.finish,
+                        onShortTapHint: _handleShortTapHint,
+                        onAccessibleEndConfirm: () =>
+                            _openLeaveConfirmDialog(recovering: false),
+                      )
+                    : result != null
+                        ? _WorkoutResultBody(
+                            result: result,
+                            onTapLoginSave: () => showHonestBoundaryNotice(
+                              context,
+                              title: '暂未开通登录保存',
+                              message:
+                                  '当前为游客体验模式，暂不支持正式登录与个人记录保存；本次有效时长仍可用于继续体验听雨流程。',
+                            ),
+                            onTapRain: () {
+                              final origin = result.origin;
+                              widget.workoutController.clearLastResult();
+                              widget.onOpenSleepPlayerFromOrigin(origin);
+                            },
+                            onTapBack: () {
+                              final origin = result.origin;
+                              widget.workoutController.clearLastResult();
+                              widget.onExitToOrigin(origin);
+                            },
+                          )
+                        : Center(
+                            child: MochiGoldPillButton(
+                              label: '返回运动',
+                              onTap: () => widget.onExitToOrigin(WorkoutOrigin.sport),
+                            ),
                           ),
-                          onTapRain: () {
-                            final origin = result.origin;
-                            widget.workoutController.clearLastResult();
-                            widget.onOpenSleepPlayerFromOrigin(origin);
-                          },
-                          onTapBack: () {
-                            final origin = result.origin;
-                            widget.workoutController.clearLastResult();
-                            widget.onExitToOrigin(origin);
-                          },
-                        )
-                      : Center(
-                          child: FilledButton(
-                            onPressed: () => widget.onExitToOrigin(WorkoutOrigin.sport),
-                            child: const Text('返回运动'),
-                          ),
-                        ),
+              ),
             ),
           ),
         );
@@ -311,136 +347,233 @@ class _ActiveTimerBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = MochiThemeTokens.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final elapsedSec = controller.currentElapsedSeconds();
     final remainingSec = controller.currentRemainingSeconds();
-    final progress = controller.currentProgressRatio();
+    final progress = controller.currentProgressRatio().clamp(0.0, 1.0);
     final cue = controller.currentCue();
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+
+    final Widget animatedMascot = AnimatedBuilder(
+      animation: mascotAnimation,
+      builder: (context, child) {
+        if (!session.running || reduceMotion) {
+          return child!;
+        }
+        final offset = session.spec.usesBounceAnimation
+            ? -8.0 * math.sin(mascotAnimation.value * math.pi)
+            : -4.0 * math.sin(mascotAnimation.value * math.pi);
+        return Transform.translate(
+          offset: Offset(0, offset),
+          child: child,
+        );
+      },
+      child: MochiGlowMascot(
+        session.spec.timerAssetPath,
+        width: 146,
+        height: 148,
+        semanticLabel: '陪你${session.spec.name}的煤球',
+      ),
+    );
+
+    final Widget linearProgressBar = Container(
+      height: 6,
+      decoration: BoxDecoration(
+        color: tokens.trackColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: progress <= 0 ? 0.02 : progress,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: isDark
+                    ? const <Color>[Color(0xFF43DCAD), Color(0xFFFFCC65)]
+                    : const <Color>[Color(0xFF14C789), Color(0xFFFFBC28)],
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(17, 10, 17, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            decoration: BoxDecoration(
-              color: tokens.cardBackground,
-              borderRadius: BorderRadius.circular(MochiThemeTokens.cardRadiusLg),
-              border: Border.all(color: tokens.cardBorder),
+          MochiWarmCard(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 290 || textScale > 1.25;
+                final leftBlock = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '剩余时间',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: tokens.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      BeijingDateTime.formatMmSs(remainingSec),
+                      style: TextStyle(
+                        fontSize: compact ? 38 : 44,
+                        height: 1.08,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1.5,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: tokens.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    linearProgressBar,
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF493549) : const Color(0xFFFFDE8B),
+                        borderRadius: BorderRadius.circular(99),
+                        border: isDark ? Border.all(color: const Color(0x50E9AE5E)) : null,
+                      ),
+                      child: Text(
+                        cue,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? const Color(0xFFFFE5A7) : const Color(0xFF994901),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+
+                if (compact) {
+                  return Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        leftBlock,
+                        const SizedBox(height: 12),
+                        Center(child: animatedMascot),
+                      ],
+                    ),
+                  );
+                }
+
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 174),
+                  child: Stack(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 18, 148, 18),
+                        child: leftBlock,
+                      ),
+                      Positioned(
+                        right: 4,
+                        bottom: 2,
+                        child: animatedMascot,
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
-            padding: const EdgeInsets.all(18),
+          ),
+          const SizedBox(height: 12),
+          MochiCard(
+            padding: const EdgeInsets.fromLTRB(18, 22, 18, 20),
             child: Column(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: tokens.amberSoft,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    cue,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: tokens.textPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                AnimatedBuilder(
-                  animation: mascotAnimation,
-                  builder: (context, child) {
-                    if (!session.running || reduceMotion) {
-                      return child!;
-                    }
-                    final offset = session.spec.usesBounceAnimation
-                        ? -8.0 * math.sin(mascotAnimation.value * math.pi)
-                        : -4.0 * math.sin(mascotAnimation.value * math.pi);
-                    return Transform.translate(
-                      offset: Offset(0, offset),
-                      child: child,
-                    );
-                  },
-                  child: MochiAssetImage(
-                    session.spec.timerAssetPath,
-                    width: 112,
-                    height: 112,
-                    semanticLabel: '陪你${session.spec.name}的煤球',
-                  ),
-                ),
-                const SizedBox(height: 14),
                 SizedBox(
-                  width: 176,
-                  height: 176,
+                  width: 152,
+                  height: 152,
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
                       CustomPaint(
-                        size: const Size(176, 176),
+                        size: const Size(152, 152),
                         painter: _CountdownRingPainter(
                           progress: progress,
                           trackColor: tokens.trackColor,
                           startColor: tokens.mint,
                           endColor: tokens.amber,
+                          strokeWidth: 11,
                         ),
                       ),
                       Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            BeijingDateTime.formatMmSs(remainingSec),
-                            style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  fontFeatures: const [FontFeature.tabularFigures()],
-                                  color: tokens.textPrimary,
-                                ),
+                            session.running ? '专心动一动' : '已暂停',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: tokens.textPrimary,
+                            ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 4),
                           Text(
-                            '剩余时间',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: tokens.textSecondary,
-                                ),
+                            '${(progress * 100).round()}%',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                              color: isDark ? const Color(0xFFFFCF76) : tokens.amberText,
+                            ),
                           ),
                         ],
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(height: 14),
+                Text(
+                  '不连接穿戴设备，也能安静完成本次计时',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: tokens.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Divider(height: 1, color: tokens.dividerColor),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _TimeMetricTile(
+                        label: '已计时',
+                        value: BeijingDateTime.formatMmSs(elapsedSec),
+                        valueColor: tokens.mint,
+                      ),
+                    ),
+                    Container(width: 1, height: 34, color: tokens.dividerColor),
+                    Expanded(
+                      child: _TimeMetricTile(
+                        label: '计划时长',
+                        value: BeijingDateTime.formatMmSs(session.plannedSeconds),
+                        valueColor: tokens.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
-          Container(
-            decoration: BoxDecoration(
-              color: tokens.cardBackground,
-              borderRadius: BorderRadius.circular(MochiThemeTokens.cardRadiusMd),
-              border: Border.all(color: tokens.cardBorder),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _TimeMetricTile(
-                    label: '已计时',
-                    value: BeijingDateTime.formatMmSs(elapsedSec),
-                    valueColor: tokens.mint,
-                  ),
-                ),
-                Container(width: 1, height: 32, color: tokens.dividerColor),
-                Expanded(
-                  child: _TimeMetricTile(
-                    label: '计划时长',
-                    value: BeijingDateTime.formatMmSs(session.plannedSeconds),
-                    valueColor: tokens.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Column(
                 mainAxisSize: MainAxisSize.min,
@@ -448,19 +581,43 @@ class _ActiveTimerBody extends StatelessWidget {
                   Semantics(
                     button: true,
                     label: session.running ? '暂停' : '继续',
-                    child: Material(
-                      color: tokens.amber,
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        onTap: onToggleRun,
-                        customBorder: const CircleBorder(),
-                        child: SizedBox(
-                          width: 68,
-                          height: 68,
+                    child: Container(
+                      width: 68,
+                      height: 68,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: isDark
+                            ? const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: <Color>[Color(0xFFFFE3A1), Color(0xFFFFAD2F)],
+                              )
+                            : const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: <Color>[Color(0xFFFFC234), Color(0xFFFF7000)],
+                              ),
+                        border: isDark
+                            ? Border.all(color: const Color(0x5CFFDC93))
+                            : Border.all(color: Colors.white, width: 2),
+                        boxShadow: isDark
+                            ? const <BoxShadow>[
+                                BoxShadow(color: Color(0x0FFFC948), spreadRadius: 6),
+                                BoxShadow(color: Color(0x4AFFB832), blurRadius: 22),
+                              ]
+                            : const <BoxShadow>[
+                                BoxShadow(color: Color(0x40EB8409), blurRadius: 23, offset: Offset(0, 8)),
+                              ],
+                      ),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          onTap: onToggleRun,
+                          customBorder: const CircleBorder(),
                           child: Icon(
                             session.running ? Icons.pause_rounded : Icons.play_arrow_rounded,
                             size: 34,
-                            color: const Color(0xFF1F1605),
+                            color: isDark ? const Color(0xFF482804) : Colors.white,
                           ),
                         ),
                       ),
@@ -469,13 +626,15 @@ class _ActiveTimerBody extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     session.running ? '暂停' : '继续',
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: tokens.textSecondary,
-                          fontWeight: FontWeight.w600,
-                        ),
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: tokens.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
+              const SizedBox(width: 44),
               HoldToEndButton(
                 onHoldCompleted: onHoldEnded,
                 onShortTap: onShortTapHint,
@@ -508,18 +667,20 @@ class _TimeMetricTile extends StatelessWidget {
       children: [
         Text(
           label,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: tokens.textSecondary,
-              ),
+          style: TextStyle(
+            fontSize: 12,
+            color: tokens.textSecondary,
+          ),
         ),
         const SizedBox(height: 4),
         Text(
           value,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                color: valueColor,
-              ),
+          style: TextStyle(
+            fontSize: 25,
+            fontWeight: FontWeight.w800,
+            fontFeatures: const [FontFeature.tabularFigures()],
+            color: valueColor,
+          ),
         ),
       ],
     );
@@ -645,6 +806,7 @@ class _HoldToEndButtonState extends State<HoldToEndButton>
   @override
   Widget build(BuildContext context) {
     final tokens = MochiThemeTokens.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -660,8 +822,8 @@ class _HoldToEndButtonState extends State<HoldToEndButton>
             onPointerUp: _handlePointerUp,
             onPointerCancel: _handlePointerCancel,
             child: SizedBox(
-              width: 68,
-              height: 68,
+              width: 72,
+              height: 72,
               child: AnimatedBuilder(
                 animation: _holdController,
                 builder: (context, _) {
@@ -669,26 +831,43 @@ class _HoldToEndButtonState extends State<HoldToEndButton>
                     alignment: Alignment.center,
                     children: [
                       Container(
-                        width: 60,
-                        height: 60,
+                        width: 64,
+                        height: 64,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: tokens.cardMutedBackground,
-                          border: Border.all(color: tokens.cardBorder),
+                          color: isDark ? null : const Color(0xFF292D36),
+                          gradient: isDark
+                              ? const LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: <Color>[Color(0xFF343F61), Color(0xFF23304C)],
+                                )
+                              : null,
+                          border: Border.all(
+                            color: isDark ? const Color(0x49B4C2F3) : Colors.white,
+                            width: isDark ? 1.2 : 2.0,
+                          ),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: isDark ? const Color(0x63010618) : const Color(0x1A0D1012),
+                              blurRadius: 15,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
                         ),
-                        child: Icon(
+                        child: const Icon(
                           Icons.stop_rounded,
                           size: 28,
-                          color: tokens.textPrimary,
+                          color: Colors.white,
                         ),
                       ),
                       CustomPaint(
-                        size: const Size(68, 68),
+                        size: const Size(72, 72),
                         painter: _CountdownRingPainter(
                           progress: _holdController.value,
                           trackColor: Colors.transparent,
                           startColor: tokens.amber,
-                          endColor: tokens.amber,
+                          endColor: tokens.amberBright,
                           strokeWidth: 4,
                         ),
                       ),
@@ -699,13 +878,14 @@ class _HoldToEndButtonState extends State<HoldToEndButton>
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
           '长按结束',
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: tokens.textSecondary,
-                fontWeight: FontWeight.w600,
-              ),
+          style: TextStyle(
+            fontSize: 12.5,
+            color: tokens.textSecondary,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ],
     );
@@ -728,90 +908,142 @@ class _WorkoutResultBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = MochiThemeTokens.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final mascotAsset = result.isQualified
         ? 'assets/images/ip_mood_victory.webp'
         : 'assets/images/ip_mood_happy.webp';
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      padding: const EdgeInsets.fromLTRB(17, 14, 17, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            decoration: BoxDecoration(
-              color: tokens.cardBackground,
-              borderRadius: BorderRadius.circular(MochiThemeTokens.cardRadiusLg),
-              border: Border.all(color: tokens.cardBorder),
-            ),
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                MochiAssetImage(
-                  mascotAsset,
-                  width: 112,
-                  height: 112,
-                  semanticLabel: '煤球为你加油',
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  result.title,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+          MochiWarmCard(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 290;
+                final info = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      result.title,
+                      style: TextStyle(
+                        fontSize: 21,
                         fontWeight: FontWeight.w800,
                         color: tokens.textPrimary,
                       ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${result.spec.name} · ${result.isCompleted ? '已完成' : '提前结束'}',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: tokens.textSecondary,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${result.spec.name} · ${result.isCompleted ? '已完成' : '提前结束'}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: isDark ? const Color(0xFFC7CEE4) : tokens.textSecondary,
                       ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  BeijingDateTime.formatMmSs(result.elapsedSeconds),
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      BeijingDateTime.formatMmSs(result.elapsedSeconds),
+                      style: TextStyle(
+                        fontSize: 34,
+                        height: 1.1,
                         fontWeight: FontWeight.w800,
                         fontFeatures: const [FontFeature.tabularFigures()],
-                        color: tokens.textPrimary,
+                        color: isDark ? const Color(0xFFFFCF76) : tokens.textPrimary,
                       ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: tokens.amberSoft,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    result.statusLabel,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: tokens.textPrimary,
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0x22FBA747) : const Color(0xFFFFF0D7),
+                        borderRadius: BorderRadius.circular(99),
+                        border: isDark ? Border.all(color: const Color(0x3BFFBB5C)) : null,
+                      ),
+                      child: Text(
+                        result.statusLabel,
+                        style: TextStyle(
+                          fontSize: 11.5,
                           fontWeight: FontWeight.w600,
+                          color: isDark ? const Color(0xFFFFCB80) : const Color(0xFFA1500A),
                         ),
+                      ),
+                    ),
+                  ],
+                );
+                final mascot = MochiGlowMascot(
+                  mascotAsset,
+                  width: 128,
+                  height: 130,
+                  semanticLabel: '煤球为你加油',
+                );
+
+                if (compact) {
+                  return Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        info,
+                        const SizedBox(height: 12),
+                        Center(child: mascot),
+                      ],
+                    ),
+                  );
+                }
+
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 168),
+                  child: Stack(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 18, 134, 18),
+                        child: info,
+                      ),
+                      Positioned(
+                        right: 4,
+                        bottom: 2,
+                        child: mascot,
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                );
+              },
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           if (result.isQualified) ...[
-            FilledButton(
-              onPressed: onTapLoginSave,
-              child: const Text('登录保存本次记录'),
+            MochiGoldPillButton(
+              label: '登录保存本次记录',
+              expand: true,
+              height: 50,
+              fontSize: 15,
+              onTap: onTapLoginSave,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
           ],
-          FilledButton.tonal(
-            onPressed: onTapRain,
-            child: Text(result.rainButtonLabel),
+          MochiGoldPillButton(
+            label: result.rainButtonLabel,
+            expand: true,
+            height: 48,
+            fontSize: 14.5,
+            secondaryDark: true,
+            leading: const MochiIcon(
+              MochiIconName.moon,
+              size: 18,
+              inkColor: Color(0xFFFFCF76),
+              honeyColor: Color(0xFFFFCF76),
+            ),
+            onTap: onTapRain,
           ),
-          const SizedBox(height: 10),
-          OutlinedButton(
-            onPressed: onTapBack,
-            child: Text(result.origin.backButtonLabel),
+          const SizedBox(height: 12),
+          MochiGoldPillButton(
+            label: result.origin.backButtonLabel,
+            expand: true,
+            height: 48,
+            fontSize: 14.5,
+            outlined: true,
+            onTap: onTapBack,
           ),
         ],
       ),

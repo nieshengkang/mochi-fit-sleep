@@ -11,6 +11,7 @@ class MochiAssetImage extends StatelessWidget {
     this.width,
     this.height,
     this.fit = BoxFit.contain,
+    this.alignment = Alignment.center,
     this.semanticLabel,
     this.fallbackIcon = Icons.pets_rounded,
   });
@@ -19,6 +20,7 @@ class MochiAssetImage extends StatelessWidget {
   final double? width;
   final double? height;
   final BoxFit fit;
+  final AlignmentGeometry alignment;
   final String? semanticLabel;
   final IconData fallbackIcon;
 
@@ -30,6 +32,7 @@ class MochiAssetImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
+      alignment: alignment,
       semanticLabel: semanticLabel,
       excludeFromSemantics: semanticLabel == null,
       errorBuilder: (context, error, stackTrace) {

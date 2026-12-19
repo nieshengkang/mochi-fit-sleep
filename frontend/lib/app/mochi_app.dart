@@ -7,6 +7,7 @@ import '../core/storage/local_kv_store.dart';
 import '../core/theme/mochi_theme.dart';
 import '../core/theme/theme_controller.dart';
 import '../core/time/beijing_clock.dart';
+import '../core/widgets/mochi_floating_tabbar.dart';
 import '../features/home/home_controller.dart';
 import '../features/home/home_page.dart';
 import '../features/profile/profile_page.dart';
@@ -192,6 +193,9 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
     });
   }
 
+  bool get _preferNightSleepSurface =>
+      _themeController.preference != ThemePreference.light;
+
   Widget _buildActiveScreen() {
     switch (_secondaryRoute) {
       case _SecondaryRoute.sportTimer:
@@ -212,12 +216,14 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
         return SleepPlayerPreviewPage(
           themeController: _themeController,
           returnOriginLabel: _secondaryOriginTab.label,
+          forceNightSurface: _preferNightSleepSurface,
           onBack: () => _closeSecondaryToTab(_secondaryOriginTab),
         );
       case _SecondaryRoute.sleepReport:
         return SleepReportPreviewPage(
           clock: _clock,
           themeController: _themeController,
+          forceNightSurface: _preferNightSleepSurface,
           onBack: () => _closeSecondaryToTab(_secondaryOriginTab),
         );
       case _SecondaryRoute.wardrobe:
@@ -254,6 +260,7 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
         break;
       case MainTab.sleep:
         body = SleepOverviewPage(
+          forceNightSurface: _preferNightSleepSurface,
           onOpenSleepPlayer: () =>
               _openSecondary(_SecondaryRoute.sleepPlayer, MainTab.sleep),
           onStartStretchWorkout: () =>
@@ -274,34 +281,22 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
         break;
     }
 
-    return Scaffold(
-      body: body,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _activeTab.index,
-        onDestinationSelected: (index) => _selectMainTab(MainTab.values[index]),
-        destinations: const <NavigationDestination>[
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: '今日',
+    final isSleepGlass = _activeTab == MainTab.sleep && _preferNightSleepSurface;
+    return Stack(
+      children: [
+        Positioned.fill(child: body),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: MochiFloatingTabbar(
+            selectedIndex: _activeTab.index,
+            onSelect: (index) => _selectMainTab(MainTab.values[index]),
+            useNightStyle: _themeController.isDark,
+            useSleepGlass: isSleepGlass,
           ),
-          NavigationDestination(
-            icon: Icon(Icons.directions_run_outlined),
-            selectedIcon: Icon(Icons.directions_run_rounded),
-            label: '运动',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.nightlight_outlined),
-            selectedIcon: Icon(Icons.nightlight_round),
-            label: '助眠',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: '我的',
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -310,14 +305,89 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
     return AnimatedBuilder(
       animation: _themeController,
       builder: (context, _) {
+        final isDark = _themeController.isDark;
+        final tokens = isDark ? MochiTheme.darkTokens : MochiTheme.lightTokens;
         return MaterialApp(
           title: '煤球运动睡眠助手',
           debugShowCheckedModeBanner: false,
           scaffoldMessengerKey: _messengerKey,
           theme: MochiTheme.light(),
           darkTheme: MochiTheme.dark(),
-          themeMode:
-              _themeController.isDark ? ThemeMode.dark : ThemeMode.light,
+          themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+          builder: (context, child) {
+            final appChild = child ?? const SizedBox.shrink();
+            final mq = MediaQuery.of(context);
+            if (mq.size.width <= 520) {
+              return appChild;
+            }
+            const double frameWidth = 406;
+            final double frameHeight = (mq.size.height - 32).clamp(480.0, 868.0);
+            return ColoredBox(
+              color: isDark ? const Color(0xFF090F1E) : const Color(0xFFEDF0F5),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: const Alignment(-0.75, -0.9),
+                        end: const Alignment(0.8, 0.9),
+                        colors: <Color>[
+                          tokens.ambientBgStart,
+                          tokens.ambientBgEnd,
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (isDark)
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          center: Alignment(-0.92, -0.98),
+                          radius: 0.95,
+                          colors: <Color>[
+                            Color(0x9830395D),
+                            Color(0x0030395D),
+                          ],
+                          stops: <double>[0.0, 0.87],
+                        ),
+                      ),
+                    ),
+                  Center(
+                    child: Container(
+                      width: frameWidth,
+                      height: frameHeight,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(32),
+                        border: Border.all(
+                          color: isDark
+                              ? const Color(0x459AAED9)
+                              : const Color(0x1E151829),
+                          width: 1.4,
+                        ),
+                        boxShadow: <BoxShadow>[
+                          BoxShadow(
+                            color: isDark
+                                ? const Color(0x7D010410)
+                                : const Color(0x22151829),
+                            blurRadius: 40,
+                            offset: const Offset(0, 18),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(30.6),
+                        child: MediaQuery(
+                          data: mq.copyWith(size: Size(frameWidth, frameHeight)),
+                          child: appChild,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
           home: _buildActiveScreen(),
         );
       },
