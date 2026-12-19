@@ -160,28 +160,14 @@ class HomePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     _SlimActionCard(
-                      tone: MochiBadgeTone.lilac,
-                      icon: MochiIcon(
-                        MochiIconName.moon,
-                        size: 20,
-                        inkColor: Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFFC7B2FF)
-                            : const Color(0xFF8554DF),
-                      ),
+                      icon: const MochiIcon(MochiIconName.moon, size: 24),
                       title: '睡前放松 · 听雨声',
                       subtitle: '雨声与猫呼噜 · 随时听一会儿',
                       onTap: onOpenSleepPlayer,
                     ),
                     const SizedBox(height: 12),
                     _SlimActionCard(
-                      tone: MochiBadgeTone.green,
-                      icon: MochiIcon(
-                        MochiIconName.saved,
-                        size: 20,
-                        inkColor: Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFF7AE4BE)
-                            : const Color(0xFF089971),
-                      ),
+                      icon: const MochiIcon(MochiIconName.saved, size: 24),
                       title: '登录管理我的记录',
                       subtitle: '游客可自由体验，保存记录需先登录',
                       onTap: () => showHonestBoundaryNotice(
@@ -751,14 +737,12 @@ class _StaticRingPainter extends CustomPainter {
 
 class _SlimActionCard extends StatelessWidget {
   const _SlimActionCard({
-    required this.tone,
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
   });
 
-  final MochiBadgeTone tone;
   final Widget icon;
   final String title;
   final String subtitle;
@@ -769,10 +753,10 @@ class _SlimActionCard extends StatelessWidget {
     final tokens = MochiThemeTokens.of(context);
     return MochiCard(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
       child: Row(
         children: [
-          MochiIconBadge(tone: tone, size: 36, child: icon),
+          icon,
           const SizedBox(width: 12),
           Expanded(
             child: Column(

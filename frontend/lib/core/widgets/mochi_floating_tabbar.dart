@@ -175,6 +175,9 @@ class _FloatingTabItem extends StatelessWidget {
       label: label,
       child: InkWell(
         onTap: onTap,
+        hoverColor: Colors.transparent,
+        focusColor: Colors.transparent,
+        highlightColor: Colors.transparent,
         borderRadius: BorderRadius.circular(18),
         child: SizedBox(
           height: 58,

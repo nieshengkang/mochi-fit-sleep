@@ -263,14 +263,22 @@ class SleepOverviewPage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              '昨晚记录',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: cardTitleInk,
+                            MochiIcon(
+                              MochiIconName.moon,
+                              size: 18,
+                              inkColor: useNight ? const Color(0xFFE1E7FF) : const Color(0xFF302C32),
+                              irisColor: useNight ? const Color(0xFFB399F3) : const Color(0xFFC8B7FA),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                '昨晚记录',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: cardTitleInk,
+                                ),
                               ),
                             ),
                             Text(

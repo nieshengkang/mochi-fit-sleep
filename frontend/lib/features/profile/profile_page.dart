@@ -8,8 +8,9 @@ import '../../core/widgets/mochi_icons.dart';
 import '../../core/widgets/mochi_surfaces.dart';
 import '../theme/theme_mode_sheet.dart';
 
-/// 05 Profile guest screen: guest identity, 0-record stats, settings list,
-/// trophy card, and local-only theme preference entry (PRD §05, A01, E09, E10).
+/// 05 Profile guest screen aligned 1:1 with concept Plate 04 (`screens.js:185-198`):
+/// header with security link, guest card, 3-col stat grid, flush-right list,
+/// and compact warm trophy banner.
 class ProfilePage extends StatelessWidget {
   const ProfilePage({
     super.key,
@@ -47,32 +48,62 @@ class ProfilePage extends StatelessWidget {
                   children: [
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-                      child: Column(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            '我的',
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.5,
-                              color: tokens.textPrimary,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '我的',
+                                  style: TextStyle(
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.5,
+                                    color: tokens.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  '${bjt.dateLabel}  星期${bjt.weekdayLabel}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: tokens.textSecondary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '${bjt.dateLabel}  星期${bjt.weekdayLabel}',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: tokens.textSecondary,
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: TextButton(
+                              onPressed: () => showHonestBoundaryNotice(
+                                context,
+                                title: '账号与安全',
+                                message: '当前为游客体验模式，账号绑定与安全设置将在后续版本接入。',
+                              ),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, 32),
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: Text(
+                                '账号与安全',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? const Color(0xFFFFCF76) : tokens.amberText,
+                                ),
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     MochiCard(
-                      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+                      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
                       child: Row(
                         children: [
                           Container(
@@ -100,10 +131,10 @@ class ProfilePage extends StatelessWidget {
                                     ]
                                   : null,
                             ),
-                            child: ClipOval(
+                            child: const ClipOval(
                               child: Padding(
-                                padding: const EdgeInsets.all(2),
-                                child: const MochiAssetImage(
+                                padding: EdgeInsets.all(2),
+                                child: MochiAssetImage(
                                   'assets/images/ip_mood_greet.webp',
                                   fit: BoxFit.contain,
                                 ),
@@ -176,47 +207,38 @@ class ProfilePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     MochiCard(
-                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+                      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 2),
                       child: Row(
                         children: [
                           Expanded(
                             child: _ProfileStatItem(
-                              icon: MochiIcon(
-                                MochiIconName.step,
-                                size: 28,
-                                inkColor: isDark ? const Color(0xFFFFCF76) : const Color(0xFFF59E0B),
-                              ),
-                              value: '0 次',
-                              valueColor: isDark ? const Color(0xFFFFCF76) : tokens.amberText,
+                              icon: const MochiIcon(MochiIconName.step, size: 30),
                               label: '累计运动',
+                              valueNumber: '0',
+                              valueUnit: ' 次',
+                              numberColor: isDark ? const Color(0xFFFFCF76) : tokens.textPrimary,
                               onTap: onOpenSportTab,
                             ),
                           ),
-                          Container(width: 1, height: 50, color: tokens.dividerColor),
+                          Container(width: 1, height: 54, color: tokens.dividerColor),
                           Expanded(
                             child: _ProfileStatItem(
-                              icon: MochiIcon(
-                                MochiIconName.morning,
-                                size: 28,
-                                inkColor: isDark ? const Color(0xFFC7B2FF) : const Color(0xFF8554DF),
-                              ),
-                              value: '0 晚',
-                              valueColor: isDark ? const Color(0xFFC7B2FF) : tokens.lavenderText,
+                              icon: const MochiIcon(MochiIconName.morning, size: 30),
                               label: '近七天晨记',
+                              valueNumber: '0',
+                              valueUnit: ' 晚',
+                              numberColor: isDark ? const Color(0xFFC7B2FF) : tokens.textPrimary,
                               onTap: onOpenSleepTab,
                             ),
                           ),
-                          Container(width: 1, height: 50, color: tokens.dividerColor),
+                          Container(width: 1, height: 54, color: tokens.dividerColor),
                           Expanded(
                             child: _ProfileStatItem(
-                              icon: MochiIcon(
-                                MochiIconName.tee,
-                                size: 28,
-                                inkColor: isDark ? const Color(0xFF7AE4BE) : const Color(0xFF089971),
-                              ),
-                              value: '5 / 6',
-                              valueColor: isDark ? const Color(0xFF7AE4BE) : tokens.mintText,
+                              icon: const MochiIcon(MochiIconName.tee, size: 30),
                               label: '已解锁装扮',
+                              valueNumber: '5',
+                              valueUnit: ' / 6',
+                              numberColor: isDark ? const Color(0xFF7AE4BE) : tokens.textPrimary,
                               onTap: onOpenWardrobe,
                             ),
                           ),
@@ -228,62 +250,42 @@ class ProfilePage extends StatelessWidget {
                       child: Column(
                         children: [
                           _SettingsRow(
-                            tone: MochiBadgeTone.orange,
-                            icon: MochiIcon(
-                              MochiIconName.book,
-                              size: 19,
-                              inkColor: isDark ? const Color(0xFFFFCF76) : const Color(0xFFED840B),
-                            ),
+                            icon: const MochiIcon(MochiIconName.book, size: 24),
                             title: '我的记录',
-                            trailingText: '游客暂未保存',
+                            trailingText: '运动 · 助眠 · 晨记',
                             onTap: () => showHonestBoundaryNotice(
                               context,
-                              title: '游客模式暂无云端记录',
-                              message: '登录并开启「记录保存」授权后，可查看已确认的运动与晨记历史。',
+                              title: '我的记录',
+                              message: '登录并开启「记录保存」授权后，可查看已确认的运动、助眠与晨记历史。',
                             ),
                           ),
-                          Divider(height: 1, indent: 60, endIndent: 16, color: tokens.dividerColor),
+                          Divider(height: 1, indent: 16, endIndent: 16, color: tokens.dividerColor),
                           _SettingsRow(
-                            tone: MochiBadgeTone.lilac,
-                            icon: MochiIcon(
-                              MochiIconName.dayNight,
-                              size: 19,
-                              inkColor: isDark ? const Color(0xFFC7B2FF) : const Color(0xFF8554DF),
+                            icon: const MochiIcon(MochiIconName.shield, size: 24),
+                            title: '数据与隐私',
+                            trailingText: '管理权限',
+                            onTap: () => showHonestBoundaryNotice(
+                              context,
+                              title: '数据与隐私',
+                              message:
+                                  '本应用将「账号登录」「记录保存」「装扮保存」三层授权彼此独立校验，新账号记录保存默认关闭。当前版本未登录。',
                             ),
+                          ),
+                          Divider(height: 1, indent: 16, endIndent: 16, color: tokens.dividerColor),
+                          _SettingsRow(
+                            icon: const MochiIcon(MochiIconName.dayNight, size: 24),
                             title: '主题模式',
                             trailingText: themeController.preference.title,
                             onTap: () => showThemeModeSheet(context, themeController),
                           ),
-                          Divider(height: 1, indent: 60, endIndent: 16, color: tokens.dividerColor),
+                          Divider(height: 1, indent: 16, endIndent: 16, color: tokens.dividerColor),
                           _SettingsRow(
-                            tone: MochiBadgeTone.green,
-                            icon: MochiIcon(
-                              MochiIconName.shield,
-                              size: 19,
-                              inkColor: isDark ? const Color(0xFF7AE4BE) : const Color(0xFF089971),
-                            ),
-                            title: '账号与隐私',
-                            trailingText: '未登录',
-                            onTap: () => showHonestBoundaryNotice(
-                              context,
-                              title: '账号与独立授权',
-                              message:
-                                  '本应用将「账号登录」「记录保存」「装扮保存」三层授权彼此独立校验，新账号记录保存默认关闭。当前版本为游客体验模式。',
-                            ),
-                          ),
-                          Divider(height: 1, indent: 60, endIndent: 16, color: tokens.dividerColor),
-                          _SettingsRow(
-                            tone: MochiBadgeTone.blue,
-                            icon: MochiIcon(
-                              MochiIconName.terms,
-                              size: 19,
-                              inkColor: isDark ? const Color(0xFF90C1FF) : const Color(0xFF407AE6),
-                            ),
+                            icon: const MochiIcon(MochiIconName.terms, size: 24),
                             title: '用户协议与隐私政策',
                             onTap: () => showHonestBoundaryNotice(
                               context,
                               title: '用户协议与隐私政策',
-                              message: '正式协议文档将于上线前接入。当前游客模式不上传任何个人身份或健康数据。',
+                              message: '正式协议文档将于上线前接入。当前游客体验不上传任何个人身份或健康数据。',
                             ),
                           ),
                         ],
@@ -291,67 +293,50 @@ class ProfilePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     MochiWarmCard(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              const MochiGlowMascot(
-                                'assets/images/ip_sport_win.webp',
-                                width: 62,
-                                height: 64,
-                                haloStrength: 0.9,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '冠军星光奖杯',
-                                      style: TextStyle(
-                                        fontSize: 15.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: tokens.textPrimary,
+                      minHeight: 74,
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          onTap: onOpenWardrobe,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+                            child: Row(
+                              children: [
+                                const MochiGlowMascot(
+                                  'assets/images/ip_sport_win.webp',
+                                  width: 62,
+                                  height: 64,
+                                  haloStrength: 0.9,
+                                ),
+                                const SizedBox(width: 13),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        '冠军星光奖杯',
+                                        style: TextStyle(
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: tokens.textPrimary,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      '未解锁 · 首次有效打卡后解锁',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: isDark ? const Color(0xFFC7CEE4) : tokens.textSecondary,
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        '未解锁 · 首次有效打卡后解锁',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: isDark ? const Color(0xFFC7CEE4) : tokens.textSecondary,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: MochiGoldPillButton(
-                                  label: '去运动',
-                                  height: 38,
-                                  fontSize: 13,
-                                  onTap: onOpenSportTab,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: MochiGoldPillButton(
-                                  label: '去助眠',
-                                  height: 38,
-                                  fontSize: 13,
-                                  outlined: true,
-                                  onTap: onOpenSleepTab,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ],
@@ -369,15 +354,17 @@ class _ProfileStatItem extends StatelessWidget {
   const _ProfileStatItem({
     required this.icon,
     required this.label,
-    required this.value,
-    required this.valueColor,
+    required this.valueNumber,
+    required this.valueUnit,
+    required this.numberColor,
     required this.onTap,
   });
 
   final Widget icon;
   final String label;
-  final String value;
-  final Color valueColor;
+  final String valueNumber;
+  final String valueUnit;
+  final Color numberColor;
   final VoidCallback onTap;
 
   @override
@@ -389,27 +376,46 @@ class _ProfileStatItem extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             icon,
             const SizedBox(height: 5),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                color: valueColor,
-              ),
-            ),
-            const SizedBox(height: 2),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
                 color: tokens.textSecondary,
               ),
+            ),
+            const SizedBox(height: 3),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: valueNumber,
+                    style: TextStyle(
+                      fontSize: 23,
+                      height: 1.15,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: numberColor,
+                    ),
+                  ),
+                  TextSpan(
+                    text: valueUnit,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: tokens.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -420,14 +426,12 @@ class _ProfileStatItem extends StatelessWidget {
 
 class _SettingsRow extends StatelessWidget {
   const _SettingsRow({
-    required this.tone,
     required this.icon,
     required this.title,
     required this.onTap,
     this.trailingText,
   });
 
-  final MochiBadgeTone tone;
   final Widget icon;
   final String title;
   final String? trailingText;
@@ -441,16 +445,18 @@ class _SettingsRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 54),
+          constraints: const BoxConstraints(minHeight: 52),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(
               children: [
-                MochiIconBadge(tone: tone, size: 33, child: icon),
+                icon,
                 const SizedBox(width: 11),
                 Expanded(
                   child: Text(
                     title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -458,10 +464,13 @@ class _SettingsRow extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 if (trailingText != null) ...[
-                  Flexible(
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 150),
                     child: Text(
                       trailingText!,
+                      textAlign: TextAlign.right,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -472,7 +481,7 @@ class _SettingsRow extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                 ],
-                Icon(Icons.chevron_right_rounded, size: 19, color: tokens.textTertiary),
+                Icon(Icons.chevron_right_rounded, size: 18, color: tokens.textTertiary),
               ],
             ),
           ),
