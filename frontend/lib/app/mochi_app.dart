@@ -1,0 +1,326 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../core/session/session_auth_state.dart';
+import '../core/storage/local_kv_store.dart';
+import '../core/theme/mochi_theme.dart';
+import '../core/theme/theme_controller.dart';
+import '../core/time/beijing_clock.dart';
+import '../features/home/home_controller.dart';
+import '../features/home/home_page.dart';
+import '../features/profile/profile_page.dart';
+import '../features/sleep/sleep_overview_page.dart';
+import '../features/sleep/sleep_player_preview_page.dart';
+import '../features/sleep/sleep_report_preview_page.dart';
+import '../features/sport/sport_page.dart';
+import '../features/wardrobe/wardrobe_preview_page.dart';
+import '../features/workout/sport_timer_page.dart';
+import '../features/workout/workout_controller.dart';
+import '../features/workout/workout_models.dart';
+
+enum MainTab {
+  home('今日'),
+  sport('运动'),
+  sleep('助眠'),
+  profile('我的');
+
+  const MainTab(this.label);
+
+  final String label;
+}
+
+enum _SecondaryRoute {
+  sportTimer,
+  sleepPlayer,
+  sleepReport,
+  wardrobe,
+}
+
+/// Root dual-platform application shell for APP-07 (PRD §00.2, A01-E10).
+class MochiFitSleepApp extends StatefulWidget {
+  const MochiFitSleepApp({
+    super.key,
+    this.clock,
+    this.store,
+    this.authState = const SessionAuthState.guest(),
+    this.timerTickInterval = const Duration(milliseconds: 250),
+    this.enableBoundaryTimer = true,
+  });
+
+  final AppClock? clock;
+  final LocalKeyValueStore? store;
+  final SessionAuthState authState;
+  final Duration timerTickInterval;
+  final bool enableBoundaryTimer;
+
+  @override
+  State<MochiFitSleepApp> createState() => _MochiFitSleepAppState();
+}
+
+class _MochiFitSleepAppState extends State<MochiFitSleepApp>
+    with WidgetsBindingObserver {
+  final GlobalKey<ScaffoldMessengerState> _messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+
+  late final AppClock _clock;
+  late final LocalKeyValueStore _store;
+  late final ThemeController _themeController;
+  late final HomeController _homeController;
+  late final WorkoutController _workoutController;
+
+  MainTab _activeTab = MainTab.home;
+  _SecondaryRoute? _secondaryRoute;
+  MainTab _secondaryOriginTab = MainTab.home;
+  Timer? _boundaryTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _clock = widget.clock ?? SystemAppClock();
+    _store = widget.store ?? FileKeyValueStore();
+    _themeController = ThemeController(store: _store, clock: _clock);
+    _homeController = HomeController(clock: _clock);
+    _workoutController = WorkoutController(
+      clock: _clock,
+      store: _store,
+      authState: widget.authState,
+    );
+    _scheduleNextBeijingBoundary();
+    _restoreWorkoutRecoveryIfAny();
+  }
+
+  @override
+  void dispose() {
+    _boundaryTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _themeController.dispose();
+    _homeController.dispose();
+    _workoutController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _restoreWorkoutRecoveryIfAny() async {
+    final restored = await _workoutController.restoreFromStorageIfAuthorized();
+    if (!mounted || !restored) {
+      return;
+    }
+    setState(() {
+      _activeTab = MainTab.sport;
+      _secondaryOriginTab = MainTab.sport;
+      _secondaryRoute = _SecondaryRoute.sportTimer;
+    });
+  }
+
+  void _scheduleNextBeijingBoundary() {
+    _boundaryTimer?.cancel();
+    if (!widget.enableBoundaryTimer) {
+      return;
+    }
+    final wait = BeijingDateTime.durationUntilNextBoundary(_clock.nowUtc());
+    _boundaryTimer = Timer(wait, () {
+      if (!mounted) return;
+      _refreshClockDrivenViews();
+      _scheduleNextBeijingBoundary();
+    });
+  }
+
+  void _refreshClockDrivenViews() {
+    _themeController.refreshForClockChange();
+    _homeController.refreshForClockChange();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _workoutController.handleAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed) {
+      _refreshClockDrivenViews();
+      _scheduleNextBeijingBoundary();
+    }
+  }
+
+  MainTab _tabFromOrigin(WorkoutOrigin origin) {
+    switch (origin) {
+      case WorkoutOrigin.home:
+        return MainTab.home;
+      case WorkoutOrigin.sport:
+        return MainTab.sport;
+      case WorkoutOrigin.sleep:
+        return MainTab.sleep;
+    }
+  }
+
+  void _selectMainTab(MainTab tab) {
+    if (_activeTab == tab && _secondaryRoute == null) {
+      return;
+    }
+    setState(() {
+      _activeTab = tab;
+      _secondaryRoute = null;
+    });
+  }
+
+  void _startWorkout(WorkoutType type, WorkoutOrigin origin) {
+    final started = _workoutController.startWorkout(type, origin: origin);
+    if (!started) {
+      _messengerKey.currentState
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('请先结束当前运动')),
+        );
+      return;
+    }
+    setState(() {
+      _activeTab = _tabFromOrigin(origin);
+      _secondaryOriginTab = _activeTab;
+      _secondaryRoute = _SecondaryRoute.sportTimer;
+    });
+  }
+
+  void _openSecondary(_SecondaryRoute route, MainTab origin) {
+    setState(() {
+      _secondaryOriginTab = origin;
+      _secondaryRoute = route;
+    });
+  }
+
+  void _closeSecondaryToTab(MainTab targetTab) {
+    setState(() {
+      _activeTab = targetTab;
+      _secondaryRoute = null;
+    });
+  }
+
+  Widget _buildActiveScreen() {
+    switch (_secondaryRoute) {
+      case _SecondaryRoute.sportTimer:
+        return SportTimerPage(
+          workoutController: _workoutController,
+          themeController: _themeController,
+          tickInterval: widget.timerTickInterval,
+          onExitToOrigin: (origin) =>
+              _closeSecondaryToTab(_tabFromOrigin(origin)),
+          onOpenSleepPlayerFromOrigin: (origin) {
+            setState(() {
+              _secondaryOriginTab = _tabFromOrigin(origin);
+              _secondaryRoute = _SecondaryRoute.sleepPlayer;
+            });
+          },
+        );
+      case _SecondaryRoute.sleepPlayer:
+        return SleepPlayerPreviewPage(
+          themeController: _themeController,
+          returnOriginLabel: _secondaryOriginTab.label,
+          onBack: () => _closeSecondaryToTab(_secondaryOriginTab),
+        );
+      case _SecondaryRoute.sleepReport:
+        return SleepReportPreviewPage(
+          clock: _clock,
+          themeController: _themeController,
+          onBack: () => _closeSecondaryToTab(_secondaryOriginTab),
+        );
+      case _SecondaryRoute.wardrobe:
+        return WardrobePreviewPage(
+          themeController: _themeController,
+          onBack: () => _closeSecondaryToTab(_secondaryOriginTab),
+        );
+      case null:
+        return _buildMainTabScaffold();
+    }
+  }
+
+  Widget _buildMainTabScaffold() {
+    final Widget body;
+    switch (_activeTab) {
+      case MainTab.home:
+        body = HomePage(
+          controller: _homeController,
+          onOpenSportTab: () => _selectMainTab(MainTab.sport),
+          onOpenSleepTab: () => _selectMainTab(MainTab.sleep),
+          onOpenSleepPlayer: () =>
+              _openSecondary(_SecondaryRoute.sleepPlayer, MainTab.home),
+          onOpenSleepReport: () =>
+              _openSecondary(_SecondaryRoute.sleepReport, MainTab.home),
+          onStartWalkWorkout: () =>
+              _startWorkout(WorkoutType.walk, WorkoutOrigin.home),
+        );
+        break;
+      case MainTab.sport:
+        body = SportPage(
+          clock: _clock,
+          onStartWorkout: (type) => _startWorkout(type, WorkoutOrigin.sport),
+        );
+        break;
+      case MainTab.sleep:
+        body = SleepOverviewPage(
+          onOpenSleepPlayer: () =>
+              _openSecondary(_SecondaryRoute.sleepPlayer, MainTab.sleep),
+          onStartStretchWorkout: () =>
+              _startWorkout(WorkoutType.stretch, WorkoutOrigin.sleep),
+          onOpenSleepReport: () =>
+              _openSecondary(_SecondaryRoute.sleepReport, MainTab.sleep),
+        );
+        break;
+      case MainTab.profile:
+        body = ProfilePage(
+          clock: _clock,
+          themeController: _themeController,
+          onOpenWardrobe: () =>
+              _openSecondary(_SecondaryRoute.wardrobe, MainTab.profile),
+          onOpenSportTab: () => _selectMainTab(MainTab.sport),
+          onOpenSleepTab: () => _selectMainTab(MainTab.sleep),
+        );
+        break;
+    }
+
+    return Scaffold(
+      body: body,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _activeTab.index,
+        onDestinationSelected: (index) => _selectMainTab(MainTab.values[index]),
+        destinations: const <NavigationDestination>[
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: '今日',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.directions_run_outlined),
+            selectedIcon: Icon(Icons.directions_run_rounded),
+            label: '运动',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.nightlight_outlined),
+            selectedIcon: Icon(Icons.nightlight_round),
+            label: '助眠',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: '我的',
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _themeController,
+      builder: (context, _) {
+        return MaterialApp(
+          title: '煤球运动睡眠助手',
+          debugShowCheckedModeBanner: false,
+          scaffoldMessengerKey: _messengerKey,
+          theme: MochiTheme.light(),
+          darkTheme: MochiTheme.dark(),
+          themeMode:
+              _themeController.isDark ? ThemeMode.dark : ThemeMode.light,
+          home: _buildActiveScreen(),
+        );
+      },
+    );
+  }
+}
