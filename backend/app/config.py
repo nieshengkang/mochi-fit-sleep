@@ -1,8 +1,9 @@
-"""Fail-closed configuration for the isolated backend scaffold."""
+"""Fail-closed configuration for the isolated mochi-fit-sleep backend."""
 
 from __future__ import annotations
 
 from urllib.parse import quote_plus
+
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
@@ -14,7 +15,7 @@ ALLOWED_ENVS = frozenset({"local", "test", "ci"})
 
 
 class Settings(BaseSettings):
-    """Application and isolated database settings."""
+    """Application, isolated database, and fail-closed auth channel settings."""
 
     model_config = SettingsConfigDict(
         env_prefix="MOCHI_",
@@ -38,14 +39,41 @@ class Settings(BaseSettings):
     db_pool_recycle: int = Field(default=1800, ge=60, le=86400)
     db_connect_timeout: int = Field(default=5, ge=1, le=30)
 
+    # GI+GC fail-closed auth switches: all channels default to disabled.
+    auth_password_enabled: bool = Field(default=False)
+    auth_wechat_enabled: bool = Field(default=False)
+    auth_apple_enabled: bool = Field(default=False)
+    email_delivery_enabled: bool = Field(default=False)
+
+    # Q02 configurable policy version and deletion SLA (business days in Asia/Shanghai).
+    current_policy_version: str = Field(default="draft-v0.1-isolated", min_length=1, max_length=32)
+    deletion_sla_business_days: int = Field(default=15, ge=1, le=90)
+    deletion_status_token_ttl_seconds: int = Field(default=30 * 24 * 3600, ge=60, le=180 * 24 * 3600)
+
+    # Session, anti-brute-force, and one-time token lifetimes.
+    session_ttl_seconds: int = Field(default=7 * 24 * 3600, ge=60, le=90 * 24 * 3600)
+    challenge_ttl_seconds: int = Field(default=180, ge=30, le=900)
+    reset_token_ttl_seconds: int = Field(default=900, ge=60, le=7200)
+    email_verify_token_ttl_seconds: int = Field(default=24 * 3600, ge=60, le=7 * 24 * 3600)
+    login_max_failures: int = Field(default=5, ge=2, le=20)
+    login_lockout_seconds: int = Field(default=900, ge=30, le=24 * 3600)
+
+    # Optional Argon2id cost overrides (kept strong by default; tests may lower via explicit config).
+    argon2_time_cost: int = Field(default=2, ge=1, le=10)
+    argon2_memory_cost_kib: int = Field(default=19456, ge=8192, le=262144)
+    argon2_parallelism: int = Field(default=1, ge=1, le=8)
+
     @model_validator(mode="after")
     def _validate_isolated_configuration(self) -> "Settings":
         normalized_env = self.env.strip().lower()
         if normalized_env not in ALLOWED_ENVS:
             raise ValueError(
-                f"MOCHI_ENV={self.env!r} is rejected; APP-02 only permits {sorted(ALLOWED_ENVS)}"
+                f"MOCHI_ENV={self.env!r} is rejected; isolated backend only permits {sorted(ALLOWED_ENVS)}"
             )
         self.env = normalized_env
+        self.current_policy_version = self.current_policy_version.strip()
+        if not self.current_policy_version:
+            raise ValueError("MOCHI_CURRENT_POLICY_VERSION must not be blank")
 
         if self.database_url is not None:
             raw_url = self.database_url.get_secret_value().strip()
@@ -65,13 +93,18 @@ class Settings(BaseSettings):
             for name, val in (
                 ("MOCHI_DB_HOST", self.db_host),
                 ("MOCHI_DB_USER", self.db_user),
-                ("MOCHI_DB_PASSWORD", self.db_password.get_secret_value() if self.db_password else None),
+                (
+                    "MOCHI_DB_PASSWORD",
+                    self.db_password.get_secret_value() if self.db_password else None,
+                ),
                 ("MOCHI_DB_NAME", self.db_name),
             )
             if not val or not val.strip()
         ]
         if missing:
-            raise ValueError(f"Missing required isolated database settings: {', '.join(missing)}")
+            raise ValueError(
+                f"Missing required isolated database settings: {', '.join(missing)}"
+            )
 
         self._validate_db_name(self.db_name.strip())
         return self
@@ -114,5 +147,7 @@ class Settings(BaseSettings):
     def __repr__(self) -> str:
         return (
             f"Settings(env={self.env!r}, dsn={self.safe_dsn()!r}, "
-            f"pool_size={self.db_pool_size}, max_overflow={self.db_max_overflow})"
+            f"pool_size={self.db_pool_size}, max_overflow={self.db_max_overflow}, "
+            f"auth_pw={self.auth_password_enabled}, auth_wx={self.auth_wechat_enabled}, "
+            f"auth_apple={self.auth_apple_enabled}, email={self.email_delivery_enabled})"
         )

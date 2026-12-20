@@ -205,15 +205,53 @@ def test_log_and_settings_redaction(isolated_mysql: IsolatedMySQLTarget) -> None
     assert secret not in record.getMessage()
 
 
-def test_scaffold_has_only_probe_routes_and_sync_handlers(
+def _iter_route_endpoints(routes: list[object], prefix: str = "") -> list[tuple[str, object]]:
+    """Flatten FastAPI routes including nested _IncludedRouter wrappers (FastAPI 0.168+)."""
+    found: list[tuple[str, object]] = []
+    for route in routes:
+        inner_router = getattr(route, "original_router", None)
+        if inner_router is not None:
+            route_prefix = str(getattr(route, "prefix", "") or "")
+            found.extend(_iter_route_endpoints(list(inner_router.routes), prefix + route_prefix))
+            continue
+        path = getattr(route, "path", None)
+        endpoint = getattr(route, "endpoint", None)
+        if path is not None and endpoint is not None:
+            found.append((prefix + str(path), endpoint))
+    return found
+
+
+def test_scaffold_has_only_approved_app09_routes_and_sync_handlers(
     isolated_mysql: IsolatedMySQLTarget,
 ) -> None:
-    """Ensure no business routes exist and DB readiness handler runs synchronously."""
+    """Ensure only probes and approved APP-09 auth/consent/deletion routes exist, all sync."""
     settings = _make_settings(isolated_mysql)
     app = create_app(settings)
-    paths = {route.path for route in app.routes}
-    assert paths == {"/healthz", "/readyz"}
+    expected_paths = {
+        "/healthz",
+        "/readyz",
+        "/api/v1/me",
+        "/api/v1/auth/logout",
+        "/api/v1/me/consent",
+        "/api/v1/account/deletion-requests",
+        "/api/v1/account/deletion-requests/{deletion_request_id}",
+        "/api/v1/auth/password/register",
+        "/api/v1/auth/password/login",
+        "/api/v1/auth/password/change",
+        "/api/v1/auth/password/reset/request",
+        "/api/v1/auth/password/reset/confirm",
+        "/api/v1/me/email/bind-request",
+        "/api/v1/me/email/verify",
+        "/api/v1/auth/wechat/challenges",
+        "/api/v1/auth/wechat/challenges/{challenge_id}/confirm",
+        "/api/v1/auth/wechat/challenges/{challenge_id}/cancel",
+        "/api/v1/auth/wechat/exchange",
+        "/api/v1/auth/apple/exchange",
+    }
+    flattened = _iter_route_endpoints(list(app.routes))
+    paths = {path for path, _endpoint in flattened}
+    assert paths == expected_paths
 
-    for route in app.routes:
-        if getattr(route, "path", None) in {"/healthz", "/readyz"}:
-            assert inspect.iscoroutinefunction(route.endpoint) is False
+    for path, endpoint in flattened:
+        if path in expected_paths:
+            assert inspect.iscoroutinefunction(endpoint) is False
