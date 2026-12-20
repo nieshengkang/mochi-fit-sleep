@@ -1,16 +1,58 @@
-"""UTC millisecond clock and Asia/Shanghai (UTC+8, no DST) business-day helpers."""
+"""UTC millisecond clock and Asia/Shanghai (UTC+8, no DST) calendar helpers."""
 
 from __future__ import annotations
 
+import re
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 SHANGHAI_TZ = timezone(timedelta(hours=8), name="Asia/Shanghai")
+SHANGHAI_OFFSET_MS = 8 * 3600 * 1000
+MS_PER_DAY = 86_400_000
+_EPOCH_DATE = date(1970, 1, 1)
+_DAY_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 
 
 def utc_now_ms() -> int:
     """Return current wall-clock time as non-negative UTC milliseconds."""
     return time.time_ns() // 1_000_000
+
+
+def parse_beijing_day(raw: str) -> date:
+    """Parse a strict YYYY-MM-DD calendar date string."""
+    match = _DAY_RE.fullmatch(raw)
+    if match is None:
+        raise ValueError(f"Invalid Beijing day format: {raw!r}")
+    year, month, day = (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+    return date(year, month, day)
+
+
+def beijing_day_from_ms(ts_ms: int) -> str:
+    """Convert UTC epoch milliseconds to Asia/Shanghai YYYY-MM-DD using integer math."""
+    local_days = (ts_ms + SHANGHAI_OFFSET_MS) // MS_PER_DAY
+    return (_EPOCH_DATE + timedelta(days=local_days)).isoformat()
+
+
+def beijing_day_start_ms(day: date) -> int:
+    """Return UTC epoch milliseconds for Asia/Shanghai day 00:00:00.000."""
+    return (day - _EPOCH_DATE).days * MS_PER_DAY - SHANGHAI_OFFSET_MS
+
+
+def beijing_night_window_ms(day: date) -> tuple[int, int]:
+    """Return left-closed right-open [D-1 18:00, D 04:00) UTC ms window in Asia/Shanghai."""
+    start_ms = beijing_day_start_ms(day - timedelta(days=1)) + 18 * 3600 * 1000
+    end_ms = beijing_day_start_ms(day) + 4 * 3600 * 1000
+    return start_ms, end_ms
+
+
+def is_monday(day: date) -> bool:
+    """Return True when the given calendar date is a Monday."""
+    return day.weekday() == 0
+
+
+def floor_minutes(total_seconds: int) -> int:
+    """Floor summed seconds to whole minutes."""
+    return total_seconds // 60
 
 
 def add_business_days_ms(start_ms: int, business_days: int) -> int:

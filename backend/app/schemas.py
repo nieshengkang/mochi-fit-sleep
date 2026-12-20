@@ -7,8 +7,11 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 REQUEST_ID_PATTERN = r"^[A-Za-z0-9._:-]{16,64}$"
+RECORD_ID_PATTERN = r"^[A-Za-z0-9._:-]{1,64}$"
 HEX64_PATTERN = r"^[0-9a-fA-F]{64}$"
 USERNAME_PATTERN = r"^[A-Za-z0-9_-]{3,32}$"
+UINT64_MAX = 18_446_744_073_709_551_615
+UINT32_MAX = 4_294_967_295
 
 
 class StrictModel(BaseModel):
@@ -110,3 +113,49 @@ class AppleExchangeRequest(StrictModel):
 
 # Response type hints (serialized dicts also align 1:1 with OpenAPI schemas)
 AccountStatus = Literal["active", "deleting", "deleted"]
+WorkoutType = Literal["walk", "stretch", "run", "rope", "strength", "kettlebell"]
+OutfitId = Literal[
+    "moon_collar",
+    "amber_headband",
+    "moon_pillow",
+    "cloud_cap",
+    "aurora_phones",
+    "star_trophy",
+]
+WorkoutEndReason = Literal["completed", "early_stop", "recovered_stop"]
+WorkoutSourceEntry = Literal["normal", "a03_result_exception"]
+SleepEndReason = Literal["timer_ended", "manual_stop", "interrupted"]
+HistoryCategory = Literal["workouts", "sessions", "journals"]
+
+
+class WorkoutCreateRequest(StrictModel):
+    requestId: str = Field(pattern=REQUEST_ID_PATTERN)
+    workoutId: str = Field(pattern=RECORD_ID_PATTERN)
+    type: WorkoutType
+    startAtMs: int = Field(ge=0, le=UINT64_MAX, strict=True)
+    endedAtMs: int = Field(ge=0, le=UINT64_MAX, strict=True)
+    totalSec: Literal[600, 900, 1200]
+    seconds: int = Field(ge=0, le=UINT32_MAX, strict=True)
+    endReason: WorkoutEndReason
+    consentVersion: int = Field(ge=1, le=UINT32_MAX, strict=True)
+    sourceEntry: WorkoutSourceEntry
+
+
+class SleepSessionCreateRequest(StrictModel):
+    """OpenAPI sleep session payload (intentionally excludes sourceEntry / A03 exception)."""
+
+    requestId: str = Field(pattern=REQUEST_ID_PATTERN)
+    sessionId: str = Field(pattern=RECORD_ID_PATTERN)
+    trackId: str = Field(pattern=RECORD_ID_PATTERN)
+    startAtMs: int = Field(ge=0, le=UINT64_MAX, strict=True)
+    endedAtMs: int = Field(ge=0, le=UINT64_MAX, strict=True)
+    totalSec: Literal[900, 1800, 3600]
+    seconds: int = Field(ge=0, le=UINT32_MAX, strict=True)
+    interrupted: bool = Field(strict=True)
+    endReason: SleepEndReason
+    consentVersion: int = Field(ge=1, le=UINT32_MAX, strict=True)
+
+
+class EquipOutfitRequest(StrictModel):
+    requestId: str = Field(pattern=REQUEST_ID_PATTERN)
+    outfitId: OutfitId
