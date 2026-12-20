@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/audio/sleep_audio_controller.dart';
 import '../../core/theme/mochi_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/time/beijing_clock.dart';
@@ -22,6 +23,7 @@ class SportTimerPage extends StatefulWidget {
     required this.themeController,
     required this.onExitToOrigin,
     required this.onOpenSleepPlayerFromOrigin,
+    this.sleepAudioController,
     this.tickInterval = const Duration(milliseconds: 250),
   });
 
@@ -29,6 +31,7 @@ class SportTimerPage extends StatefulWidget {
   final ThemeController themeController;
   final ValueChanged<WorkoutOrigin> onExitToOrigin;
   final ValueChanged<WorkoutOrigin> onOpenSleepPlayerFromOrigin;
+  final SleepAudioController? sleepAudioController;
   final Duration tickInterval;
 
   @override
@@ -277,6 +280,7 @@ class _SportTimerPageState extends State<SportTimerPage>
                     ? _ActiveTimerBody(
                         session: session,
                         controller: widget.workoutController,
+                        sleepAudioController: widget.sleepAudioController,
                         mascotAnimation: _mascotController,
                         onToggleRun: () {
                           if (session.running) {
@@ -329,6 +333,7 @@ class _ActiveTimerBody extends StatelessWidget {
   const _ActiveTimerBody({
     required this.session,
     required this.controller,
+    this.sleepAudioController,
     required this.mascotAnimation,
     required this.onToggleRun,
     required this.onHoldEnded,
@@ -338,6 +343,7 @@ class _ActiveTimerBody extends StatelessWidget {
 
   final ActiveWorkoutSession session;
   final WorkoutController controller;
+  final SleepAudioController? sleepAudioController;
   final Animation<double> mascotAnimation;
   final VoidCallback onToggleRun;
   final VoidCallback onHoldEnded;
@@ -491,6 +497,48 @@ class _ActiveTimerBody extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+          if (sleepAudioController != null)
+            AnimatedBuilder(
+              animation: sleepAudioController!,
+              builder: (context, _) {
+                final audio = sleepAudioController!;
+                if (!audio.hasActiveSession || audio.isEnded) {
+                  return const SizedBox.shrink();
+                }
+                final label = audio.isPlaying
+                    ? '雨声播放中 · ${BeijingDateTime.formatMmSs(audio.elapsedSeconds)}（与运动独立计时）'
+                    : (audio.isPaused
+                        ? '雨声已暂停 · ${BeijingDateTime.formatMmSs(audio.elapsedSeconds)}'
+                        : '雨声加载中…');
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: MochiCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    child: Row(
+                      children: [
+                        Icon(
+                          audio.isPlaying ? Icons.graphic_eq_rounded : Icons.pause_circle_outline_rounded,
+                          size: 18,
+                          color: isDark ? const Color(0xFFFFCF76) : tokens.amberText,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                              color: tokens.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
           MochiCard(
             padding: const EdgeInsets.fromLTRB(18, 22, 18, 20),
             child: Column(

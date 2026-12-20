@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/audio/sleep_audio_controller.dart';
+import '../core/audio/sleep_audio_engine.dart';
 import '../core/session/session_auth_state.dart';
 import '../core/storage/local_kv_store.dart';
 import '../core/theme/mochi_theme.dart';
@@ -12,7 +14,7 @@ import '../features/home/home_controller.dart';
 import '../features/home/home_page.dart';
 import '../features/profile/profile_page.dart';
 import '../features/sleep/sleep_overview_page.dart';
-import '../features/sleep/sleep_player_preview_page.dart';
+import '../features/sleep/sleep_player_page.dart';
 import '../features/sleep/sleep_report_preview_page.dart';
 import '../features/sport/sport_page.dart';
 import '../features/wardrobe/wardrobe_preview_page.dart';
@@ -44,6 +46,7 @@ class MochiFitSleepApp extends StatefulWidget {
     super.key,
     this.clock,
     this.store,
+    this.sleepAudioEngine,
     this.authState = const SessionAuthState.guest(),
     this.timerTickInterval = const Duration(milliseconds: 250),
     this.enableBoundaryTimer = true,
@@ -51,6 +54,7 @@ class MochiFitSleepApp extends StatefulWidget {
 
   final AppClock? clock;
   final LocalKeyValueStore? store;
+  final SleepAudioEngine? sleepAudioEngine;
   final SessionAuthState authState;
   final Duration timerTickInterval;
   final bool enableBoundaryTimer;
@@ -66,9 +70,12 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
 
   late final AppClock _clock;
   late final LocalKeyValueStore _store;
+  late final SleepAudioEngine _sleepAudioEngine;
+  late final bool _ownsSleepAudioEngine;
   late final ThemeController _themeController;
   late final HomeController _homeController;
   late final WorkoutController _workoutController;
+  late final SleepAudioController _sleepAudioController;
 
   MainTab _activeTab = MainTab.home;
   _SecondaryRoute? _secondaryRoute;
@@ -81,6 +88,8 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
     WidgetsBinding.instance.addObserver(this);
     _clock = widget.clock ?? SystemAppClock();
     _store = widget.store ?? FileKeyValueStore();
+    _ownsSleepAudioEngine = widget.sleepAudioEngine == null;
+    _sleepAudioEngine = widget.sleepAudioEngine ?? MethodChannelSleepAudioEngine();
     _themeController = ThemeController(store: _store, clock: _clock);
     _homeController = HomeController(clock: _clock);
     _workoutController = WorkoutController(
@@ -88,8 +97,15 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
       store: _store,
       authState: widget.authState,
     );
+    _sleepAudioController = SleepAudioController(
+      clock: _clock,
+      store: _store,
+      engine: _sleepAudioEngine,
+      authState: widget.authState,
+    );
     _scheduleNextBeijingBoundary();
     _restoreWorkoutRecoveryIfAny();
+    _sleepAudioController.restoreFromStorageIfAuthorized();
   }
 
   @override
@@ -99,6 +115,10 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
     _themeController.dispose();
     _homeController.dispose();
     _workoutController.dispose();
+    _sleepAudioController.dispose();
+    if (_ownsSleepAudioEngine) {
+      _sleepAudioEngine.dispose();
+    }
     super.dispose();
   }
 
@@ -135,6 +155,7 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _workoutController.handleAppLifecycleState(state);
+    _sleepAudioController.handleAppLifecycleState(state);
     if (state == AppLifecycleState.resumed) {
       _refreshClockDrivenViews();
       _scheduleNextBeijingBoundary();
@@ -201,6 +222,7 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
       case _SecondaryRoute.sportTimer:
         return SportTimerPage(
           workoutController: _workoutController,
+          sleepAudioController: _sleepAudioController,
           themeController: _themeController,
           tickInterval: widget.timerTickInterval,
           onExitToOrigin: (origin) =>
@@ -210,10 +232,12 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
               _secondaryOriginTab = _tabFromOrigin(origin);
               _secondaryRoute = _SecondaryRoute.sleepPlayer;
             });
+            _sleepAudioController.openFromWorkoutResult();
           },
         );
       case _SecondaryRoute.sleepPlayer:
-        return SleepPlayerPreviewPage(
+        return SleepPlayerPage(
+          controller: _sleepAudioController,
           themeController: _themeController,
           returnOriginLabel: _secondaryOriginTab.label,
           forceNightSurface: _preferNightSleepSurface,
@@ -260,6 +284,7 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
         break;
       case MainTab.sleep:
         body = SleepOverviewPage(
+          sleepAudioController: _sleepAudioController,
           forceNightSurface: _preferNightSleepSurface,
           onOpenSleepPlayer: () =>
               _openSecondary(_SecondaryRoute.sleepPlayer, MainTab.sleep),

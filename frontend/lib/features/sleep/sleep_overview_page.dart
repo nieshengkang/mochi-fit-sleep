@@ -1,25 +1,70 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/audio/sleep_audio_controller.dart';
+import '../../core/audio/sleep_audio_models.dart';
 import '../../core/theme/mochi_theme.dart';
+import '../../core/time/beijing_clock.dart';
 import '../../core/widgets/mochi_asset_image.dart';
 import '../../core/widgets/mochi_icons.dart';
 import '../../core/widgets/mochi_surfaces.dart';
 
-/// 04 Sleep Overview guest shell (A01, B09): starry night hero, glass mini-player
-/// card, 10-min stretch entry, and 7-day morning recap preview.
+/// 04 Sleep Overview (A01, B09, C01, C02, C07): starry night hero, live shared
+/// mini-player card, 10-min stretch entry, and 7-day morning recap preview.
 class SleepOverviewPage extends StatelessWidget {
   const SleepOverviewPage({
     super.key,
+    required this.sleepAudioController,
     required this.onOpenSleepPlayer,
     required this.onStartStretchWorkout,
     required this.onOpenSleepReport,
     this.forceNightSurface = true,
   });
 
+  final SleepAudioController sleepAudioController;
   final VoidCallback onOpenSleepPlayer;
   final VoidCallback onStartStretchWorkout;
   final VoidCallback onOpenSleepReport;
   final bool forceNightSurface;
+
+  String _miniSubtitle(SleepAudioController controller) {
+    final elapsed = BeijingDateTime.formatMmSs(controller.elapsedSeconds);
+    switch (controller.state) {
+      case SleepPlaybackState.idle:
+        return '轻触选择播放时长';
+      case SleepPlaybackState.loading:
+        return '正在准备雨声…';
+      case SleepPlaybackState.playing:
+        return controller.buffering ? '缓冲中 · $elapsed' : '正在播放 · $elapsed';
+      case SleepPlaybackState.paused:
+        if (controller.pauseReason == SleepPauseReason.routeChanged) {
+          return '耳机已断开 · $elapsed';
+        }
+        if (controller.pauseReason == SleepPauseReason.interrupted) {
+          return '播放已中断 · $elapsed';
+        }
+        return '已暂停 · $elapsed';
+      case SleepPlaybackState.failed:
+        return controller.isRecoveryFailure
+            ? '播放失败 · 点圆键重试 ($elapsed)'
+            : '未能播放 · 点圆键重试';
+      case SleepPlaybackState.ended:
+        return controller.lastResult?.endHeadline ?? '已停止播放';
+    }
+  }
+
+  void _handlePlayCircleTap(SleepAudioController controller) {
+    if (controller.isLoading) {
+      return;
+    }
+    if (controller.isPlaying || controller.isPaused) {
+      // C02: Pause/resume in place on 04 without leaving the tab.
+      controller.togglePlayPause();
+      return;
+    }
+    // C01: Start fresh (or retry failed / replay ended) and open 07.
+    controller.playOrResume();
+    onOpenSleepPlayer();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +76,13 @@ class SleepOverviewPage extends StatelessWidget {
     final cardTitleInk = useNight ? const Color(0xFFF6F7FF) : tokens.textPrimary;
     final cardSubInk = useNight ? const Color(0xFFB5C1DB) : tokens.textSecondary;
 
-    return Scaffold(
+    return AnimatedBuilder(
+      animation: sleepAudioController,
+      builder: (context, _) {
+        final hasLiveSession = sleepAudioController.hasActiveSession &&
+            !sleepAudioController.isEnded;
+        final stretchLabel = hasLiveSession ? '拉伸 10 分钟' : '先拉伸 10 分钟';
+        return Scaffold(
       backgroundColor: pageBg,
       body: Stack(
         children: [
@@ -164,7 +215,7 @@ class SleepOverviewPage extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '雨声与猫呼噜 · 30 分钟',
+                                '${sleepAudioController.trackSpec.title} · ${sleepAudioController.selectedMinutes} 分钟',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -175,37 +226,68 @@ class SleepOverviewPage extends StatelessWidget {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                '轻触选择播放时长',
+                                _miniSubtitle(sleepAudioController),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(fontSize: 12, color: cardSubInk),
                               ),
                               const SizedBox(height: 7),
-                              _SleepMiniWaveform(useNight: useNight),
+                              _SleepMiniWaveform(
+                                useNight: useNight,
+                                progressRatio: sleepAudioController.progressRatio,
+                              ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Container(
-                          width: 44,
-                          height: 44,
-                          alignment: Alignment.center,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: <Color>[Color(0xFFFFE5A6), Color(0xFFFFAE28)],
-                            ),
-                            boxShadow: <BoxShadow>[
-                              BoxShadow(
-                                color: Color(0x55FFAB25),
-                                blurRadius: 16,
+                        Semantics(
+                          button: true,
+                          enabled: !sleepAudioController.isLoading,
+                          label: sleepAudioController.isPlaying
+                              ? '暂停雨声'
+                              : (sleepAudioController.isPaused ? '继续雨声' : '播放雨声'),
+                          child: GestureDetector(
+                            onTap: sleepAudioController.isLoading
+                                ? null
+                                : () => _handlePlayCircleTap(sleepAudioController),
+                            child: Opacity(
+                              opacity: sleepAudioController.isLoading ? 0.65 : 1.0,
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                alignment: Alignment.center,
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: <Color>[Color(0xFFFFE5A6), Color(0xFFFFAE28)],
+                                  ),
+                                  boxShadow: <BoxShadow>[
+                                    BoxShadow(
+                                      color: Color(0x55FFAB25),
+                                      blurRadius: 16,
+                                    ),
+                                  ],
+                                ),
+                                child: sleepAudioController.isLoading
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: Color(0xFF593314),
+                                        ),
+                                      )
+                                    : Icon(
+                                        sleepAudioController.isPlaying
+                                            ? Icons.pause_rounded
+                                            : Icons.play_arrow_rounded,
+                                        size: 26,
+                                        color: const Color(0xFF593314),
+                                      ),
                               ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.play_arrow_rounded,
-                            size: 26,
-                            color: Color(0xFF593314),
+                            ),
                           ),
                         ),
                       ],
@@ -231,7 +313,7 @@ class SleepOverviewPage extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '先拉伸 10 分钟',
+                                stretchLabel,
                                 style: TextStyle(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w700,
@@ -347,14 +429,20 @@ class SleepOverviewPage extends StatelessWidget {
           ),
         ],
       ),
+        );
+      },
     );
   }
 }
 
 class _SleepMiniWaveform extends StatelessWidget {
-  const _SleepMiniWaveform({required this.useNight});
+  const _SleepMiniWaveform({
+    required this.useNight,
+    required this.progressRatio,
+  });
 
   final bool useNight;
+  final double progressRatio;
 
   static const List<double> _heights = <double>[
     5, 9, 13, 8, 11, 15, 7, 10, 14, 9, 12,
@@ -366,6 +454,7 @@ class _SleepMiniWaveform extends StatelessWidget {
   Widget build(BuildContext context) {
     final activeColor = useNight ? const Color(0xFFFFCF7D) : const Color(0xFFF59E0B);
     final idleColor = useNight ? const Color(0xFF59607A) : const Color(0xFFD1D5DB);
+    final litCount = (progressRatio * _heights.length).round().clamp(0, _heights.length);
     return SizedBox(
       height: 16,
       child: Row(
@@ -379,7 +468,7 @@ class _SleepMiniWaveform extends StatelessWidget {
                   width: 2.8,
                   height: _heights[i],
                   decoration: BoxDecoration(
-                    color: i < 11 ? activeColor : idleColor,
+                    color: i < litCount ? activeColor : idleColor,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
