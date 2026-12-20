@@ -1,8 +1,9 @@
-"""SQLAlchemy 2 declarative models for APP-09 (GC core subset + GI auth tables)."""
+"""SQLAlchemy 2 declarative models for APP-09 (GC core + GI auth) and APP-11 (activity tables)."""
 
 from __future__ import annotations
 
 from sqlalchemy import (
+    CheckConstraint,
     Column,
     Computed,
     Enum,
@@ -278,3 +279,90 @@ class OneTimeAuthToken(Base):
     used_at_ms = Column(BIGINT(unsigned=True), nullable=True)
     revoked_at_ms = Column(BIGINT(unsigned=True), nullable=True)
     created_at_ms = Column(BIGINT(unsigned=True), nullable=False)
+
+
+class Workout(Base):
+    __tablename__ = "workouts"
+    __table_args__ = (
+        UniqueConstraint("account_id", "workout_id", name="uq_workouts_account_wid"),
+        CheckConstraint("total_sec IN (600, 900, 1200)", name="ck_workouts_total_sec"),
+        CheckConstraint(
+            "seconds >= 300 AND seconds <= total_sec", name="ck_workouts_seconds_range"
+        ),
+        CheckConstraint("ended_at_ms >= start_at_ms", name="ck_workouts_time_order"),
+        Index(
+            "idx_workouts_day", "account_id", "deleted_at_ms", "activity_day", "start_at_ms"
+        ),
+        Index(
+            "idx_workouts_night", "account_id", "type", "deleted_at_ms", "start_at_ms"
+        ),
+        {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"},
+    )
+
+    id = Column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
+    account_id = Column(
+        _ascii_bin(64),
+        ForeignKey("accounts.account_id", name="fk_workouts_account"),
+        nullable=False,
+    )
+    workout_id = Column(_ascii_bin(64), nullable=False)
+    type = Column(
+        Enum(
+            "walk",
+            "stretch",
+            "run",
+            "rope",
+            "strength",
+            "kettlebell",
+            name="workout_type_enum",
+        ),
+        nullable=False,
+    )
+    start_at_ms = Column(BIGINT(unsigned=True), nullable=False)
+    ended_at_ms = Column(BIGINT(unsigned=True), nullable=False)
+    activity_day = Column(_ascii_char_bin(10), nullable=False)
+    total_sec = Column(INTEGER(unsigned=True), nullable=False)
+    seconds = Column(INTEGER(unsigned=True), nullable=False)
+    end_reason = Column(_ascii_bin(32), nullable=False)
+    source_entry = Column(
+        Enum("normal", "a03_result_exception", name="workout_source_entry_enum"),
+        nullable=False,
+        server_default="normal",
+    )
+    consent_version = Column(INTEGER(unsigned=True), nullable=False)
+    confirmed_at_ms = Column(BIGINT(unsigned=True), nullable=False)
+    deleted_at_ms = Column(BIGINT(unsigned=True), nullable=True)
+
+
+class SleepSession(Base):
+    __tablename__ = "sleep_sessions"
+    __table_args__ = (
+        UniqueConstraint("account_id", "session_id", name="uq_sessions_account_sid"),
+        CheckConstraint("total_sec IN (900, 1800, 3600)", name="ck_sleep_sessions_total_sec"),
+        CheckConstraint(
+            "seconds >= 300 AND seconds <= total_sec",
+            name="ck_sleep_sessions_seconds_range",
+        ),
+        CheckConstraint("ended_at_ms >= start_at_ms", name="ck_sleep_sessions_time_order"),
+        Index("idx_sessions_night", "account_id", "deleted_at_ms", "start_at_ms"),
+        {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"},
+    )
+
+    id = Column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
+    account_id = Column(
+        _ascii_bin(64),
+        ForeignKey("accounts.account_id", name="fk_sleep_sessions_account"),
+        nullable=False,
+    )
+    session_id = Column(_ascii_bin(64), nullable=False)
+    track_id = Column(_ascii_bin(64), nullable=False)
+    start_at_ms = Column(BIGINT(unsigned=True), nullable=False)
+    ended_at_ms = Column(BIGINT(unsigned=True), nullable=False)
+    activity_day = Column(_ascii_char_bin(10), nullable=False)
+    total_sec = Column(INTEGER(unsigned=True), nullable=False)
+    seconds = Column(INTEGER(unsigned=True), nullable=False)
+    interrupted = Column(TINYINT(1), nullable=False, server_default="0")
+    end_reason = Column(_ascii_bin(32), nullable=False)
+    consent_version = Column(INTEGER(unsigned=True), nullable=False)
+    confirmed_at_ms = Column(BIGINT(unsigned=True), nullable=False)
+    deleted_at_ms = Column(BIGINT(unsigned=True), nullable=True)

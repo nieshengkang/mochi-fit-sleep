@@ -63,6 +63,11 @@ class Settings(BaseSettings):
     argon2_memory_cost_kib: int = Field(default=19456, ge=8192, le=262144)
     argon2_parallelism: int = Field(default=1, ge=1, le=8)
 
+    # APP-11 activity validation and transient lock retry settings.
+    allowed_sleep_track_ids: tuple[str, ...] = Field(default=("rain_purr_v1",))
+    max_future_clock_skew_ms: int = Field(default=300_000, ge=0, le=3_600_000)
+    db_deadlock_max_retries: int = Field(default=3, ge=1, le=10)
+
     @model_validator(mode="after")
     def _validate_isolated_configuration(self) -> "Settings":
         normalized_env = self.env.strip().lower()
@@ -74,6 +79,12 @@ class Settings(BaseSettings):
         self.current_policy_version = self.current_policy_version.strip()
         if not self.current_policy_version:
             raise ValueError("MOCHI_CURRENT_POLICY_VERSION must not be blank")
+        cleaned_tracks = tuple(
+            dict.fromkeys(t.strip() for t in self.allowed_sleep_track_ids if t and t.strip())
+        )
+        if not cleaned_tracks:
+            raise ValueError("MOCHI_ALLOWED_SLEEP_TRACK_IDS must contain at least one trackId")
+        self.allowed_sleep_track_ids = cleaned_tracks
 
         if self.database_url is not None:
             raw_url = self.database_url.get_secret_value().strip()

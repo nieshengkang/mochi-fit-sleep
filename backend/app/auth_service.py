@@ -332,6 +332,59 @@ class AuthConsentService:
         return session_row, account
 
     # ------------------------------------------------------------------
+    # Shared cross-domain helpers (used by APP-11 activity/wardrobe service)
+    # ------------------------------------------------------------------
+    def resolve_active_account_id(self, db: Session, raw_token: str) -> str:
+        """Resolve an active authenticated accountId from a bearer token."""
+        _, account = self._resolve_active_account(db, raw_token)
+        return str(account.account_id)
+
+    def lock_session_consent_account(
+        self, db: Session, raw_token: str
+    ) -> tuple[AccountConsent, Account, AccountSession]:
+        """Lock rows in fixed order: account_consents -> accounts -> account_sessions."""
+        session_row = self._resolve_session_row(db, raw_token)
+        account_id = str(session_row.account_id)
+        consent, account = self._lock_consent_and_account(db, account_id)
+        fresh_session = db.execute(
+            select(AccountSession)
+            .where(AccountSession.session_id == session_row.session_id)
+            .with_for_update()
+        ).scalar_one_or_none()
+        if (
+            fresh_session is None
+            or fresh_session.revoked_at_ms is not None
+            or int(fresh_session.expires_at_ms) <= utc_now_ms()
+        ):
+            raise ApiError(401, "SESSION_INVALID", "Session token has been revoked or expired.")
+        if str(account.status) != "active":
+            raise ApiError(409, "ACCOUNT_DELETING", "Account is deleting or deleted.")
+        return consent, account, fresh_session
+
+    def check_idempotency(
+        self, db: Session, account_id: str, operation_type: str, request_id: str, payload_hash: str
+    ) -> tuple[int, dict[str, Any]] | None:
+        return self._check_idempotency(db, account_id, operation_type, request_id, payload_hash)
+
+    def save_idempotency(
+        self,
+        db: Session,
+        account_id: str,
+        operation_type: str,
+        request_id: str,
+        payload_hash: str,
+        status_code: int,
+        response_body: dict[str, Any],
+        now_ms: int,
+    ) -> None:
+        self._save_idempotency(
+            db, account_id, operation_type, request_id, payload_hash, status_code, response_body, now_ms
+        )
+
+    def build_wardrobe_summary(self, db: Session, account_id: str) -> dict[str, Any]:
+        return self._build_wardrobe_summary(db, account_id)
+
+    # ------------------------------------------------------------------
     # GC Core Session, Consent & Deletion operations
     # ------------------------------------------------------------------
     def get_me(self, db: Session, raw_token: str) -> dict[str, Any]:

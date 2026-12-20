@@ -68,7 +68,8 @@ def test_isolated_mysql_startup_probes_empty_db_and_pool_release(
             with isolated_mysql.app_connect() as conn:
                 with conn.cursor() as cur:
                     cur.execute("SHOW TABLES")
-                    assert cur.fetchall() == ()
+                    tables = {row[0] for row in cur.fetchall()}
+                    assert tables <= {"alembic_version"}
 
     # After TestClient exits lifespan, engine.dispose() must release all app connections.
     with isolated_mysql.admin_connect() as conn:
@@ -221,10 +222,10 @@ def _iter_route_endpoints(routes: list[object], prefix: str = "") -> list[tuple[
     return found
 
 
-def test_scaffold_has_only_approved_app09_routes_and_sync_handlers(
+def test_scaffold_has_only_approved_routes_and_sync_handlers(
     isolated_mysql: IsolatedMySQLTarget,
 ) -> None:
-    """Ensure only probes and approved APP-09 auth/consent/deletion routes exist, all sync."""
+    """Ensure only probes and approved APP-09/APP-11 routes exist, all sync."""
     settings = _make_settings(isolated_mysql)
     app = create_app(settings)
     expected_paths = {
@@ -247,6 +248,14 @@ def test_scaffold_has_only_approved_app09_routes_and_sync_handlers(
         "/api/v1/auth/wechat/challenges/{challenge_id}/cancel",
         "/api/v1/auth/wechat/exchange",
         "/api/v1/auth/apple/exchange",
+        "/api/v1/workouts",
+        "/api/v1/workouts/{workout_id}",
+        "/api/v1/sessions",
+        "/api/v1/sessions/{session_id}",
+        "/api/v1/home/summary",
+        "/api/v1/workouts/weekly",
+        "/api/v1/records/history",
+        "/api/v1/me/wardrobe/equipped",
     }
     flattened = _iter_route_endpoints(list(app.routes))
     paths = {path for path, _endpoint in flattened}

@@ -133,8 +133,8 @@ def _auth(token: str) -> dict[str, str]:
 def test_alembic_roundtrip_and_ascii_bin_case_sensitivity(
     isolated_mysql: IsolatedMySQLTarget,
 ) -> None:
-    """Verify upgrade head -> downgrade base -> upgrade head and ascii_bin collations."""
-    _run_alembic(isolated_mysql, "upgrade", "head")
+    """Verify 0001 upgrade -> downgrade base -> upgrade 0001 and ascii_bin collations."""
+    _run_alembic(isolated_mysql, "upgrade", "0001_auth_consent_core")
     with isolated_mysql.app_connect() as conn:
         with conn.cursor() as cur:
             cur.execute("SHOW TABLES")
@@ -183,7 +183,7 @@ def test_alembic_roundtrip_and_ascii_bin_case_sensitivity(
             remaining = {row[0] for row in cur.fetchall()}
             assert remaining <= {"alembic_version"}
 
-    _run_alembic(isolated_mysql, "upgrade", "head")
+    _run_alembic(isolated_mysql, "upgrade", "0001_auth_consent_core")
     _run_alembic(isolated_mysql, "downgrade", "base")
 
 

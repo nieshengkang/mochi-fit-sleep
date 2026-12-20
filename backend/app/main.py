@@ -1,4 +1,4 @@
-"""FastAPI application factory with probes and APP-09 auth/consent/deletion routes."""
+"""FastAPI application factory with probes, APP-09 auth/consent, and APP-11 activity routes."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.activity_service import ActivityWardrobeService
 from app.auth_service import AuthConsentService
 from app.config import Settings
 from app.db import check_db_connection, create_db_engine, create_session_factory
@@ -23,6 +24,7 @@ from app.ports import (
     UnconfiguredWechatCodeVerifier,
     WechatCodeVerifier,
 )
+from app.routes_activity import router as activity_router
 from app.routes_auth import router as auth_router
 from app.security import PasswordService
 
@@ -55,6 +57,7 @@ def create_app(
         wechat_verifier if wechat_verifier is not None else UnconfiguredWechatCodeVerifier(),
         apple_verifier if apple_verifier is not None else UnconfiguredAppleIdentityTokenVerifier(),
     )
+    activity_service = ActivityWardrobeService(resolved_settings, auth_service)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -63,6 +66,7 @@ def create_app(
         app.state.engine = engine
         app.state.session_factory = create_session_factory(engine)
         app.state.auth_service = auth_service
+        app.state.activity_service = activity_service
         logger.info(
             "Backend started env=%s dsn=%s",
             resolved_settings.env,
@@ -128,4 +132,5 @@ def create_app(
             )
 
     app.include_router(auth_router)
+    app.include_router(activity_router)
     return app
