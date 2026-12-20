@@ -14,3 +14,5 @@
 - 2026-12-18 人工 CTO 批准启动 `APP-07`（游客首页与运动计时）：已在独立 Worktree `F:\chongwu\wt-app-07`（分支 `feat/APP-07-guest-home-workout-timer` @ `c6c86ee`）完成实现与容器构建/17 项全量自动化测试及门禁校验，待审 `REVIEW`。
 - 2026-12-19 人工 CTO 批准合入 PR `#2` 至远端 `origin/develop`（合入提交 `2ec6c7e`），PR CI（`#50466614023`）与 `develop` `push` CI（`#50482565084`）双路径全绿（含 `macos-latest` `flutter build ios --no-codesign`）；`APP-07` 正式归档为 `DONE`（物理真机小屏大字与读屏验收留待后续真机阶段）。
 - 2026-12-19 Wave 2 无外部阻断任务 `APP-08`（并发音频与锁屏验证，依赖 `APP-04` + `APP-07`）晋升至主台账 `READY`（待人工 CTO 拍板 4 项实施决策后开工编码；`Q01` 真机锁屏验证仍保持 `OPEN`）。
+- 2026-12-19 PR `#3`（`APP-07 -> DONE` 台账归档与 `APP-08` 晋升）已合入 `origin/develop`（`acbaa5b`），`develop` `push` CI（`#50491678420`）`success`。
+- 2026-12-20 人工 CTO 批准 `APP-08` 四项实施决策（原生 `AVFoundation` + Android `AudioTrack` 桥接、非商用合成测试短音源、后台音频最小权限与 `fail-closed` 口径、`C09/C10` 原生 App 映射）并批准合入 PR `#4` 至 `origin/develop`（`2527c7f`）；PR `#4` CI（`#50498199828`）全绿（含 `macos-latest` `flutter build ios --no-codesign`），`APP-08` 更新为 `REVIEW`（待物理真机完成 `Q01` / `C09` / `C10` 后再转 `DONE`）。

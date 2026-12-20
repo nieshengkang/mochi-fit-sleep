@@ -38,15 +38,21 @@
 | `C08` | `sleep_audio_controller_test.dart` | 授权快照异常重启直接收敛至 `ended(interrupted)` 且零自动发声；损坏快照丢弃不虚构时长；回前台按原生时钟校正不加墙钟时间 |
 | `E07` | `sleep_audio_widget_test.dart` | `320×568` + `TextScaler.linear(1.6)` 下 `04`/`07`/改档弹窗/`06` 并行条零溢出 |
 
-## 4. 未在本地执行的项与风险边界（Anti-Fake 显式声明）
+## 4. 远端 GitHub Actions CI 与 PR `#4` 合入实测
 
-- **远端 `macos-latest` iOS 无签名编译（`AppDelegate.swift` + `Info.plist`）**：待本 PR 推送后由 GitHub Actions `frontend-ios-unsigned` 实跑验证（本地 Windows + Linux Docker 无 Xcode）；
+- **PR `#4` 合入**：[PR #4](https://github.com/nieshengkang/mochi-fit-sleep/pull/4) 已于 `2026-12-20` 合入 `origin/develop`（合入提交 `2527c7f`，对应分支提交 `e6f9cc2`）；
+- **PR 路径实测（Run `#50498199828` · 提交 `e6f9cc2`）**：[运行记录](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/50498199828) **全绿**：`changes`（`pass`, `9s`）、`governance-check`（`pass`, `8s`）、`architecture-and-isolation-gates`（`pass`, `9s`）、`backend`（`skipping`）、`frontend-ios-unsigned`（`macos-latest` Xcode 编译 `AppDelegate.swift` + `Info.plist`，`pass`, `3m8s`）、`frontend-android`（`pass`, `4m14s`）与 `ci-summary`（`pass`, `4s`）；
+- **`develop` `push` 路径（Run `#50587285124` · 提交 `2527c7f`）**：归档时运行中（待核对完成状态）；
+- **状态结论**：代码实现、`C01–C08` 自动化测试与双端无签名编译 CI 已通过，归档为 **`REVIEW`**，待物理真机完成 `Q01` / `C09` / `C10` 后再转 `DONE`。
+
+## 5. 未在本地/CI 执行的项与风险边界（Anti-Fake 显式声明）
+
 - **`C09` / `C10` 与 `Q01` 物理真机验证尚未执行**（`Q01` 保持 `OPEN`，UI 后台锁屏连续播放承诺保持 `fail-closed`）：
   - iOS 与 Android 原生 App 真机 15 / 30 / 60 分钟前台、退回 `04`、锁屏实际停声误差 `≤ 5s` 与末 `15s` 实际听感渐弱；
   - 真实来电、系统闹钟/语音助手抢占音频焦点、蓝牙/有线耳机断开防外放、断网缓冲与各厂商省电杀后台策略；
   - Android 13+ 系统级通知权限拒绝后的真机锁屏通知表现（已实现不崩溃与诚实文案提示，待真机核验）；
 - **真实登录与同步保存（`APP-09`/`10`/`11`/`12`）**：当前仅在本地生成与 `OpenAPI` 对齐的结算快照并给出诚实未保存/待接入提示，不写入远端服务、不开放 `a03_result_exception`。
 
-## 5. 回滚方案
+## 6. 回滚方案
 
 - 仅涉及 `frontend/` 客户端与本验证文档，无后端接口或数据库变更；如需回滚直接 `revert` 本 PR 合并提交即可。

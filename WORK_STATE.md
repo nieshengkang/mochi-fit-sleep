@@ -4,13 +4,13 @@
 
 - **PROJECT**: `mochi-fit-sleep`
 - **MODE**: `FULL`（2026-12-18 `GD` 已确认保留完整治理模式）
-- **STATE_VERSION**: `2.2`
-- **UPDATED_AT**: `2026-12-19`
+- **STATE_VERSION**: `2.3`
+- **UPDATED_AT**: `2026-12-20`
 - **CURRENT_PHASE**: `W2_WAVE_IN_PROGRESS`（分工开发）
-- **CURRENT_STATUS**: `IN_PROGRESS`（APP-01～04 与 APP-07 已 DONE；APP-08 已晋升主台账 READY，待拍板技术方案后开工）
-- **VERIFIED_BASELINE**: 远端 `origin/develop` 已合入 PR `#1`（`0e973b9`，包含 `APP-01`～`04` 与基线文档）及 PR `#2`（`2ec6c7e`，包含 `APP-07` 游客首页、昼夜主题、六项运动计时与 1:1 概念视觉复刻）；PR `#2` CI（`#50466614023`）与 `develop` `push` CI（`#50482565084`）双路径全绿（含 `macos-latest` `flutter build ios --no-codesign`）；`main` 仍为 `257d60b`。
-- **CURRENT_AUTHORIZATION**: 已批准 D00 主栈、G0 产品边界、GD=FULL、GW 首组、GC 基础会话与记录契约、PR `#1` 与 PR `#2` 合入 `origin/develop`，以及 `APP-07 -> DONE` / 晋升 `APP-08` 台账归档。仍无 `APP-08` 编码开工（待拍板引擎方案/音源/后台权限/`C09-C10` 平台映射）、具体登录渠道（GI）、手环/健康平台数据（GH）、合并 `main` 或生产部署授权。
-- **NEXT_PHASE**: 人工 CTO 审阅合入本台账归档 PR，并拍板 `APP-08`（并发音频与锁屏验证）的 4 项实施决策（原生桥接 vs 插件、测试音源策略、后台音频权限与 `fail-closed` 口径、`C09/C10` 原生 App 平台映射与阶段交付口径），批准后再开独立分支编码。
+- **CURRENT_STATUS**: `IN_PROGRESS`（APP-01～04 与 APP-07 已 DONE；APP-08 代码与双端 CI 已合入转 REVIEW，待真机完成 Q01 / C09 / C10 后再转 DONE）
+- **VERIFIED_BASELINE**: 远端 `origin/develop` 已合入 PR `#1`（`0e973b9`，`APP-01`～`04`）、PR `#2`（`2ec6c7e`，`APP-07`）、PR `#3`（`acbaa5b`，台账归档，`push` CI `#50491678420` `success`）及 PR `#4`（`2527c7f`，`APP-08` 并发音频与双端原生音频引擎）；PR `#4` CI（`#50498199828`）全绿（含 `macos-latest` `flutter build ios --no-codesign` 与 Android APK 构建），PR `#4` 合入后触发的 `develop` `push` CI（`#50587285124`）运行中；`main` 仍为 `257d60b`。
+- **CURRENT_AUTHORIZATION**: 已批准 D00 主栈、G0 产品边界、GD=FULL、GW 首组、GC 基础会话与记录契约、PR `#1`～`#4` 合入 `origin/develop`，以及 `APP-08 -> REVIEW` 台账归档与全景画布同步。仍无 `APP-08 -> DONE`（待真机完成 `Q01` / `C09` / `C10`）、具体登录渠道（GI）、手环/健康平台数据（GH）、合并 `main` 或生产部署授权。
+- **NEXT_PHASE**: 核对 `develop` `push` CI（`#50587285124`）与本台账归档 PR 全绿合入；推进 `APP-08` 物理真机 `Q01` / `C09` / `C10` 验证（及 `APP-07` 真机小屏大字/读屏补测），并视外部阻断解阻情况推进 `GH`（`APP-05`/`06`）或 `GI`（`APP-09`）。
 
 ## 进度与证据
 
@@ -25,4 +25,4 @@
 - **APP-01**（`feat/APP-01-dual-platform-scaffold` @ `413bb36`，`DONE`）：已通过 PR `#1` 合入 `origin/develop`（`0e973b9`），已通过方案 A Docker（`Flutter 3.50.3` / `Dart 3.14.3`）以及 GitHub Actions PR（`#50303460139`）与 `develop` `push`（`#50306303758`）双路径验证完成 `flutter analyze`、`flutter test`、`flutter build apk --debug` 与 `macos-latest` `flutter build ios --no-codesign`（`3m37s`）全过。手环、真实登录、健康数据读写和生产环境均未启用。
 - **APP-04**（`feat/APP-04-quality-gates` @ `66a733d`，`DONE`）：已通过 PR `#1` 合入 `origin/develop`（`0e973b9`），`e2e/gates/`（5 组检查 + 6 项含 5 组独立负例单元测试全过）与 `.github/workflows/ci.yml` 已在 PR `#50303460139`（7/7 pass）与 `develop` `push` `#50306303758`（`changes: skipped` + 6/6 活跃作业 `success`）双路径实跑通过，并显式保留未执行真机项边界。
 - **APP-07**（`feat/APP-07-guest-home-workout-timer` @ `c6c86ee` → PR `#2` @ `2ec6c7e`，`DONE`）：已合入 `origin/develop` 并完成 `02 今日` 时段优先级与跳过重置、`03 运动` 六项快捷运动与北京自然周展示、`06 运动计时与结果` 互斥/毫秒累计/1.5s 长按防误触/返回确认/授权异常恢复、独立本机昼夜主题、游客路由壳层及 1:1 概念视觉复刻；本地 `mochi-flutter-builder:3.50.3` 实测 `flutter analyze`（0 issues）、`flutter test`（`+17`）、`flutter build apk --debug`（`152M`）与 `e2e/gates`（`5/5`、单测 `6/6`）通过，且 PR `#2` CI（`#50466614023`）与 `develop` `push` CI（`#50482565084`）双路径全绿（含 `macos-latest` `flutter build ios --no-codesign`）。物理真机小屏大字与读屏（TalkBack / VoiceOver）验收留待后续真机阶段。
-- **APP-08**（`READY` · 待拍板实施决策后开工）：依赖 `APP-04`（`DONE`）+ `APP-07`（`DONE`），为当前唯一无外部阻断（无 `GH`/`GI`）的 Wave 2 任务，覆盖 `Q01` 与 `C01–C10` 并发音频与锁屏验证；尚未创建开发分支与编码，待人工 CTO 拍板 4 项实施决策（原生桥接 vs 插件、测试音源策略、后台音频权限与 `fail-closed` 口径、`C09/C10` 原生 App 平台映射与阶段交付口径）。
+- **APP-08**（`feat/APP-08-concurrent-audio-lockscreen` @ `e6f9cc2` → PR `#4` @ `2527c7f`，`REVIEW`）：已合入 `origin/develop`，完成根级单实例 `SleepAudioController`、`MethodChannelSleepAudioEngine`、Android `SleepAudioService`（`AudioTrack` + `AudioFocus` + `ACTION_AUDIO_BECOMING_NOISY` + `MediaSession` 禁拖动）、iOS `AppDelegate.swift`（`AVFoundation` `AVAudioEngine` + 来电/拔耳机中断不自动续播 + `MPRemoteCommandCenter` 禁拖动）、`02`/`04`/`06`/`07` UI 接线及 `C01–C08` 自动化验证；本地容器 `flutter analyze`（0 issues）、`flutter test`（`+25`）、`flutter build apk --debug`（`153M`）、`e2e/gates`（`5/5`、单测 `6/6`）及 PR `#4` CI（`#50498199828`，含 `macos-latest` `flutter build ios --no-codesign`）全绿，`develop` `push` CI `#50587285124` 运行中。当前内置 6 秒合成音轨仅作非正式商用测试占位，后台锁屏连续播放承诺保持 `fail-closed`，待物理真机完成 `Q01` / `C09` / `C10` 后再转 `DONE`。
