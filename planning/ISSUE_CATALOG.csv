@@ -8,4 +8,5 @@ APP-06,Android 心率通道验证,frontend,1,P1,BLOCKED,APP-01 GH,CCR-20261218-A
 APP-07,游客首页与运动计时,frontend,1,P1,DONE,APP-01,A01 A05 B01 B02 B03 B04 B07 B09 B10 E07 E09 E10,PR#2 (2ec6c7e) · CI #50466614023/#50482565084（真机小屏大字与读屏留待真机阶段）,progress/2026-12-18/p1-app/issues.md#app-07
 APP-08,并发音频与锁屏验证,frontend,2,P1,REVIEW,APP-04 APP-07,Q01 C01 C02 C03 C04 C05 C06 C07 C08 C09 C10,PR#4 (2527c7f) · CI #50498199828/#50587285124（待真机完成 Q01/C09/C10 后转 DONE）,progress/2026-12-18/p1-app/issues.md#app-08
 APP-09,登录与授权服务,backend,2,P1,DONE,APP-02 APP-03 APP-04 GC GI,CCR-20261218-APP-01 A02 A04 E06 Q02 Q03,PR#7 (9a3bb2f) · CI #50597938705/#50599516538（真实微信/Apple/SMTP 开关保持 fail-closed）,progress/2026-12-18/p1-app/issues.md#app-09
-APP-11,活动保存与衣橱权益,backend,2,P1,READY,APP-09 GC,A03 B05 B06 B08 B11 C05 C06 E01 E02 E03 E05,,progress/2026-12-18/p1-app/issues.md#app-11
+APP-11,活动保存与衣橱权益,backend,2,P1,DONE,APP-09 GC,A03 B05 B06 B08 B11 C05 C06 E01 E02 E03 E05,PR#9 (0c2f3c5) · CI #50639372187/#50639812677（隔离 MySQL 8.4 双连接 T1–T4/T6–T8 与 0002 回环全过）,progress/2026-12-18/p1-app/issues.md#app-11
+APP-13,晨记和回顾服务,backend,2,P1,READY,APP-11 GC,Q04 D01 D02 D03 D04 D05 D06 D07 D08 D09 D10,,progress/2026-12-18/p1-app/issues.md#app-13
