@@ -1,4 +1,4 @@
-"""FastAPI application factory with liveness and readiness probes only."""
+"""FastAPI application factory with probes and APP-09 auth/consent/deletion routes."""
 
 from __future__ import annotations
 
@@ -7,21 +7,53 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from app.auth_service import AuthConsentService
 from app.config import Settings
 from app.db import check_db_connection, create_db_engine, create_session_factory
+from app.errors import ApiError
 from app.logging_utils import configure_logging, redact_text
+from app.ports import (
+    AppleIdentityTokenVerifier,
+    EmailSender,
+    UnconfiguredAppleIdentityTokenVerifier,
+    UnconfiguredEmailSender,
+    UnconfiguredWechatCodeVerifier,
+    WechatCodeVerifier,
+)
+from app.routes_auth import router as auth_router
+from app.security import PasswordService
 
 logger = logging.getLogger("mochi.app")
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """Build the minimal FastAPI application without any business routes."""
+def create_app(
+    settings: Settings | None = None,
+    *,
+    email_sender: EmailSender | None = None,
+    wechat_verifier: WechatCodeVerifier | None = None,
+    apple_verifier: AppleIdentityTokenVerifier | None = None,
+) -> FastAPI:
+    """Build the FastAPI application with fail-closed external adapter ports."""
     resolved_settings = settings if settings is not None else Settings()
     configure_logging(
         level=resolved_settings.log_level,
         secrets=resolved_settings.secret_values(),
+    )
+
+    password_service = PasswordService(
+        time_cost=resolved_settings.argon2_time_cost,
+        memory_cost_kib=resolved_settings.argon2_memory_cost_kib,
+        parallelism=resolved_settings.argon2_parallelism,
+    )
+    auth_service = AuthConsentService(
+        resolved_settings,
+        password_service,
+        email_sender if email_sender is not None else UnconfiguredEmailSender(),
+        wechat_verifier if wechat_verifier is not None else UnconfiguredWechatCodeVerifier(),
+        apple_verifier if apple_verifier is not None else UnconfiguredAppleIdentityTokenVerifier(),
     )
 
     @asynccontextmanager
@@ -30,8 +62,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.settings = resolved_settings
         app.state.engine = engine
         app.state.session_factory = create_session_factory(engine)
+        app.state.auth_service = auth_service
         logger.info(
-            "Backend scaffold started env=%s dsn=%s",
+            "Backend started env=%s dsn=%s",
             resolved_settings.env,
             resolved_settings.safe_dsn(),
         )
@@ -39,16 +72,36 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             engine.dispose()
-            logger.info("Backend scaffold stopped and database pool disposed")
+            logger.info("Backend stopped and database pool disposed")
 
     app = FastAPI(
         title="mochi-fit-sleep-backend",
-        version="0.1.0",
+        version="0.2.0",
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
         lifespan=lifespan,
     )
+
+    @app.exception_handler(ApiError)
+    async def handle_api_error(_request: Request, exc: ApiError) -> JSONResponse:
+        return exc.to_response()
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_error(
+        _request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        # Never echo raw client input (may include passwords or tokens) in validation details.
+        safe_issues = [
+            {"loc": list(item.get("loc", ())), "type": item.get("type", "invalid")}
+            for item in exc.errors()
+        ]
+        return ApiError(
+            400,
+            "VALIDATION_ERROR",
+            "Request payload validation failed.",
+            details={"issues": safe_issues},
+        ).to_response()
 
     @app.get("/healthz")
     def healthz(request: Request) -> dict[str, Any]:
@@ -74,4 +127,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 content={"status": "not_ready", "database": "unavailable"},
             )
 
+    app.include_router(auth_router)
     return app

@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
-  title: mochi-fit-sleep Session & Core Records API
-  version: 1.0.0
+  title: mochi-fit-sleep Session, Auth & Core Records API
+  version: 1.1.0
   description: >
-    Approved GC baseline contract (2026-12-18) for session inspection, consent,
-    workouts, sleep sessions, journals, wardrobe, and account deletion.
-    Login channels (GI+GC) and wearable/health platform extensions (GH+GC) remain
-    fail-closed pending separate approval.
+    Approved GC baseline contract (2026-12-18) plus GI+GC auth/login contract extension
+    (CCR-20261220-APP-09, 2026-12-20). Auth channel runtime switches default to false
+    (fail-closed); real WeChat/Apple credentials and wearable/health platform extensions
+    (GH+GC) remain unapproved and disabled.
 servers:
   - url: /api/v1
 security:
@@ -58,11 +58,11 @@ paths:
               $ref: "#/components/schemas/DeletionRequestCreate"
       responses:
         "202":
-          description: Deletion request accepted
+          description: Deletion request accepted (returns restricted statusToken once)
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/DeletionRequestStatus"
+                $ref: "#/components/schemas/DeletionRequestCreateResponse"
         "400":
           $ref: "#/components/responses/Error400"
         "401":
@@ -72,7 +72,7 @@ paths:
   /account/deletion-requests/{deletionRequestId}:
     get:
       operationId: getDeletionRequestStatus
-      summary: Query account deletion progress
+      summary: Query account deletion progress using the scoped deletion statusToken
       parameters:
         - name: deletionRequestId
           in: path
@@ -92,6 +92,312 @@ paths:
           $ref: "#/components/responses/Error401"
         "404":
           $ref: "#/components/responses/Error404"
+  /auth/password/register:
+    post:
+      operationId: registerPasswordAccount
+      summary: Register account with username and password (fail-closed flag MOCHI_AUTH_PASSWORD_ENABLED)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordRegisterRequest"
+      responses:
+        "201":
+          description: Account registered and session issued (saveEnabled defaults to false)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSessionResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /auth/password/login:
+    post:
+      operationId: loginWithPassword
+      summary: Authenticate with username and password (anti-enumeration + lockout)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordLoginRequest"
+      responses:
+        "200":
+          description: Session issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSessionResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "429":
+          $ref: "#/components/responses/Error429"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /auth/password/change:
+    post:
+      operationId: changePassword
+      summary: Change current account password and revoke all active sessions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordChangeRequest"
+      responses:
+        "200":
+          description: Password changed and sessions revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimpleOkResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /auth/password/reset/request:
+    post:
+      operationId: requestPasswordReset
+      summary: Request one-time password reset token for a verified email (non-enumerating)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequest"
+      responses:
+        "202":
+          description: Accepted (never leaks email existence or token)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcceptedResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /auth/password/reset/confirm:
+    post:
+      operationId: confirmPasswordReset
+      summary: Reset password with single-use token and revoke all sessions
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetConfirmRequest"
+      responses:
+        "200":
+          description: Password reset completed and sessions revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimpleOkResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/email/bind-request:
+    post:
+      operationId: requestEmailBind
+      summary: Request one-time verification token to bind an optional recovery email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailBindRequest"
+      responses:
+        "202":
+          description: Verification email queued via configured sender port
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcceptedResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /me/email/verify:
+    post:
+      operationId: verifyBoundEmail
+      summary: Verify ownership of recovery email using one-time token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailVerifyRequest"
+      responses:
+        "200":
+          description: Email verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimpleOkResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /auth/wechat/challenges:
+    post:
+      operationId: createWechatLoginChallenge
+      summary: Create device-bound one-time WeChat miniapp login challenge (fail-closed)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WechatChallengeCreateRequest"
+      responses:
+        "201":
+          description: Challenge created (returns challengeSecret once)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WechatChallengeCreateResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /auth/wechat/challenges/{challengeId}/confirm:
+    post:
+      operationId: confirmWechatLoginChallenge
+      summary: Confirm WeChat challenge using server-verified login code (never trusts client openId)
+      security: []
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WechatChallengeConfirmRequest"
+      responses:
+        "200":
+          description: Challenge confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WechatChallengeStatusResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /auth/wechat/challenges/{challengeId}/cancel:
+    post:
+      operationId: cancelWechatLoginChallenge
+      summary: Cancel a pending WeChat login challenge
+      security: []
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WechatChallengeCancelRequest"
+      responses:
+        "200":
+          description: Challenge cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WechatChallengeStatusResponse"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /auth/wechat/exchange:
+    post:
+      operationId: exchangeWechatLoginChallenge
+      summary: Atomically consume confirmed WeChat challenge and issue session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WechatExchangeRequest"
+      responses:
+        "200":
+          description: Session issued for (wechat_miniapp, open_id)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSessionResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "503":
+          $ref: "#/components/responses/Error503"
+  /auth/apple/exchange:
+    post:
+      operationId: exchangeAppleIdentity
+      summary: Verify Apple identity token and issue session for (apple, sub) (fail-closed)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppleExchangeRequest"
+      responses:
+        "200":
+          description: Session issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSessionResponse"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "503":
+          $ref: "#/components/responses/Error503"
   /me/consent:
     put:
       operationId: updateConsent
@@ -472,6 +778,18 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorEnvelope"
+    Error429:
+      description: Account temporarily locked due to repeated failed login attempts
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Error503:
+      description: Auth/delivery channel disabled (fail-closed) or transient DB unavailability
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
   schemas:
     RequestId:
       type: string
@@ -505,6 +823,13 @@ components:
         - ACCOUNT_DELETING
         - QUALIFICATION_NOT_MET
         - SERVICE_UNAVAILABLE
+        - TOKEN_INVALID_OR_EXPIRED
+        - AUTH_INVALID_CREDENTIALS
+        - USERNAME_TAKEN
+        - CHALLENGE_INVALID
+        - POLICY_VERSION_MISMATCH
+        - AUTH_ACCOUNT_LOCKED
+        - AUTH_CHANNEL_DISABLED
     ErrorEnvelope:
       type: object
       required: [error]
@@ -645,6 +970,236 @@ components:
           minimum: 0
         completedAtMs:
           type: [integer, "null"]
+    DeletionRequestCreateResponse:
+      type: object
+      required: [deletionRequestId, status, requestedAtMs, slaDeadlineAtMs, statusToken, statusTokenExpiresAtMs]
+      properties:
+        deletionRequestId:
+          type: string
+        status:
+          type: string
+          enum: [pending, processing, completed]
+        requestedAtMs:
+          type: integer
+          minimum: 0
+        slaDeadlineAtMs:
+          type: integer
+          minimum: 0
+        completedAtMs:
+          type: [integer, "null"]
+        statusToken:
+          type: string
+        statusTokenExpiresAtMs:
+          type: integer
+          minimum: 0
+    AuthSessionResponse:
+      type: object
+      required: [sessionId, sessionToken, expiresAtMs, accountId, accountStatus, consent, wardrobe, isNewAccount]
+      properties:
+        sessionId:
+          type: string
+        sessionToken:
+          type: string
+        expiresAtMs:
+          type: integer
+          minimum: 0
+        accountId:
+          type: string
+        accountStatus:
+          type: string
+          enum: [active, deleting, deleted]
+        consent:
+          $ref: "#/components/schemas/ConsentSnapshot"
+        wardrobe:
+          $ref: "#/components/schemas/WardrobeSummary"
+        isNewAccount:
+          type: boolean
+    PasswordRegisterRequest:
+      type: object
+      required: [requestId, username, password, acceptedPolicyVersion]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+        username:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: "^[A-Za-z0-9_-]+$"
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        acceptedPolicyVersion:
+          type: string
+          minLength: 1
+          maxLength: 32
+    PasswordLoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 64
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+    PasswordChangeRequest:
+      type: object
+      required: [requestId, currentPassword, newPassword]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+        currentPassword:
+          type: string
+          minLength: 1
+          maxLength: 128
+        newPassword:
+          type: string
+          minLength: 8
+          maxLength: 128
+    PasswordResetRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          minLength: 3
+          maxLength: 254
+    PasswordResetConfirmRequest:
+      type: object
+      required: [requestId, resetToken, newPassword]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+        resetToken:
+          type: string
+          minLength: 16
+          maxLength: 256
+        newPassword:
+          type: string
+          minLength: 8
+          maxLength: 128
+    EmailBindRequest:
+      type: object
+      required: [requestId, email]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+        email:
+          type: string
+          minLength: 3
+          maxLength: 254
+    EmailVerifyRequest:
+      type: object
+      required: [verifyToken]
+      properties:
+        verifyToken:
+          type: string
+          minLength: 16
+          maxLength: 256
+    WechatChallengeCreateRequest:
+      type: object
+      required: [requestId, deviceBindingHash]
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestId"
+        deviceBindingHash:
+          type: string
+          pattern: "^[0-9a-fA-F]{64}$"
+    WechatChallengeCreateResponse:
+      type: object
+      required: [challengeId, challengeSecret, status, expiresAtMs]
+      properties:
+        challengeId:
+          type: string
+        challengeSecret:
+          type: string
+        status:
+          type: string
+          enum: [pending]
+        expiresAtMs:
+          type: integer
+          minimum: 0
+    WechatChallengeConfirmRequest:
+      type: object
+      required: [wechatCode]
+      properties:
+        wechatCode:
+          type: string
+          minLength: 1
+          maxLength: 256
+    WechatChallengeCancelRequest:
+      type: object
+      required: [challengeSecret, deviceBindingHash]
+      properties:
+        challengeSecret:
+          type: string
+          minLength: 16
+          maxLength: 256
+        deviceBindingHash:
+          type: string
+          pattern: "^[0-9a-fA-F]{64}$"
+    WechatChallengeStatusResponse:
+      type: object
+      required: [challengeId, status, expiresAtMs]
+      properties:
+        challengeId:
+          type: string
+        status:
+          type: string
+          enum: [pending, confirmed, cancelled, consumed, expired]
+        expiresAtMs:
+          type: integer
+          minimum: 0
+    WechatExchangeRequest:
+      type: object
+      required: [challengeId, challengeSecret, deviceBindingHash, acceptedPolicyVersion]
+      properties:
+        challengeId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        challengeSecret:
+          type: string
+          minLength: 16
+          maxLength: 256
+        deviceBindingHash:
+          type: string
+          pattern: "^[0-9a-fA-F]{64}$"
+        acceptedPolicyVersion:
+          type: string
+          minLength: 1
+          maxLength: 32
+    AppleExchangeRequest:
+      type: object
+      required: [identityToken, nonce, acceptedPolicyVersion]
+      properties:
+        identityToken:
+          type: string
+          minLength: 16
+          maxLength: 8192
+        nonce:
+          type: string
+          minLength: 16
+          maxLength: 256
+        acceptedPolicyVersion:
+          type: string
+          minLength: 1
+          maxLength: 32
+    SimpleOkResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+    AcceptedResponse:
+      type: object
+      required: [accepted]
+      properties:
+        accepted:
+          type: boolean
     WorkoutCreateRequest:
       type: object
       required: [requestId, workoutId, type, startAtMs, endedAtMs, totalSec, seconds, endReason, consentVersion, sourceEntry]

@@ -3,7 +3,7 @@
 - **状态**：已批准生效（`GC` 基础域 · 2026-12-18）
 - **机器可读规范**：[openapi.yaml](openapi.yaml)（OpenAPI `3.1.0`）
 - **关联 Schema 与裁决**：[01-SCHEMA-会话与核心记录-v1.0.md](../03-database/01-SCHEMA-会话与核心记录-v1.0.md) · [CCR-20261218-APP-03](../../planning/ccr/CCR-20261218-APP-03-session-records-contract.md) · [10-双端App与手环边界人工裁决补充-v1.0.md](../01-prd/10-双端App与手环边界人工裁决补充-v1.0.md)
-- **范围声明**：本契约覆盖基础会话、保存授权、运动、助眠、晨记、装扮及注销 16 个 `/api/v1` 路径与操作。**登录通道（`GI + GC`）与手环/健康平台数据（`GH + GC`）另行审批，当前默认关闭（`fail-closed`）**。
+- **范围声明**：本契约覆盖基础会话、保存授权、运动、助眠、晨记、装扮及注销 16 个 `/api/v1` 操作，以及 **2026-12-20 `GI + GC`（`CCR-20261220-APP-09`）批准的 12 个认证扩展操作**（默认 `fail-closed`）。**手环/健康平台数据（`GH + GC`）另行审批，当前默认关闭**。
 
 ---
 
@@ -23,7 +23,7 @@
    - 同账号同操作同 `requestId` 但载荷哈希不同 → 返回 `409 IDEMPOTENCY_CONFLICT`。
 4. **标准错误响应与错误码**：
    - 统一信封：`{"error": {"code": "<CODE>", "message": "<human message>", "retryable": false, "details": {}}}`；
-   - 12 个标准错误码：`VALIDATION_ERROR` (400)、`SESSION_INVALID` (401)、`CONSENT_DISABLED` (403)、`ITEM_NOT_OWNED` (403)、`RECORD_NOT_FOUND` (404)、`IDEMPOTENCY_CONFLICT` (409)、`VERSION_CONFLICT` (409)、`TARGET_DAY_OCCUPIED` (409)、`RECORD_ALREADY_DELETED` (409)、`ACCOUNT_DELETING` (409)、`QUALIFICATION_NOT_MET` (422)、`SERVICE_UNAVAILABLE` (503)。
+   - 19 个标准错误码：基础 12 个 `VALIDATION_ERROR` (400)、`SESSION_INVALID` (401)、`CONSENT_DISABLED` (403)、`ITEM_NOT_OWNED` (403)、`RECORD_NOT_FOUND` (404)、`IDEMPOTENCY_CONFLICT` (409)、`VERSION_CONFLICT` (409)、`TARGET_DAY_OCCUPIED` (409)、`RECORD_ALREADY_DELETED` (409)、`ACCOUNT_DELETING` (409)、`QUALIFICATION_NOT_MET` (422)、`SERVICE_UNAVAILABLE` (503)，以及 `CCR-20261220-APP-09` 增量 7 个 `TOKEN_INVALID_OR_EXPIRED` (400)、`AUTH_INVALID_CREDENTIALS` (401)、`USERNAME_TAKEN` (409)、`CHALLENGE_INVALID` (409)、`POLICY_VERSION_MISMATCH` (409)、`AUTH_ACCOUNT_LOCKED` (429)、`AUTH_CHANNEL_DISABLED` (503)。
 
 ---
 
@@ -33,8 +33,8 @@
 |---|---|---|---|
 | 1 | `GET /api/v1/me` | 读取当前会话身份、授权快照、装扮与奖杯权益 | 返回脱敏 `accountId`、`accountStatus`、`consent`、`wardrobe`、`serverTimeMs` |
 | 2 | `POST /api/v1/auth/logout` | 退出登录 | 带 `requestId` 幂等令当前令牌失效，不删已确认历史 |
-| 3 | `POST /api/v1/account/deletion-requests` | 提交账号注销申请 | 事务内将账号置 `deleting`、批量失效所有会话；`slaDeadlineAtMs` 按配置 `MOCHI_DELETION_SLA_BUSINESS_DAYS`（`Q02` 默认 `15` 个工作日，法务定稿前可配）计算 |
-| 4 | `GET /api/v1/account/deletion-requests/{deletionRequestId}` | 查询注销处理进度 | 支持原注销凭据或受限状态令牌查询本人申请 |
+| 3 | `POST /api/v1/account/deletion-requests` | 提交账号注销申请 | 事务内将账号置 `deleting`、批量失效所有会话；`slaDeadlineAtMs` 按配置 `MOCHI_DELETION_SLA_BUSINESS_DAYS`（默认 `15` 工作日，按北京时间跳过周六周日）计算；`202` **仅此一次**返回受限 `statusToken` 与 `statusTokenExpiresAtMs` |
+| 4 | `GET /api/v1/account/deletion-requests/{deletionRequestId}` | 查询注销处理进度 | **仅接受本单对应的受限 `Bearer <statusToken>`**（旧会话令牌已失效并返回 `401`；`statusToken` 不能访问其他接口） |
 | 5 | `PUT /api/v1/me/consent` | 开启或撤回个人记录保存授权 | 新号默认 `saveEnabled=false`；与写入同序锁定 `account_consents` 并递增 `consentVersion`；撤回后拦截旧版本队列，开启不被锁死 |
 | 6 | `POST /api/v1/workouts` | 提交/补传有效运动 | 6 类枚举；`300 <= seconds <= totalSec`；`sourceEntry="a03_result_exception"` 仅限当前结果页单条；同事务首次唯一授予 `star_trophy`；遇删除墓碑返回 `409` |
 | 7 | `DELETE /api/v1/workouts/{workoutId}` | 删除单条运动 | 写 `deleted_at_ms` 墓碑，幂等重算，不收回已获 `star_trophy` |
@@ -48,7 +48,26 @@
 | 15 | `DELETE /api/v1/journals/{journalId}` | 删除晨记 | 带 `requestId` 与 `expectedVersion` 逻辑删除，允许删后同日重建 |
 | 16 | `PUT /api/v1/me/wardrobe/equipped` | 保存煤球单件穿戴 | 6 件单选枚举；**按 `G0`/`PRD §09` 仅核验登录与物品归属（`star_trophy` 核验已授奖），不依赖 `saveEnabled`** |
 
-*(16 个路径与完整 Schema 定义详见 [openapi.yaml](openapi.yaml)。)*
+*(基础 16 个路径与认证扩展 12 个路径的完整 Schema 定义详见 [openapi.yaml](openapi.yaml)。)*
+
+### 2.1 `GI + GC` 登录通道与邮箱找回扩展（12 个操作 · `CCR-20261220-APP-09`）
+
+> 以下全部受 `Settings` 配置开关控制且默认 `false`（`fail-closed`）：`MOCHI_AUTH_PASSWORD_ENABLED`、`MOCHI_AUTH_WECHAT_ENABLED`、`MOCHI_AUTH_APPLE_ENABLED`、`MOCHI_EMAIL_DELIVERY_ENABLED`。
+
+| # | 方法与路径 | 开关与鉴权 | 核心规则 |
+|---|---|---|---|
+| 17 | `POST /api/v1/auth/password/register` | 密码开关 · 公开 | 校验 `acceptedPolicyVersion == MOCHI_CURRENT_POLICY_VERSION`；Argon2id 慢哈希；新账号强制 `saveEnabled=false, consentVersion=1` 并初始化 `moon_collar`；签发不透明会话令牌 |
+| 18 | `POST /api/v1/auth/password/login` | 密码开关 · 公开 | 不区分用户名不存在或密码错（统一 `401 AUTH_INVALID_CREDENTIALS`）；连续失败达阈值临时锁定 `429 AUTH_ACCOUNT_LOCKED`；注销态拒登 `409 ACCOUNT_DELETING` |
+| 19 | `POST /api/v1/auth/password/change` | 密码开关 · Bearer | 校验当前密码后更新 Argon2id 哈希，**同事务吊销全部活跃会话** |
+| 20 | `POST /api/v1/auth/password/reset/request` | 密码+发信开关 · 公开 | 仅向已验证邮箱发送一次性重置令牌，统一 `202` 防枚举，严禁响应回传令牌 |
+| 21 | `POST /api/v1/auth/password/reset/confirm` | 密码开关 · 公开 | 校验单次重置令牌与归属，改密后作废令牌并**吊销全部活跃会话** |
+| 22 | `POST /api/v1/me/email/bind-request` | 密码+发信开关 · Bearer | 发起邮箱验证令牌，禁止抢占他人已验证邮箱 |
+| 23 | `POST /api/v1/me/email/verify` | 密码开关 · 公开/Bearer | 消费单次验证令牌并写入 `email_verified_at_ms`（受生成列唯一约束保护） |
+| 24 | `POST /api/v1/auth/wechat/challenges` | 微信开关 · 公开 | 创建绑定 `deviceBindingHash` 的一次性登录挑战（默认 TTL `180s`），仅此一次返回 `challengeSecret` |
+| 25 | `POST /api/v1/auth/wechat/challenges/{challengeId}/confirm` | 微信开关 · 小程序确认 | 经服务端 `WechatCodeVerifier` 核验 `code`，禁止信任客户端直传 `openId` |
+| 26 | `POST /api/v1/auth/wechat/challenges/{challengeId}/cancel` | 微信开关 · 公开 | 取消待确认挑战（需匹配 `challengeSecret` 或 `deviceBindingHash`） |
+| 27 | `POST /api/v1/auth/wechat/exchange` | 微信开关 · 公开 | 行锁校验 `confirmed` + 未过期 + `challengeSecret` + `deviceBindingHash`，原子置 `consumed` 并按 `(wechat_miniapp, open_id)` 建/登账号，**绝不按昵称/union_id 自动合号** |
+| 28 | `POST /api/v1/auth/apple/exchange` | Apple 开关 · 公开 | 经 `AppleIdentityTokenVerifier` 验签、`iss`/`aud`/`exp`/`nonce`，按 `(apple, sub)` 唯一映射，**绝不自动合号** |
 
 ---
 
