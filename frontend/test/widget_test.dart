@@ -213,12 +213,14 @@ void main() {
     expect(find.text('提前结束，也很棒！'), findsOneWidget);
     expect(find.text('游客体验结果 · 离开后不保留'), findsOneWidget);
 
-    // Honest guest notice instead of fake saved check-in.
+    // A02/A03: tapping "登录保存本次记录" opens 01 Login/Register; cancelling
+    // returns to 06 result page without losing the finished workout result.
     await tester.tap(find.text('登录保存本次记录'));
     await tester.pumpAndSettle();
-    expect(find.text('暂未开通登录保存'), findsOneWidget);
-    await tester.tap(find.text('知道了'));
+    expect(find.text('登录与注册'), findsOneWidget);
+    await tester.tap(find.text('暂不登录'));
     await tester.pumpAndSettle();
+    expect(find.text('提前结束，也很棒！'), findsOneWidget);
 
     // B09: Stretch result rain button -> opens 07 Sleep Player, starts playback -> back returns to 04 Sleep Overview.
     await tester.ensureVisible(find.text('听一会儿雨声'));

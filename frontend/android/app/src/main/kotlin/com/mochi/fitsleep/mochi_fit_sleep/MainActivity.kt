@@ -18,12 +18,19 @@ class MainActivity : FlutterActivity(), SleepAudioService.EventListener {
     companion object {
         private const val METHOD_CHANNEL = "com.mochi.fitsleep/sleep_audio"
         private const val EVENT_CHANNEL = "com.mochi.fitsleep/sleep_audio/events"
+        private const val SECURE_STORE_CHANNEL = "com.mochi.fitsleep/secure_store"
+        private const val AUTH_LINKS_METHOD_CHANNEL = "com.mochi.fitsleep/auth_links"
+        private const val AUTH_LINKS_EVENT_CHANNEL = "com.mochi.fitsleep/auth_links/events"
+        private const val AUTH_LINK_SCHEME = "mochifitsleep"
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var audioService: SleepAudioService? = null
     private var serviceBound: Boolean = false
     private var eventSink: EventChannel.EventSink? = null
+    private var authLinkEventSink: EventChannel.EventSink? = null
+    private var pendingInitialAuthLink: String? = null
+    private val secureStore by lazy { AndroidSecureStoreHelper(applicationContext) }
     private val pendingBindCallbacks = mutableListOf<(SleepAudioService?) -> Unit>()
 
     private val serviceConnection = object : ServiceConnection {
@@ -47,6 +54,7 @@ class MainActivity : FlutterActivity(), SleepAudioService.EventListener {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        captureAuthLinkIntent(intent)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
 
         EventChannel(messenger, EVENT_CHANNEL).setStreamHandler(
@@ -63,6 +71,82 @@ class MainActivity : FlutterActivity(), SleepAudioService.EventListener {
 
         MethodChannel(messenger, METHOD_CHANNEL).setMethodCallHandler { call, result ->
             handleMethodCall(call, result)
+        }
+
+        MethodChannel(messenger, SECURE_STORE_CHANNEL).setMethodCallHandler { call, result ->
+            handleSecureStoreCall(call, result)
+        }
+
+        EventChannel(messenger, AUTH_LINKS_EVENT_CHANNEL).setStreamHandler(
+            object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    authLinkEventSink = events
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    authLinkEventSink = null
+                }
+            }
+        )
+
+        MethodChannel(messenger, AUTH_LINKS_METHOD_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getInitialLink" -> {
+                    val link = pendingInitialAuthLink
+                    pendingInitialAuthLink = null
+                    result.success(link)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureAuthLinkIntent(intent)
+    }
+
+    private fun captureAuthLinkIntent(incoming: Intent?) {
+        val uri = incoming?.data ?: return
+        if (!AUTH_LINK_SCHEME.equals(uri.scheme, ignoreCase = true)) {
+            return
+        }
+        val uriString = uri.toString()
+        val sink = authLinkEventSink
+        if (sink != null) {
+            mainHandler.post { sink.success(uriString) }
+        } else {
+            pendingInitialAuthLink = uriString
+        }
+    }
+
+    private fun handleSecureStoreCall(call: MethodCall, result: MethodChannel.Result) {
+        val key = call.argument<String>("key")
+        if (key.isNullOrBlank()) {
+            result.error("INVALID_KEY", "Secure store key must be non-empty", null)
+            return
+        }
+        try {
+            when (call.method) {
+                "read" -> result.success(secureStore.read(key))
+                "write" -> {
+                    val value = call.argument<String>("value")
+                    if (value == null) {
+                        result.error("INVALID_VALUE", "Secure store value must be non-null", null)
+                        return
+                    }
+                    secureStore.write(key, value)
+                    result.success(null)
+                }
+                "delete" -> {
+                    secureStore.delete(key)
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        } catch (exc: Exception) {
+            result.error("SECURE_STORE_ERROR", exc.message ?: "Secure store operation failed", null)
         }
     }
 

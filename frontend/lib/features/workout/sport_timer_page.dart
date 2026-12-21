@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/audio/sleep_audio_controller.dart';
+import '../../core/auth/auth_controller.dart';
 import '../../core/theme/mochi_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/time/beijing_clock.dart';
@@ -24,6 +25,8 @@ class SportTimerPage extends StatefulWidget {
     required this.onExitToOrigin,
     required this.onOpenSleepPlayerFromOrigin,
     this.sleepAudioController,
+    this.authController,
+    this.onRequestLoginForResult,
     this.tickInterval = const Duration(milliseconds: 250),
   });
 
@@ -32,6 +35,8 @@ class SportTimerPage extends StatefulWidget {
   final ValueChanged<WorkoutOrigin> onExitToOrigin;
   final ValueChanged<WorkoutOrigin> onOpenSleepPlayerFromOrigin;
   final SleepAudioController? sleepAudioController;
+  final AuthController? authController;
+  final VoidCallback? onRequestLoginForResult;
   final Duration tickInterval;
 
   @override
@@ -196,8 +201,14 @@ class _SportTimerPageState extends State<SportTimerPage>
 
   @override
   Widget build(BuildContext context) {
+    final mergedListenable = widget.authController != null
+        ? Listenable.merge(<Listenable>[
+            widget.workoutController,
+            widget.authController!,
+          ])
+        : widget.workoutController;
     return AnimatedBuilder(
-      animation: widget.workoutController,
+      animation: mergedListenable,
       builder: (context, _) {
         _syncMascotAnimation();
         _maybeScheduleRecoveryPrompt();
@@ -297,12 +308,28 @@ class _SportTimerPageState extends State<SportTimerPage>
                     : result != null
                         ? _WorkoutResultBody(
                             result: result,
-                            onTapLoginSave: () => showHonestBoundaryNotice(
-                              context,
-                              title: '暂未开通登录保存',
-                              message:
-                                  '当前为游客体验模式，暂不支持正式登录与个人记录保存；本次有效时长仍可用于继续体验听雨流程。',
-                            ),
+                            isLoggedIn:
+                                widget.authController?.state.isLoggedIn ?? false,
+                            saveEnabled:
+                                widget.authController?.state.saveEnabled ?? false,
+                            onTapLoginSave: () {
+                              final isLoggedIn =
+                                  widget.authController?.state.isLoggedIn ?? false;
+                              if (!isLoggedIn &&
+                                  widget.onRequestLoginForResult != null) {
+                                widget.onRequestLoginForResult!();
+                                return;
+                              }
+                              final saveEnabled =
+                                  widget.authController?.state.saveEnabled ?? false;
+                              showHonestBoundaryNotice(
+                                context,
+                                title: '本次记录保存待同步模块接入',
+                                message: saveEnabled
+                                    ? '当前已完成登录并开启个人记录保存；本条有效运动的云端上传（A03）将在下一阶段（APP-12）联调接线，绝不伪造已保存状态，也不会追传历史游客记录。'
+                                    : '当前账号的「个人记录保存」尚未开启；请在「我的 -> 数据与隐私」开启授权，单条运动上传队列将在 APP-12 接入。',
+                              );
+                            },
                             onTapRain: () {
                               final origin = result.origin;
                               widget.workoutController.clearLastResult();
@@ -943,12 +970,16 @@ class _HoldToEndButtonState extends State<HoldToEndButton>
 class _WorkoutResultBody extends StatelessWidget {
   const _WorkoutResultBody({
     required this.result,
+    required this.isLoggedIn,
+    required this.saveEnabled,
     required this.onTapLoginSave,
     required this.onTapRain,
     required this.onTapBack,
   });
 
   final WorkoutResult result;
+  final bool isLoggedIn;
+  final bool saveEnabled;
   final VoidCallback onTapLoginSave;
   final VoidCallback onTapRain;
   final VoidCallback onTapBack;
@@ -1062,7 +1093,9 @@ class _WorkoutResultBody extends StatelessWidget {
           const SizedBox(height: 18),
           if (result.isQualified) ...[
             MochiGoldPillButton(
-              label: '登录保存本次记录',
+              label: isLoggedIn
+                  ? (saveEnabled ? '保存本次记录（APP-12 接入）' : '去开启保存授权（APP-12 接入）')
+                  : '登录保存本次记录',
               expand: true,
               height: 50,
               fontSize: 15,

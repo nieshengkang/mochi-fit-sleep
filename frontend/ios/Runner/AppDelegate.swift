@@ -1,23 +1,45 @@
+import AuthenticationServices
 import AVFoundation
+import CryptoKit
 import Flutter
 import MediaPlayer
+import Security
 import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let sleepAudioEngine = MochiSleepAudioEngine()
+  private let secureStoreBridge = MochiKeychainStoreBridge()
+  private let appleAuthBridge = MochiAppleSignInBridge()
 
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    if let url = launchOptions?[.url] as? URL {
+      MochiAuthLinkBridge.shared.handleIncoming(url: url)
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  override func application(
+    _ app: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+  ) -> Bool {
+    if MochiAuthLinkBridge.shared.handleIncoming(url: url) {
+      return true
+    }
+    return super.application(app, open: url, options: options)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     let messenger = engineBridge.applicationRegistrar.messenger()
     sleepAudioEngine.attach(binaryMessenger: messenger)
+    secureStoreBridge.attach(binaryMessenger: messenger)
+    MochiAuthLinkBridge.shared.attach(binaryMessenger: messenger)
+    appleAuthBridge.attach(binaryMessenger: messenger)
   }
 }
 
@@ -448,5 +470,264 @@ private final class MochiSleepAudioEngine {
     DispatchQueue.main.async { [weak self] in
       self?.streamHandler.sink?(payload)
     }
+  }
+}
+
+/// Zero-dependency iOS Keychain bridge for auth tokens (strictly isolated from device theme).
+private final class MochiKeychainStoreBridge {
+  private let channelName = "com.mochi.fitsleep/secure_store"
+  private let serviceName = "com.mochi.fitsleep.auth"
+  private var channel: FlutterMethodChannel?
+
+  func attach(binaryMessenger: FlutterBinaryMessenger) {
+    let mc = FlutterMethodChannel(name: channelName, binaryMessenger: binaryMessenger)
+    mc.setMethodCallHandler { [weak self] call, result in
+      self?.handleCall(call, result: result)
+    }
+    channel = mc
+  }
+
+  private func handleCall(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    guard let key = args["key"] as? String, !key.isEmpty else {
+      result(FlutterError(code: "INVALID_KEY", message: "Secure store key must be non-empty", details: nil))
+      return
+    }
+    switch call.method {
+    case "read":
+      result(read(key: key))
+    case "write":
+      guard let value = args["value"] as? String else {
+        result(FlutterError(code: "INVALID_VALUE", message: "Secure store value must be non-null", details: nil))
+        return
+      }
+      if write(key: key, value: value) {
+        result(nil)
+      } else {
+        result(FlutterError(code: "SECURE_STORE_ERROR", message: "Keychain write failed", details: nil))
+      }
+    case "delete":
+      delete(key: key)
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func read(key: String) -> String? {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: serviceName,
+      kSecAttrAccount as String: key,
+      kSecReturnData as String: true,
+      kSecMatchLimit as String: kSecMatchLimitOne,
+    ]
+    var item: CFTypeRef?
+    let status = SecItemCopyMatching(query as CFDictionary, &item)
+    guard status == errSecSuccess, let data = item as? Data else {
+      return nil
+    }
+    return String(data: data, encoding: .utf8)
+  }
+
+  private func write(key: String, value: String) -> Bool {
+    guard let data = value.data(using: .utf8) else { return false }
+    delete(key: key)
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: serviceName,
+      kSecAttrAccount as String: key,
+      kSecValueData as String: data,
+      kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+    ]
+    return SecItemAdd(query as CFDictionary, nil) == errSecSuccess
+  }
+
+  private func delete(key: String) {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: serviceName,
+      kSecAttrAccount as String: key,
+    ]
+    SecItemDelete(query as CFDictionary)
+  }
+}
+
+/// Shared deep-link callback router for `mochifitsleep://auth/wechat-callback`.
+final class MochiAuthLinkBridge: NSObject, FlutterStreamHandler {
+  static let shared = MochiAuthLinkBridge()
+
+  private let methodChannelName = "com.mochi.fitsleep/auth_links"
+  private let eventChannelName = "com.mochi.fitsleep/auth_links/events"
+  private let allowedScheme = "mochifitsleep"
+
+  private var methodChannel: FlutterMethodChannel?
+  private var eventChannel: FlutterEventChannel?
+  private var eventSink: FlutterEventSink?
+  private var pendingInitialLink: String?
+
+  func attach(binaryMessenger: FlutterBinaryMessenger) {
+    let mc = FlutterMethodChannel(name: methodChannelName, binaryMessenger: binaryMessenger)
+    let ec = FlutterEventChannel(name: eventChannelName, binaryMessenger: binaryMessenger)
+    ec.setStreamHandler(self)
+    mc.setMethodCallHandler { [weak self] call, result in
+      guard let self = self else { return }
+      if call.method == "getInitialLink" {
+        let link = self.pendingInitialLink
+        self.pendingInitialLink = nil
+        result(link)
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    methodChannel = mc
+    eventChannel = ec
+  }
+
+  @discardableResult
+  func handleIncoming(url: URL) -> Bool {
+    guard let scheme = url.scheme?.lowercased(), scheme == allowedScheme else {
+      return false
+    }
+    let raw = url.absoluteString
+    if let sink = eventSink {
+      DispatchQueue.main.async {
+        sink(raw)
+      }
+    } else {
+      pendingInitialLink = raw
+    }
+    return true
+  }
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+    eventSink = events
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    eventSink = nil
+    return nil
+  }
+}
+
+/// Native Sign in with Apple bridge (AuthenticationServices, zero third-party pods).
+private final class MochiAppleSignInBridge: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+  private let channelName = "com.mochi.fitsleep/apple_auth"
+  private var channel: FlutterMethodChannel?
+  private var pendingResult: FlutterResult?
+
+  func attach(binaryMessenger: FlutterBinaryMessenger) {
+    let mc = FlutterMethodChannel(name: channelName, binaryMessenger: binaryMessenger)
+    mc.setMethodCallHandler { [weak self] call, result in
+      self?.handleCall(call, result: result)
+    }
+    channel = mc
+  }
+
+  private func handleCall(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard call.method == "signIn" else {
+      result(FlutterMethodNotImplemented)
+      return
+    }
+    guard pendingResult == nil else {
+      result([
+        "status": "failed",
+        "message": "已有进行中的 Apple 登录请求，请稍候。",
+      ])
+      return
+    }
+    let args = call.arguments as? [String: Any] ?? [:]
+    guard let rawNonce = args["nonce"] as? String, rawNonce.count >= 16 else {
+      result([
+        "status": "failed",
+        "message": "Apple 登录参数不完整，请重试。",
+      ])
+      return
+    }
+
+    pendingResult = result
+    let provider = ASAuthorizationAppleIDProvider()
+    let request = provider.createRequest()
+    request.requestedScopes = []
+    request.nonce = sha256Hex(rawNonce)
+
+    let controller = ASAuthorizationController(authorizationRequests: [request])
+    controller.delegate = self
+    controller.presentationContextProvider = self
+    controller.performRequests()
+  }
+
+  func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+    for scene in UIApplication.shared.connectedScenes {
+      if let windowScene = scene as? UIWindowScene {
+        if let keyWindow = windowScene.windows.first(where: { $0.isKeyWindow }) {
+          return keyWindow
+        }
+        if let first = windowScene.windows.first {
+          return first
+        }
+      }
+    }
+    return UIWindow()
+  }
+
+  func authorizationController(
+    controller: ASAuthorizationController,
+    didCompleteWithAuthorization authorization: ASAuthorization
+  ) {
+    guard let reply = pendingResult else { return }
+    pendingResult = nil
+    guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+          let tokenData = credential.identityToken,
+          let tokenString = String(data: tokenData, encoding: .utf8),
+          tokenString.count >= 16 else {
+      reply([
+        "status": "failed",
+        "message": "未能获取有效的 Apple 身份令牌，请稍后重试。",
+      ])
+      return
+    }
+    reply([
+      "status": "authorized",
+      "identityToken": tokenString,
+    ])
+  }
+
+  func authorizationController(
+    controller: ASAuthorizationController,
+    didCompleteWithError error: Error
+  ) {
+    guard let reply = pendingResult else { return }
+    pendingResult = nil
+    let nsError = error as NSError
+    if nsError.domain == ASAuthorizationError.errorDomain,
+       let code = ASAuthorizationError.Code(rawValue: nsError.code) {
+      switch code {
+      case .canceled:
+        reply([
+          "status": "cancelled",
+          "message": "已取消 Apple 登录。",
+        ])
+        return
+      case .notHandled, .unknown:
+        reply([
+          "status": "unavailable",
+          "message": "当前测试包尚未配置 Apple 登录资质，请继续游客体验或使用其他方式。",
+        ])
+        return
+      default:
+        break
+      }
+    }
+    reply([
+      "status": "failed",
+      "message": "Apple 登录未能完成，请稍后重试。",
+    ])
+  }
+
+  private func sha256Hex(_ input: String) -> String {
+    let digest = SHA256.hash(data: Data(input.utf8))
+    return digest.map { String(format: "%02x", $0) }.joined()
   }
 }

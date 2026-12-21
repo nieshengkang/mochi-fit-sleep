@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/auth_controller.dart';
 import '../../core/theme/mochi_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/time/beijing_clock.dart';
@@ -8,33 +9,45 @@ import '../../core/widgets/mochi_icons.dart';
 import '../../core/widgets/mochi_surfaces.dart';
 import '../theme/theme_mode_sheet.dart';
 
-/// 05 Profile guest screen aligned 1:1 with concept Plate 04 (`screens.js:185-198`):
-/// header with security link, guest card, 3-col stat grid, flush-right list,
-/// and compact warm trophy banner.
+/// 05 Profile screen aligned with Plate 04 and wired to APP-10 auth/privacy flows.
 class ProfilePage extends StatelessWidget {
   const ProfilePage({
     super.key,
     required this.clock,
     required this.themeController,
+    required this.authController,
     required this.onOpenWardrobe,
     required this.onOpenSportTab,
     required this.onOpenSleepTab,
+    required this.onOpenLogin,
+    required this.onOpenAccountSecurity,
+    required this.onOpenDataPrivacy,
+    required this.onOpenDeletionStatus,
   });
 
   final AppClock clock;
   final ThemeController themeController;
+  final AuthController authController;
   final VoidCallback onOpenWardrobe;
   final VoidCallback onOpenSportTab;
   final VoidCallback onOpenSleepTab;
+  final VoidCallback onOpenLogin;
+  final VoidCallback onOpenAccountSecurity;
+  final VoidCallback onOpenDataPrivacy;
+  final VoidCallback onOpenDeletionStatus;
 
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: themeController,
+      animation: Listenable.merge(<Listenable>[themeController, authController]),
       builder: (context, _) {
         final tokens = MochiThemeTokens.of(context);
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final bjt = BeijingDateTime.fromUtc(clock.nowUtc());
+        final auth = authController.state;
+        final deletion = authController.deletionRecord;
+        final unlockedCount = auth.wardrobe?.unlockedOutfits.length ?? 5;
+        final trophyUnlocked = auth.wardrobe?.trophy.unlocked ?? false;
 
         return Scaffold(
           backgroundColor: tokens.pageBackground,
@@ -78,11 +91,8 @@ class ProfilePage extends StatelessWidget {
                           Padding(
                             padding: const EdgeInsets.only(top: 6),
                             child: TextButton(
-                              onPressed: () => showHonestBoundaryNotice(
-                                context,
-                                title: '账号与安全',
-                                message: '当前为游客体验模式，账号绑定与安全设置将在后续版本接入。',
-                              ),
+                              key: const Key('profile_account_security_btn'),
+                              onPressed: onOpenAccountSecurity,
                               style: TextButton.styleFrom(
                                 minimumSize: const Size(0, 32),
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
@@ -103,6 +113,8 @@ class ProfilePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     MochiCard(
+                      key: const Key('profile_identity_card'),
+                      onTap: auth.isLoggedIn ? onOpenAccountSecurity : onOpenLogin,
                       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
                       child: Row(
                         children: [
@@ -147,7 +159,9 @@ class ProfilePage extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '游客模式',
+                                  auth.isLoggedIn ? auth.displayTitle : '游客模式',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800,
@@ -156,7 +170,11 @@ class ProfilePage extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  '登录保存记录',
+                                  auth.isLoggedIn
+                                      ? '记录保存：${auth.saveEnabled ? '已开启' : '未开启'}'
+                                      : '登录保存记录',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     color: tokens.textSecondary,
@@ -205,6 +223,45 @@ class ProfilePage extends StatelessWidget {
                         ],
                       ),
                     ),
+                    if (deletion != null) ...[
+                      const SizedBox(height: 10),
+                      MochiCard(
+                        key: const Key('profile_deletion_banner'),
+                        onTap: onOpenDeletionStatus,
+                        selected: true,
+                        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '账号注销申请处理中',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: tokens.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '单号 ${deletion.deletionRequestId} · 点击查询进度',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: tokens.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(Icons.chevron_right_rounded, size: 18, color: tokens.textTertiary),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     MochiCard(
                       padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 2),
@@ -236,7 +293,7 @@ class ProfilePage extends StatelessWidget {
                             child: _ProfileStatItem(
                               icon: const MochiIcon(MochiIconName.tee, size: 30),
                               label: '已解锁装扮',
-                              valueNumber: '5',
+                              valueNumber: '$unlockedCount',
                               valueUnit: ' / 6',
                               numberColor: isDark ? const Color(0xFF7AE4BE) : tokens.textPrimary,
                               onTap: onOpenWardrobe,
@@ -256,20 +313,20 @@ class ProfilePage extends StatelessWidget {
                             onTap: () => showHonestBoundaryNotice(
                               context,
                               title: '我的记录',
-                              message: '登录并开启「记录保存」授权后，可查看已确认的运动、助眠与晨记历史。',
+                              message: auth.isLoggedIn && auth.saveEnabled
+                                  ? '历史记录浏览与同步视图将在下一阶段（APP-12）接入。'
+                                  : '登录并开启「个人记录保存」授权后，可查看已确认的运动、助眠与晨记历史。',
                             ),
                           ),
                           Divider(height: 1, indent: 16, endIndent: 16, color: tokens.dividerColor),
                           _SettingsRow(
+                            key: const Key('profile_data_privacy_row'),
                             icon: const MochiIcon(MochiIconName.shield, size: 24),
                             title: '数据与隐私',
-                            trailingText: '管理权限',
-                            onTap: () => showHonestBoundaryNotice(
-                              context,
-                              title: '数据与隐私',
-                              message:
-                                  '本应用将「账号登录」「记录保存」「装扮保存」三层授权彼此独立校验，新账号记录保存默认关闭。当前版本未登录。',
-                            ),
+                            trailingText: auth.isLoggedIn
+                                ? (auth.saveEnabled ? '保存已开启' : '保存已关闭')
+                                : '管理权限',
+                            onTap: onOpenDataPrivacy,
                           ),
                           Divider(height: 1, indent: 16, endIndent: 16, color: tokens.dividerColor),
                           _SettingsRow(
@@ -282,10 +339,13 @@ class ProfilePage extends StatelessWidget {
                           _SettingsRow(
                             icon: const MochiIcon(MochiIconName.terms, size: 24),
                             title: '用户协议与隐私政策',
+                            trailingText: authController.activePolicyVersion,
                             onTap: () => showHonestBoundaryNotice(
                               context,
                               title: '用户协议与隐私政策',
-                              message: '正式协议文档将于上线前接入。当前游客体验不上传任何个人身份或健康数据。',
+                              message:
+                                  '当前生效测试版本：${authController.activePolicyVersion}（Q02 正式法务条款待上线前定稿）。\n'
+                                  '游客体验不上传个人身份或健康数据；新账号默认关闭个人记录保存。',
                             ),
                           ),
                         ],
@@ -324,7 +384,9 @@ class ProfilePage extends StatelessWidget {
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        '未解锁 · 首次有效打卡后解锁',
+                                        trophyUnlocked
+                                            ? '已解锁 · 可在煤球装扮中佩戴'
+                                            : '未解锁 · 首次有效打卡后解锁',
                                         style: TextStyle(
                                           fontSize: 12,
                                           color: isDark ? const Color(0xFFC7CEE4) : tokens.textSecondary,
@@ -426,6 +488,7 @@ class _ProfileStatItem extends StatelessWidget {
 
 class _SettingsRow extends StatelessWidget {
   const _SettingsRow({
+    super.key,
     required this.icon,
     required this.title,
     required this.onTap,

@@ -39,9 +39,16 @@ class WorkoutController extends ChangeNotifier {
 
   /// Updates auth state; revoking login/save immediately purges persisted recovery.
   Future<void> updateAuthState(SessionAuthState next) async {
+    final prev = _authState;
     _authState = next;
-    if (!next.canPersistRecovery) {
+    final switchedOrLoggedOut = (prev.isLoggedIn && !next.isLoggedIn) ||
+        (prev.isLoggedIn && next.isLoggedIn && prev.accountId != next.accountId);
+    if (!next.canPersistRecovery || switchedOrLoggedOut) {
       await _clearPersistedSnapshot();
+    }
+    if (switchedOrLoggedOut) {
+      _pendingRecoveryPrompt = false;
+      notifyListeners();
     }
   }
 
