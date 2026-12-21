@@ -5,6 +5,7 @@ import os
 import plistlib
 import signal
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -29,7 +30,10 @@ def choose_phone(devices):
     ]
     if not phones:
         raise RuntimeError("No iPhone available in the selected Xcode runtime")
-    return max(phones, key=lambda item: (item[0], item[1]["name"].endswith(" Pro")))
+    # Prefer the lighter iOS 18 runtime on shared macOS runners.
+    return max(phones, key=lambda item: (
+        item[0][0] == 18, item[0], item[1]["name"].endswith(" Pro")
+    ))
 
 
 def capture(udid, bundle):
@@ -48,6 +52,7 @@ def capture(udid, bundle):
                 if recorder.poll() is not None:
                     raise RuntimeError("simctl recording stopped early")
                 if time.monotonic() >= deadline:
+                    simctl("io", udid, "screenshot", str(OUTPUT / "diagnostic.png"))
                     raise TimeoutError(f"Waiting for {tab}")
                 time.sleep(0.2)
             image = OUTPUT / f"{tab}.png"
@@ -70,17 +75,24 @@ def capture(udid, bundle):
             raise RuntimeError("Missing or incomplete video")
 
 
-def main():
-    OUTPUT.mkdir(exist_ok=True)
-    bundle = plistlib.loads((APP / "Info.plist").read_bytes())["CFBundleIdentifier"]
+def boot():
     version, phone = choose_phone(json.loads(simctl("list", "devices", "available", "-j"))["devices"])
     udid = phone["udid"]
     description = f"{phone['name']} / iOS {'.'.join(map(str, version))}"
     print(description)
+    simctl("boot", udid)
+    with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+        print(f"PREVIEW_UDID={udid}", file=env)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
         print(f"\n{description} · Simulator only · {os.environ['GITHUB_SHA']}", file=summary)
+
+
+def main():
+    OUTPUT.mkdir(exist_ok=True)
+    bundle = plistlib.loads((APP / "Info.plist").read_bytes())["CFBundleIdentifier"]
+    udid = os.environ["PREVIEW_UDID"]
     try:
-        print(simctl("bootstatus", udid, "-b", timeout=240))
+        subprocess.run(["xcrun", "simctl", "bootstatus", udid, "-b"], check=True, timeout=480)
         simctl("install", udid, str(APP.resolve()))
         capture(udid, bundle)
     finally:
@@ -88,4 +100,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--boot"]:
+        boot()
+    else:
+        main()
