@@ -159,3 +159,33 @@ class SleepSessionCreateRequest(StrictModel):
 class EquipOutfitRequest(StrictModel):
     requestId: str = Field(pattern=REQUEST_ID_PATTERN)
     outfitId: OutfitId
+
+
+JournalMood = Literal["good", "fine", "poor"]
+
+
+class JournalUpsertRequest(StrictModel):
+    requestId: str = Field(pattern=REQUEST_ID_PATTERN)
+    mood: JournalMood
+    bedAtMs: int | None = Field(default=None, ge=0, le=UINT64_MAX, strict=True)
+    wakeAtMs: int | None = Field(default=None, ge=0, le=UINT64_MAX, strict=True)
+    clearTimes: bool = Field(default=False, strict=True)
+    expectedVersion: int = Field(ge=0, le=UINT32_MAX, strict=True)
+    consentVersion: int = Field(ge=1, le=UINT32_MAX, strict=True)
+
+
+class JournalMoveRequest(StrictModel):
+    requestId: str = Field(pattern=REQUEST_ID_PATTERN)
+    fromWakeDay: str = Field(min_length=10, max_length=10)
+    toWakeDay: str = Field(min_length=10, max_length=10)
+    expectedVersion: int = Field(ge=1, le=UINT32_MAX, strict=True)
+    mood: JournalMood | None = Field(default=None)
+    bedAtMs: int | None = Field(default=None, ge=0, le=UINT64_MAX, strict=True)
+    wakeAtMs: int | None = Field(default=None, ge=0, le=UINT64_MAX, strict=True)
+    clearTimes: bool = Field(default=False, strict=True)
+    consentVersion: int = Field(ge=1, le=UINT32_MAX, strict=True)
+
+
+class JournalDeleteRequest(StrictModel):
+    requestId: str = Field(pattern=REQUEST_ID_PATTERN)
+    expectedVersion: int = Field(ge=1, le=UINT32_MAX, strict=True)

@@ -225,7 +225,7 @@ def _iter_route_endpoints(routes: list[object], prefix: str = "") -> list[tuple[
 def test_scaffold_has_only_approved_routes_and_sync_handlers(
     isolated_mysql: IsolatedMySQLTarget,
 ) -> None:
-    """Ensure only probes and approved APP-09/APP-11 routes exist, all sync."""
+    """Ensure only probes and approved APP-09/APP-11/APP-13 routes exist, all sync."""
     settings = _make_settings(isolated_mysql)
     app = create_app(settings)
     expected_paths = {
@@ -256,6 +256,9 @@ def test_scaffold_has_only_approved_routes_and_sync_handlers(
         "/api/v1/workouts/weekly",
         "/api/v1/records/history",
         "/api/v1/me/wardrobe/equipped",
+        "/api/v1/journals/{wake_day}",
+        "/api/v1/journals/{journal_id}/move",
+        "/api/v1/journals/{journal_id}",
     }
     flattened = _iter_route_endpoints(list(app.routes))
     paths = {path for path, _endpoint in flattened}
