@@ -1,0 +1,63 @@
+name: iOS Visual Preview
+
+on:
+  workflow_dispatch:
+  # GitHub hides workflow_dispatch until this file reaches the default branch.
+  push:
+    branches: ['codex/ios-preview/**']
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+      - name: Build the interactive simulator app
+        run: |
+          xcodebuild -version
+          flutter pub get
+          flutter build ios --simulator --debug
+          app=build/ios/iphonesimulator/Runner.app
+          test -x "$app/Runner"
+          ditto -c -k --keepParent "$app" ../Runner.app.zip
+          unzip -tq ../Runner.app.zip
+          echo "Simulator architecture: $(lipo -archs "$app/Runner")" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator
+          path: Runner.app.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+      - name: Build a separate capture target and visit four tabs
+        run: |
+          cp ../.github/ios-preview/tour.dart lib/ios_preview.dart
+          flutter build ios --simulator --debug --target lib/ios_preview.dart
+          python3 -u ../.github/ios-preview/capture.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-screenshots
+          path: frontend/preview/*.png
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-recording
+          path: frontend/preview/tour.mp4
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
