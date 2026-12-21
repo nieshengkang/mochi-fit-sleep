@@ -38,23 +38,34 @@ def choose_phone(devices):
 
 def capture(udid, bundle):
     documents = Path(simctl("get_app_container", udid, bundle, "data")) / "Documents"
+    documents.mkdir(exist_ok=True)
+    os.environ["SIMCTL_CHILD_MOCHI_CAPTURE_DIR"] = str(documents)
+    print(simctl("launch", udid, bundle, timeout=150))
+
+    def wait_for(marker):
+        deadline = time.monotonic() + 150
+        while not marker.exists():
+            if (documents / "failed").exists():
+                raise RuntimeError((documents / "failed").read_text())
+            if time.monotonic() >= deadline:
+                simctl("io", udid, "screenshot", str(OUTPUT / "diagnostic.png"))
+                raise TimeoutError(f"Waiting for {marker.name}")
+            time.sleep(0.2)
+        print(marker.name)
+
+    wait_for(documents / "started")
+    wait_for(documents / "tab-0.ready")
     video = OUTPUT / "tour.mp4"
     recorder = subprocess.Popen([
         "xcrun", "simctl", "io", udid, "recordVideo", "--codec=h264", str(video)
     ])
     try:
-        time.sleep(2)
-        print(simctl("launch", udid, bundle))
+        time.sleep(4)
         for index, tab in enumerate(TABS):
             marker = documents / f"tab-{index}.ready"
-            deadline = time.monotonic() + 60
-            while not marker.exists():
-                if recorder.poll() is not None:
-                    raise RuntimeError("simctl recording stopped early")
-                if time.monotonic() >= deadline:
-                    simctl("io", udid, "screenshot", str(OUTPUT / "diagnostic.png"))
-                    raise TimeoutError(f"Waiting for {tab}")
-                time.sleep(0.2)
+            wait_for(marker)
+            if recorder.poll() is not None:
+                raise RuntimeError("simctl recording stopped early")
             image = OUTPUT / f"{tab}.png"
             print(simctl("io", udid, "screenshot", str(image)))
             if not image.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):

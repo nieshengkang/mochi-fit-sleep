@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 
 import 'core/widgets/mochi_floating_tabbar.dart';
-import 'main.dart' as app;
+import 'preview_original.dart' as app;
 
 MochiFloatingTabbar dock() {
   MochiFloatingTabbar? result;
@@ -23,14 +23,24 @@ MochiFloatingTabbar dock() {
 }
 
 Future<void> main() async {
+  final directory = Directory(Platform.environment['MOCHI_CAPTURE_DIR']!);
+  File('${directory.path}/started').writeAsStringSync('started');
+  try {
+    await tour(directory);
+  } catch (error, stack) {
+    File('${directory.path}/failed').writeAsStringSync('$error\n$stack');
+    rethrow;
+  }
+}
+
+Future<void> tour(Directory directory) async {
   app.main();
   final binding = WidgetsBinding.instance;
-  await binding.waitUntilFirstFrameRasterized;
-  final directory = Directory('${Platform.environment['HOME']}/Documents');
+  await binding.endOfFrame;
   for (var index = 0; index < 4; index++) {
     if (index > 0) dock().onSelect(index);
     await binding.endOfFrame;
-    await Future<void>.delayed(const Duration(seconds: 2));
+    await Future<void>.delayed(Duration(seconds: index == 0 ? 5 : 3));
     if (dock().selectedIndex != index) throw StateError('Tab $index not active');
     // Wait for the host to save this exact frame before navigating again.
     final ready = File('${directory.path}/tab-$index.ready');
