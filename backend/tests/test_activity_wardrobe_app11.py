@@ -210,7 +210,7 @@ def test_alembic_0002_roundtrip_collations_and_check_constraints(
 ) -> None:
     """Verify 0001->0002->0001->0002->base, ascii_bin collations, and InnoDB CHECK constraints."""
     _run_alembic(isolated_mysql, "upgrade", "0001_auth_consent_core")
-    _run_alembic(isolated_mysql, "upgrade", "head")
+    _run_alembic(isolated_mysql, "upgrade", "0002_workouts_sleep_sessions")
 
     with isolated_mysql.app_connect() as conn:
         with conn.cursor() as cur:
@@ -292,7 +292,7 @@ def test_alembic_0002_roundtrip_collations_and_check_constraints(
             assert "sleep_sessions" not in remaining
             assert len(remaining) == 12
 
-    _run_alembic(isolated_mysql, "upgrade", "head")
+    _run_alembic(isolated_mysql, "upgrade", "0002_workouts_sleep_sessions")
     _run_alembic(isolated_mysql, "downgrade", "base")
 
 

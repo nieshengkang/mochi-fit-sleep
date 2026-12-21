@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import time
+from collections.abc import Iterable
 from datetime import date, datetime, timedelta, timezone
 
 SHANGHAI_TZ = timezone(timedelta(hours=8), name="Asia/Shanghai")
@@ -53,6 +54,27 @@ def is_monday(day: date) -> bool:
 def floor_minutes(total_seconds: int) -> int:
     """Floor summed seconds to whole minutes."""
     return total_seconds // 60
+
+
+def is_within_recent_7_days(target_day: date, now_ms: int) -> bool:
+    """Return True when target_day lies in [today - 6 days, today] in Asia/Shanghai."""
+    today = parse_beijing_day(beijing_day_from_ms(now_ms))
+    return (today - timedelta(days=6)) <= target_day <= today
+
+
+def bed_duration_minutes(bed_at_ms: int | None, wake_at_ms: int | None) -> int | None:
+    """Return floor((wakeAtMs - bedAtMs) / 60000), or None when either endpoint is missing."""
+    if bed_at_ms is None or wake_at_ms is None:
+        return None
+    return (wake_at_ms - bed_at_ms) // 60_000
+
+
+def average_bed_duration_minutes(durations: Iterable[int | None]) -> int | None:
+    """Return floored average of non-null bed durations; never treat missing times as 0."""
+    valid = [d for d in durations if d is not None]
+    if not valid:
+        return None
+    return sum(valid) // len(valid)
 
 
 def add_business_days_ms(start_ms: int, business_days: int) -> int:

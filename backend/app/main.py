@@ -1,10 +1,10 @@
-"""FastAPI application factory with probes, APP-09 auth/consent, and APP-11 activity routes."""
+"""FastAPI application factory with probes, APP-09 auth, APP-11 activity, and APP-13 journals."""
 
 from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, Callable
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -15,6 +15,7 @@ from app.auth_service import AuthConsentService
 from app.config import Settings
 from app.db import check_db_connection, create_db_engine, create_session_factory
 from app.errors import ApiError
+from app.journal_service import JournalService
 from app.logging_utils import configure_logging, redact_text
 from app.ports import (
     AppleIdentityTokenVerifier,
@@ -26,7 +27,9 @@ from app.ports import (
 )
 from app.routes_activity import router as activity_router
 from app.routes_auth import router as auth_router
+from app.routes_journals import router as journals_router
 from app.security import PasswordService
+from app.time_utils import utc_now_ms
 
 logger = logging.getLogger("mochi.app")
 
@@ -37,6 +40,7 @@ def create_app(
     email_sender: EmailSender | None = None,
     wechat_verifier: WechatCodeVerifier | None = None,
     apple_verifier: AppleIdentityTokenVerifier | None = None,
+    now_fn: Callable[[], int] | None = None,
 ) -> FastAPI:
     """Build the FastAPI application with fail-closed external adapter ports."""
     resolved_settings = settings if settings is not None else Settings()
@@ -57,7 +61,11 @@ def create_app(
         wechat_verifier if wechat_verifier is not None else UnconfiguredWechatCodeVerifier(),
         apple_verifier if apple_verifier is not None else UnconfiguredAppleIdentityTokenVerifier(),
     )
-    activity_service = ActivityWardrobeService(resolved_settings, auth_service)
+    resolved_now_fn = now_fn if now_fn is not None else utc_now_ms
+    activity_service = ActivityWardrobeService(
+        resolved_settings, auth_service, now_fn=resolved_now_fn
+    )
+    journal_service = JournalService(resolved_settings, auth_service, now_fn=resolved_now_fn)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -67,6 +75,7 @@ def create_app(
         app.state.session_factory = create_session_factory(engine)
         app.state.auth_service = auth_service
         app.state.activity_service = activity_service
+        app.state.journal_service = journal_service
         logger.info(
             "Backend started env=%s dsn=%s",
             resolved_settings.env,
@@ -133,4 +142,5 @@ def create_app(
 
     app.include_router(auth_router)
     app.include_router(activity_router)
+    app.include_router(journals_router)
     return app

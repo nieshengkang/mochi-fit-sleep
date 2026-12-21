@@ -1,4 +1,4 @@
-"""SQLAlchemy 2 declarative models for APP-09 (GC core + GI auth) and APP-11 (activity tables)."""
+"""SQLAlchemy 2 declarative models for APP-09 (core/auth), APP-11 (activity), and APP-13 (journals)."""
 
 from __future__ import annotations
 
@@ -365,4 +365,44 @@ class SleepSession(Base):
     end_reason = Column(_ascii_bin(32), nullable=False)
     consent_version = Column(INTEGER(unsigned=True), nullable=False)
     confirmed_at_ms = Column(BIGINT(unsigned=True), nullable=False)
+    deleted_at_ms = Column(BIGINT(unsigned=True), nullable=True)
+
+
+class Journal(Base):
+    __tablename__ = "journals"
+    __table_args__ = (
+        UniqueConstraint("account_id", "journal_id", name="uq_journals_account_jid"),
+        UniqueConstraint("account_id", "active_wake_day", name="uq_journals_active_day"),
+        CheckConstraint(
+            "(bed_at_ms IS NULL AND wake_at_ms IS NULL) "
+            "OR (bed_at_ms IS NOT NULL AND wake_at_ms IS NOT NULL AND wake_at_ms > bed_at_ms)",
+            name="ck_journals_bed_wake_pair",
+        ),
+        Index("idx_journals_history", "account_id", "deleted_at_ms", "wake_day"),
+        {"mysql_charset": "utf8mb4", "mysql_collate": "utf8mb4_0900_ai_ci"},
+    )
+
+    id = Column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
+    account_id = Column(
+        _ascii_bin(64),
+        ForeignKey("accounts.account_id", name="fk_journals_account"),
+        nullable=False,
+    )
+    journal_id = Column(_ascii_bin(64), nullable=False)
+    wake_day = Column(_ascii_char_bin(10), nullable=False)
+    active_wake_day = Column(
+        _ascii_char_bin(10),
+        Computed("IF(deleted_at_ms IS NULL, wake_day, NULL)", persisted=True),
+        nullable=True,
+    )
+    mood = Column(
+        Enum("good", "fine", "poor", name="journal_mood_enum"),
+        nullable=False,
+    )
+    bed_at_ms = Column(BIGINT(unsigned=True), nullable=True)
+    wake_at_ms = Column(BIGINT(unsigned=True), nullable=True)
+    version = Column(INTEGER(unsigned=True), nullable=False, server_default="1")
+    consent_version = Column(INTEGER(unsigned=True), nullable=False)
+    created_at_ms = Column(BIGINT(unsigned=True), nullable=False)
+    updated_at_ms = Column(BIGINT(unsigned=True), nullable=False)
     deleted_at_ms = Column(BIGINT(unsigned=True), nullable=True)

@@ -19,7 +19,8 @@ from sqlalchemy.orm import Session
 from app.auth_service import AuthConsentService
 from app.config import Settings
 from app.errors import ApiError
-from app.models import AccountReward, AccountWardrobe, SleepSession, Workout
+from app.journal_service import serialize_journal
+from app.models import AccountReward, AccountWardrobe, Journal, SleepSession, Workout
 from app.schemas import UINT64_MAX
 from app.security import canonical_payload_sha256
 from app.time_utils import (
@@ -91,12 +92,49 @@ def _decode_history_cursor(raw: str) -> tuple[int, int]:
     return start_at_ms, row_id
 
 
+def _encode_journal_history_cursor(wake_day: str, row_id: int) -> str:
+    payload = json.dumps({"d": wake_day, "i": row_id}, separators=(",", ":")).encode("utf-8")
+    return base64.urlsafe_b64encode(payload).rstrip(b"=").decode("ascii")
+
+
+def _decode_journal_history_cursor(raw: str) -> tuple[str, int]:
+    try:
+        padded = raw + "=" * (-len(raw) % 4)
+        decoded = base64.b64decode(padded, altchars=b"-_", validate=True)
+        obj = json.loads(decoded.decode("utf-8"))
+    except Exception:
+        raise ApiError(400, "VALIDATION_ERROR", "Malformed pagination cursor.") from None
+    if not isinstance(obj, dict) or set(obj.keys()) != {"d", "i"}:
+        raise ApiError(400, "VALIDATION_ERROR", "Malformed pagination cursor.")
+    wake_day = obj["d"]
+    row_id = obj["i"]
+    if (
+        type(wake_day) is not str
+        or type(row_id) is not int
+        or row_id < 0
+        or row_id > UINT64_MAX
+    ):
+        raise ApiError(400, "VALIDATION_ERROR", "Malformed pagination cursor.")
+    try:
+        parse_beijing_day(wake_day)
+    except ValueError:
+        raise ApiError(400, "VALIDATION_ERROR", "Malformed pagination cursor.") from None
+    return wake_day, row_id
+
+
 class ActivityWardrobeService:
     """Synchronous MySQL-backed service enforcing fixed InnoDB lock order and retries."""
 
-    def __init__(self, settings: Settings, auth_service: AuthConsentService) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        auth_service: AuthConsentService,
+        *,
+        now_fn: Callable[[], int] = utc_now_ms,
+    ) -> None:
         self._settings = settings
         self._auth = auth_service
+        self._now_fn = now_fn
 
     # ------------------------------------------------------------------
     # Transaction & validation helpers
@@ -689,14 +727,23 @@ class ActivityWardrobeService:
             )
         ).one()
 
+        today_journal_row = db.execute(
+            select(Journal).where(
+                Journal.account_id == account_id,
+                Journal.active_wake_day == day,
+                Journal.deleted_at_ms.is_(None),
+            )
+        ).scalar_one_or_none()
+
         return {
             "day": day,
             "nightStretchSeconds": int(night_stretch_seconds),
             "nightSleepSeconds": int(night_sleep_seconds),
             "todayWorkoutCount": int(today_count),
             "todayWorkoutSeconds": int(today_seconds),
-            # APP-13 introduces the journals table; always null before APP-13.
-            "todayJournal": None,
+            "todayJournal": (
+                serialize_journal(today_journal_row) if today_journal_row is not None else None
+            ),
         }
 
     def get_weekly_workouts(
@@ -782,17 +829,51 @@ class ActivityWardrobeService:
         cursor: str | None,
         limit: int,
     ) -> dict[str, Any]:
-        cursor_pos = _decode_history_cursor(cursor) if cursor else None
-        account_id = self._auth.resolve_active_account_id(db, raw_token)
-
         if category == "journals":
-            # APP-13 introduces the journals table; return empty page before APP-13.
+            journal_cursor_pos = _decode_journal_history_cursor(cursor) if cursor else None
+            account_id = self._auth.resolve_active_account_id(db, raw_token)
+            stmt = select(Journal).where(
+                Journal.account_id == account_id,
+                Journal.deleted_at_ms.is_(None),
+            )
+            if journal_cursor_pos is not None:
+                c_day, c_id = journal_cursor_pos
+                stmt = stmt.where(
+                    or_(
+                        Journal.wake_day < c_day,
+                        and_(Journal.wake_day == c_day, Journal.id < c_id),
+                    )
+                )
+            rows = (
+                db.execute(
+                    stmt.order_by(Journal.wake_day.desc(), Journal.id.desc()).limit(limit + 1)
+                )
+                .scalars()
+                .all()
+            )
+            has_more = len(rows) > limit
+            page = rows[:limit]
+            items = [
+                {
+                    **serialize_journal(r),
+                    "recordId": str(r.journal_id),
+                }
+                for r in page
+            ]
+            next_cursor = (
+                _encode_journal_history_cursor(str(page[-1].wake_day), int(page[-1].id))
+                if has_more
+                else None
+            )
             return {
                 "category": "journals",
-                "items": [],
-                "nextCursor": None,
-                "hasMore": False,
+                "items": items,
+                "nextCursor": next_cursor,
+                "hasMore": has_more,
             }
+
+        cursor_pos = _decode_history_cursor(cursor) if cursor else None
+        account_id = self._auth.resolve_active_account_id(db, raw_token)
 
         if category == "workouts":
             stmt = select(Workout).where(
