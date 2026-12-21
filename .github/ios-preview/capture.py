@@ -4,6 +4,7 @@ import json
 import os
 import plistlib
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -37,24 +38,26 @@ def choose_phone(devices):
 
 
 def capture(udid, bundle):
-    documents = Path(simctl("get_app_container", udid, bundle, "data")) / "Documents"
-    documents.mkdir(exist_ok=True)
-    os.environ["SIMCTL_CHILD_MOCHI_CAPTURE_DIR"] = str(documents)
-    print(simctl("launch", udid, bundle, timeout=150))
+    with socket.create_server(("127.0.0.1", 49327)) as server:
+        server.settimeout(180)
+        try:
+            print(simctl("launch", udid, bundle, timeout=150))
+            connection, _ = server.accept()
+            with connection:
+                connection.settimeout(90)
+                record(udid, connection)
+        except Exception:
+            simctl("io", udid, "screenshot", str(OUTPUT / "diagnostic.png"))
+            raise
 
-    def wait_for(marker):
-        deadline = time.monotonic() + 150
-        while not marker.exists():
-            if (documents / "failed").exists():
-                raise RuntimeError((documents / "failed").read_text())
-            if time.monotonic() >= deadline:
-                simctl("io", udid, "screenshot", str(OUTPUT / "diagnostic.png"))
-                raise TimeoutError(f"Waiting for {marker.name}")
-            time.sleep(0.2)
-        print(marker.name)
 
-    wait_for(documents / "started")
-    wait_for(documents / "tab-0.ready")
+def record(udid, connection):
+    def ready(index):
+        if connection.recv(1) != bytes([index]):
+            raise RuntimeError(f"Missing tab {index}")
+        print(TABS[index])
+
+    ready(0)
     video = OUTPUT / "tour.mp4"
     recorder = subprocess.Popen([
         "xcrun", "simctl", "io", udid, "recordVideo", "--codec=h264", str(video)
@@ -62,15 +65,15 @@ def capture(udid, bundle):
     try:
         time.sleep(4)
         for index, tab in enumerate(TABS):
-            marker = documents / f"tab-{index}.ready"
-            wait_for(marker)
+            if index:
+                ready(index)
             if recorder.poll() is not None:
                 raise RuntimeError("simctl recording stopped early")
             image = OUTPUT / f"{tab}.png"
             print(simctl("io", udid, "screenshot", str(image)))
             if not image.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
                 raise RuntimeError(f"Invalid screenshot: {image}")
-            marker.unlink()
+            connection.sendall(bytes([index]))
         time.sleep(1)
     finally:
         if recorder.poll() is None:
@@ -91,7 +94,7 @@ def boot():
     udid = phone["udid"]
     description = f"{phone['name']} / iOS {'.'.join(map(str, version))}"
     print(description)
-    simctl("boot", udid)
+    simctl("boot", udid, timeout=240)
     with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
         print(f"PREVIEW_UDID={udid}", file=env)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:

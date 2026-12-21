@@ -50,7 +50,7 @@ jobs:
           mv lib/main.dart lib/preview_original.dart
           cp ../.github/ios-preview/tour.dart lib/main.dart
           flutter build ios --simulator --debug
-          grep -aq MOCHI_CAPTURE_DIR build/ios/iphonesimulator/Runner.app/Frameworks/App.framework/flutter_assets/kernel_blob.bin
+          grep -aq "Missing acknowledgement for tab" build/ios/iphonesimulator/Runner.app/Frameworks/App.framework/flutter_assets/kernel_blob.bin
       - name: Visit and record four tabs
         run: python3 -u ../.github/ios-preview/capture.py
       - uses: actions/upload-artifact@v4

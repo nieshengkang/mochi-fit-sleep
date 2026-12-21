@@ -1,4 +1,5 @@
 // Copied into the disposable CI checkout only after packaging the interactive app.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
@@ -23,30 +24,22 @@ MochiFloatingTabbar dock() {
 }
 
 Future<void> main() async {
-  final directory = Directory(Platform.environment['MOCHI_CAPTURE_DIR']!);
-  File('${directory.path}/started').writeAsStringSync('started');
-  try {
-    await tour(directory);
-  } catch (error, stack) {
-    File('${directory.path}/failed').writeAsStringSync('$error\n$stack');
-    rethrow;
-  }
-}
-
-Future<void> tour(Directory directory) async {
   app.main();
-  final binding = WidgetsBinding.instance;
-  await binding.endOfFrame;
+  await Future<void>.delayed(const Duration(seconds: 5));
+  // The iOS Simulator shares the runner's loopback interface.
+  final host = await Socket.connect(InternetAddress.loopbackIPv4, 49327);
+  final replies = StreamIterator<List<int>>(host);
   for (var index = 0; index < 4; index++) {
     if (index > 0) dock().onSelect(index);
-    await binding.endOfFrame;
-    await Future<void>.delayed(Duration(seconds: index == 0 ? 5 : 3));
+    await Future<void>.delayed(const Duration(seconds: 3));
+    await WidgetsBinding.instance.endOfFrame;
     if (dock().selectedIndex != index) throw StateError('Tab $index not active');
-    // Wait for the host to save this exact frame before navigating again.
-    final ready = File('${directory.path}/tab-$index.ready');
-    await ready.writeAsString('ready');
-    while (await ready.exists()) {
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+    host.add([index]);
+    await host.flush();
+    if (!await replies.moveNext() || replies.current.single != index) {
+      throw StateError('Missing acknowledgement for tab $index');
     }
   }
+  await replies.cancel();
+  host.destroy();
 }
