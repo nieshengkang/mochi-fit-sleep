@@ -481,7 +481,7 @@ class MochiGoldPillButton extends StatelessWidget {
   });
 
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Widget? leading;
   final double height;
   final bool expand;
@@ -566,25 +566,28 @@ class MochiGoldPillButton extends StatelessWidget {
       ),
     );
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: background,
-        gradient: gradient,
-        borderRadius: br,
-        border: border,
-        boxShadow: shadows,
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: height,
-          minWidth: expand ? double.infinity : 0,
+    return Opacity(
+      opacity: onTap == null ? 0.58 : 1.0,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: background,
+          gradient: gradient,
+          borderRadius: br,
+          border: border,
+          boxShadow: shadows,
         ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: br,
-            child: inner,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: height,
+            minWidth: expand ? double.infinity : 0,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: br,
+              child: inner,
+            ),
           ),
         ),
       ),

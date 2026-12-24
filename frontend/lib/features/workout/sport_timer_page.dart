@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/audio/sleep_audio_controller.dart';
 import '../../core/auth/auth_controller.dart';
+import '../../core/sync/records_sync_controller.dart';
 import '../../core/theme/mochi_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/time/beijing_clock.dart';
@@ -26,7 +27,9 @@ class SportTimerPage extends StatefulWidget {
     required this.onOpenSleepPlayerFromOrigin,
     this.sleepAudioController,
     this.authController,
+    this.syncController,
     this.onRequestLoginForResult,
+    this.onWorkoutFinished,
     this.tickInterval = const Duration(milliseconds: 250),
   });
 
@@ -36,7 +39,9 @@ class SportTimerPage extends StatefulWidget {
   final ValueChanged<WorkoutOrigin> onOpenSleepPlayerFromOrigin;
   final SleepAudioController? sleepAudioController;
   final AuthController? authController;
-  final VoidCallback? onRequestLoginForResult;
+  final RecordsSyncController? syncController;
+  final Future<bool> Function()? onRequestLoginForResult;
+  final ValueChanged<WorkoutResult>? onWorkoutFinished;
   final Duration tickInterval;
 
   @override
@@ -49,6 +54,10 @@ class _SportTimerPageState extends State<SportTimerPage>
   late final AnimationController _mascotController;
   bool _dialogOpen = false;
   bool _recoveryScheduled = false;
+  bool _resultSaveBusy = false;
+  String? _resultFeedbackMessage;
+  bool _resultFeedbackIsError = false;
+  String? _lastFeedbackResultId;
 
   @override
   void initState() {
@@ -165,7 +174,10 @@ class _SportTimerPageState extends State<SportTimerPage>
     if (!mounted) return;
 
     if (action == 'end') {
-      widget.workoutController.finish();
+      final finished = widget.workoutController.finish();
+      if (finished != null) {
+        widget.onWorkoutFinished?.call(finished);
+      }
     } else if (action == 'continue') {
       widget.workoutController.resume();
     } else {
@@ -199,14 +211,100 @@ class _SportTimerPageState extends State<SportTimerPage>
       );
   }
 
+  Future<void> _handleResultSaveAction(WorkoutResult result) async {
+    final auth = widget.authController;
+    final sync = widget.syncController;
+    if (auth == null || sync == null) {
+      showHonestBoundaryNotice(
+        context,
+        title: '保存服务暂不可用',
+        message: '当前页面未接入同步服务，无法保存本次记录。',
+      );
+      return;
+    }
+
+    var isLoggedIn = auth.state.isLoggedIn;
+    var cameFromLogin = false;
+    if (!isLoggedIn) {
+      if (widget.onRequestLoginForResult == null) {
+        return;
+      }
+      final loggedIn = await widget.onRequestLoginForResult!();
+      if (!mounted || !loggedIn) {
+        return;
+      }
+      isLoggedIn = auth.state.isLoggedIn;
+      cameFromLogin = true;
+    }
+    if (!isLoggedIn) {
+      return;
+    }
+
+    // D2: If user logged in (or already logged in) with saveEnabled == false,
+    // ask explicitly before enabling save and uploading ONLY this single workout.
+    if (!auth.state.saveEnabled) {
+      final confirmEnable = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('开启保存并记录本次运动？'),
+          content: const Text(
+            '新账号默认关闭个人记录保存。开启后仅保存当前这一条有效运动（≥ 5 分钟），'
+            '不会追溯上传更早的游客体验记录。',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('暂不开启'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('开启并保存本次'),
+            ),
+          ],
+        ),
+      );
+      if (confirmEnable != true || !mounted) {
+        return;
+      }
+      final consentOut = await auth.updateSaveConsent(saveEnabled: true);
+      if (!mounted) return;
+      if (!consentOut.ok) {
+        setState(() {
+          _lastFeedbackResultId = result.sessionId;
+          _resultFeedbackMessage = consentOut.message ?? '开启个人记录保存失败，请稍后重试。';
+          _resultFeedbackIsError = true;
+        });
+        return;
+      }
+    }
+
+    final useA03 = cameFromLogin || !result.saveEligibleAtStart;
+    setState(() {
+      _resultSaveBusy = true;
+      _lastFeedbackResultId = result.sessionId;
+      _resultFeedbackMessage = null;
+    });
+    final outcome = await sync.submitWorkoutResult(
+      result,
+      useA03Exception: useA03,
+    );
+    if (!mounted) return;
+    setState(() {
+      _resultSaveBusy = false;
+      _lastFeedbackResultId = result.sessionId;
+      _resultFeedbackMessage = outcome.message ??
+          (outcome.ok ? '本次记录已确认保存。' : '未能立即保存，请稍后重试。');
+      _resultFeedbackIsError = !outcome.ok;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final mergedListenable = widget.authController != null
-        ? Listenable.merge(<Listenable>[
-            widget.workoutController,
-            widget.authController!,
-          ])
-        : widget.workoutController;
+    final mergedListenable = Listenable.merge(<Listenable>[
+      widget.workoutController,
+      if (widget.authController != null) widget.authController!,
+      if (widget.syncController != null) widget.syncController!,
+    ]);
     return AnimatedBuilder(
       animation: mergedListenable,
       builder: (context, _) {
@@ -300,7 +398,12 @@ class _SportTimerPageState extends State<SportTimerPage>
                             widget.workoutController.resume();
                           }
                         },
-                        onHoldEnded: widget.workoutController.finish,
+                        onHoldEnded: () {
+                          final finished = widget.workoutController.finish();
+                          if (finished != null) {
+                            widget.onWorkoutFinished?.call(finished);
+                          }
+                        },
                         onShortTapHint: _handleShortTapHint,
                         onAccessibleEndConfirm: () =>
                             _openLeaveConfirmDialog(recovering: false),
@@ -312,24 +415,21 @@ class _SportTimerPageState extends State<SportTimerPage>
                                 widget.authController?.state.isLoggedIn ?? false,
                             saveEnabled:
                                 widget.authController?.state.saveEnabled ?? false,
-                            onTapLoginSave: () {
-                              final isLoggedIn =
-                                  widget.authController?.state.isLoggedIn ?? false;
-                              if (!isLoggedIn &&
-                                  widget.onRequestLoginForResult != null) {
-                                widget.onRequestLoginForResult!();
-                                return;
-                              }
-                              final saveEnabled =
-                                  widget.authController?.state.saveEnabled ?? false;
-                              showHonestBoundaryNotice(
-                                context,
-                                title: '本次记录保存待同步模块接入',
-                                message: saveEnabled
-                                    ? '当前已完成登录并开启个人记录保存；本条有效运动的云端上传（A03）将在下一阶段（APP-12）联调接线，绝不伪造已保存状态，也不会追传历史游客记录。'
-                                    : '当前账号的「个人记录保存」尚未开启；请在「我的 -> 数据与隐私」开启授权，单条运动上传队列将在 APP-12 接入。',
-                              );
-                            },
+                            confirmed: widget.syncController
+                                    ?.isWorkoutConfirmed(result.sessionId) ??
+                                false,
+                            pending: widget.syncController
+                                    ?.isWorkoutPending(result.sessionId) ??
+                                false,
+                            a03Blocked: widget.syncController
+                                    ?.isWorkoutA03Blocked(result.sessionId) ??
+                                false,
+                            busy: _resultSaveBusy,
+                            feedbackMessage: _lastFeedbackResultId == result.sessionId
+                                ? _resultFeedbackMessage
+                                : null,
+                            feedbackIsError: _resultFeedbackIsError,
+                            onTapLoginSave: () => _handleResultSaveAction(result),
                             onTapRain: () {
                               final origin = result.origin;
                               widget.workoutController.clearLastResult();
@@ -972,6 +1072,12 @@ class _WorkoutResultBody extends StatelessWidget {
     required this.result,
     required this.isLoggedIn,
     required this.saveEnabled,
+    required this.confirmed,
+    required this.pending,
+    required this.a03Blocked,
+    required this.busy,
+    this.feedbackMessage,
+    this.feedbackIsError = false,
     required this.onTapLoginSave,
     required this.onTapRain,
     required this.onTapBack,
@@ -980,9 +1086,43 @@ class _WorkoutResultBody extends StatelessWidget {
   final WorkoutResult result;
   final bool isLoggedIn;
   final bool saveEnabled;
+  final bool confirmed;
+  final bool pending;
+  final bool a03Blocked;
+  final bool busy;
+  final String? feedbackMessage;
+  final bool feedbackIsError;
   final VoidCallback onTapLoginSave;
   final VoidCallback onTapRain;
   final VoidCallback onTapBack;
+
+  String _resolvedStatusBadge() {
+    if (!result.isQualified) {
+      return '不足 5 分钟，本次不计入打卡';
+    }
+    if (confirmed) {
+      return '已确认保存 · 已计入统计';
+    }
+    if (a03Blocked) {
+      return '本会话补存额度已用完 · 未保存';
+    }
+    if (pending) {
+      return '待同步 · 联网确认后计入统计';
+    }
+    if (!isLoggedIn) {
+      return '游客体验结果 · 离开后不保留';
+    }
+    return saveEnabled ? '可保存本次有效运动' : '未开启保存授权 · 本次未保存';
+  }
+
+  String _primarySaveButtonLabel() {
+    if (busy) return '正在保存…';
+    if (confirmed) return '已确认保存';
+    if (pending) return '重试保存本次记录';
+    if (!isLoggedIn) return '登录保存本次记录';
+    if (!saveEnabled) return '开启保存并记录本次';
+    return '保存本次记录';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1040,11 +1180,13 @@ class _WorkoutResultBody extends StatelessWidget {
                         border: isDark ? Border.all(color: const Color(0x3BFFBB5C)) : null,
                       ),
                       child: Text(
-                        result.statusLabel,
+                        _resolvedStatusBadge(),
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? const Color(0xFFFFCB80) : const Color(0xFFA1500A),
+                          color: confirmed
+                              ? (isDark ? const Color(0xFF83EFCB) : const Color(0xFF067758))
+                              : (isDark ? const Color(0xFFFFCB80) : const Color(0xFFA1500A)),
                         ),
                       ),
                     ),
@@ -1090,16 +1232,37 @@ class _WorkoutResultBody extends StatelessWidget {
               },
             ),
           ),
+          if (feedbackMessage != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+              decoration: BoxDecoration(
+                color: feedbackIsError
+                    ? (isDark ? const Color(0x36F87171) : const Color(0xFFFEE2E2))
+                    : (isDark ? const Color(0x2834D399) : const Color(0xFFDCFCE7)),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(
+                feedbackMessage!,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.4,
+                  color: feedbackIsError
+                      ? (isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B))
+                      : (isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534)),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 18),
-          if (result.isQualified) ...[
+          if (result.isQualified && !a03Blocked) ...[
             MochiGoldPillButton(
-              label: isLoggedIn
-                  ? (saveEnabled ? '保存本次记录（APP-12 接入）' : '去开启保存授权（APP-12 接入）')
-                  : '登录保存本次记录',
+              key: const Key('workout_result_save_btn'),
+              label: _primarySaveButtonLabel(),
               expand: true,
               height: 50,
               fontSize: 15,
-              onTap: onTapLoginSave,
+              onTap: (busy || confirmed) ? null : onTapLoginSave,
             ),
             const SizedBox(height: 12),
           ],

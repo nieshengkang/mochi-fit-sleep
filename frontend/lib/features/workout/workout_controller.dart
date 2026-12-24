@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/session/session_auth_state.dart';
 import '../../core/storage/local_kv_store.dart';
+import '../../core/sync/records_models.dart';
 import '../../core/time/beijing_clock.dart';
 import 'workout_models.dart';
 
@@ -45,6 +46,10 @@ class WorkoutController extends ChangeNotifier {
         (prev.isLoggedIn && next.isLoggedIn && prev.accountId != next.accountId);
     if (!next.canPersistRecovery || switchedOrLoggedOut) {
       await _clearPersistedSnapshot();
+      // Revoking consent mid-workout disqualifies automatic upload (E04).
+      if (_activeSession != null && !next.canPersistRecovery) {
+        _activeSession = _activeSession!.copyWith(saveEligibleAtStart: false);
+      }
     }
     if (switchedOrLoggedOut) {
       _pendingRecoveryPrompt = false;
@@ -130,6 +135,7 @@ class WorkoutController extends ChangeNotifier {
       startedAtUtc: nowUtc,
       accumulatedMs: 0,
       running: true,
+      saveEligibleAtStart: _authState.canPersistRecovery,
     );
     checkpoint();
     notifyListeners();
@@ -247,12 +253,27 @@ class WorkoutController extends ChangeNotifier {
     }
     final finalMs = currentElapsedMs();
     final elapsedSeconds = finalMs ~/ 1000;
+    final endReason = session.wasRecovered
+        ? WorkoutEndReason.recoveredStop
+        : (elapsedSeconds >= session.plannedSeconds
+            ? WorkoutEndReason.completed
+            : WorkoutEndReason.earlyStop);
+    final rawEnded = _clock.nowUtc();
+    final minEndedMs =
+        session.startedAtUtc.toUtc().millisecondsSinceEpoch + elapsedSeconds * 1000;
+    final endedAtUtc = rawEnded.millisecondsSinceEpoch < minEndedMs
+        ? DateTime.fromMillisecondsSinceEpoch(minEndedMs, isUtc: true)
+        : rawEnded;
     final result = WorkoutResult(
       sessionId: session.sessionId,
       spec: session.spec,
       origin: session.origin,
       startedAtUtc: session.startedAtUtc,
+      endedAtUtc: endedAtUtc,
       elapsedSeconds: elapsedSeconds,
+      endReason: endReason,
+      saveEligibleAtStart:
+          session.saveEligibleAtStart && _authState.canPersistRecovery,
     );
     _activeSession = null;
     _segmentStartMonotonic = null;
@@ -331,6 +352,8 @@ class WorkoutController extends ChangeNotifier {
       startedAtUtc: startedAt,
       accumulatedMs: snapshot.accumulatedMs,
       running: false,
+      saveEligibleAtStart: _authState.canPersistRecovery,
+      wasRecovered: true,
     );
     _segmentStartMonotonic = null;
     _lastCheckpointMonotonic = null;

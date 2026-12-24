@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/auth_controller.dart';
+import '../../core/sync/records_models.dart';
+import '../../core/sync/records_sync_controller.dart';
 import '../../core/theme/mochi_theme.dart';
 import '../../core/time/beijing_clock.dart';
 import '../../core/widgets/mochi_asset_image.dart';
@@ -12,11 +15,62 @@ class SportPage extends StatelessWidget {
   const SportPage({
     super.key,
     required this.clock,
+    this.authController,
+    this.syncController,
     required this.onStartWorkout,
   });
 
   final AppClock clock;
+  final AuthController? authController;
+  final RecordsSyncController? syncController;
   final ValueChanged<WorkoutType> onStartWorkout;
+
+  Future<void> _confirmDeleteWorkout(
+    BuildContext context,
+    BuildContext sheetContext,
+    WeeklyWorkoutItemModel item,
+    String dayKey,
+  ) async {
+    final sync = syncController;
+    if (sync == null) return;
+    final confirmed = await showDialog<bool>(
+      context: sheetContext,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除这条运动记录？'),
+        content: Text(
+          '${BeijingDateTime.dateLabelFromDayKey(dayKey)} · ${workoutTypeDisplayName(item.type)}（${BeijingDateTime.formatDurationChinese(item.seconds)}）\n'
+          '删除后将重新计算当日与本周统计，最后一条被删才会熄灭当天打卡；已获得的「冠军星光奖杯」不会被收回。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('保留记录'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('确认删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final outcome = await sync.deleteConfirmedWorkout(item.workoutId);
+    if (!sheetContext.mounted) return;
+    if (outcome.ok && context.mounted) {
+      Navigator.of(sheetContext).pop();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(outcome.message ?? '已删除运动记录')),
+        );
+    } else {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(outcome.message ?? '删除失败，统计未改变，请重试')),
+        );
+    }
+  }
 
   Future<void> _showDayDetailsSheet(
     BuildContext context, {
@@ -31,6 +85,18 @@ class SportPage extends StatelessWidget {
       useSafeArea: true,
       builder: (sheetContext) {
         final tokens = MochiThemeTokens.of(sheetContext);
+        final isLoggedIn = authController?.state.isLoggedIn ?? false;
+        final bucket = isLoggedIn
+            ? syncController?.weeklyWorkouts?.bucketForDay(dayKey)
+            : null;
+        final confirmedItems = List<WeeklyWorkoutItemModel>.from(
+          bucket?.items ?? const <WeeklyWorkoutItemModel>[],
+        )..sort((a, b) => b.startAtMs.compareTo(a.startAtMs));
+        final pendingItems = (isLoggedIn && syncController != null)
+            ? syncController!.pendingWorkoutsForDay(dayKey)
+            : const <PendingWorkoutSyncItem>[];
+        final isEmpty = confirmedItems.isEmpty && pendingItems.isEmpty;
+
         return SafeArea(
           top: false,
           child: SingleChildScrollView(
@@ -57,20 +123,88 @@ class SportPage extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                const Center(
-                  child: MochiAssetImage(
-                    'assets/images/ip_state_empty.webp',
-                    width: 88,
-                    height: 88,
+                if (confirmedItems.isNotEmpty) ...[
+                  Text(
+                    '已确认 ${confirmedItems.length} 次 · 共 ${BeijingDateTime.formatMmSs(bucket?.totalSeconds ?? 0)}',
+                    style: TextStyle(fontSize: 12.5, color: tokens.textSecondary),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  isToday ? '今天还没有保存运动记录' : '这天没有运动记录',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: tokens.textSecondary, fontSize: 13.5),
-                ),
+                  const SizedBox(height: 10),
+                  for (final item in confirmedItems) ...[
+                    MochiCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${workoutTypeDisplayName(item.type)} · ${BeijingDateTime.formatMmSs(item.seconds)}',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: tokens.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${WorkoutEndReason.fromWire(item.endReason).displayLabel} · 已确认',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: tokens.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => _confirmDeleteWorkout(
+                              context,
+                              sheetContext,
+                              item,
+                              dayKey,
+                            ),
+                            child: const Text('删除'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ],
+                if (pendingItems.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  for (final p in pendingItems) ...[
+                    MochiCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      child: Text(
+                        '待同步 · ${p.displayTitle} · ${BeijingDateTime.formatMmSs(p.seconds)}（暂不计入打卡）',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: tokens.amberText,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ],
+                if (isEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Center(
+                    child: MochiAssetImage(
+                      'assets/images/ip_state_empty.webp',
+                      width: 88,
+                      height: 88,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    isToday ? '今天还没有保存运动记录' : '这天没有运动记录',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: tokens.textSecondary, fontSize: 13.5),
+                  ),
+                ],
                 if (isToday) ...[
                   const SizedBox(height: 16),
                   MochiGoldPillButton(
@@ -93,10 +227,31 @@ class SportPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final listenables = <Listenable>[
+      ?authController,
+      ?syncController,
+    ];
+    if (listenables.isEmpty) {
+      return _buildBody(context);
+    }
+    return AnimatedBuilder(
+      animation: Listenable.merge(listenables),
+      builder: (context, _) => _buildBody(context),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
     final tokens = MochiThemeTokens.of(context);
     final bjt = BeijingDateTime.fromUtc(clock.nowUtc());
     final todayKey = bjt.dayKey;
     final weekKeys = BeijingDateTime.weekDayKeys(todayKey);
+    final isLoggedIn = authController?.state.isLoggedIn ?? false;
+    final weekly = isLoggedIn ? syncController?.weeklyWorkouts : null;
+    final hasPending = isLoggedIn && (syncController?.hasPendingWorkouts ?? false);
+    final checkedDays = weekly?.checkedDays ?? 0;
+    final totalMinutes = weekly?.totalMinutes ?? 0;
+    final maxDaySeconds = (weekly?.days ?? const <WeeklyDayBucketModel>[])
+        .fold<int>(0, (prev, d) => d.totalSeconds > prev ? d.totalSeconds : prev);
 
     return Scaffold(
       backgroundColor: tokens.pageBackground,
@@ -124,6 +279,7 @@ class SportPage extends StatelessWidget {
                 _WeekDotsStrip(
                   weekKeys: weekKeys,
                   todayKey: todayKey,
+                  weekly: weekly,
                   onTapDay: (dayKey, isToday) => _showDayDetailsSheet(
                     context,
                     dayKey: dayKey,
@@ -131,7 +287,11 @@ class SportPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                _WeeklyGoalCard(onStartWalk: () => onStartWorkout(WorkoutType.walk)),
+                _WeeklyGoalCard(
+                  checkedDays: checkedDays,
+                  hasPending: hasPending,
+                  onStartWalk: () => onStartWorkout(WorkoutType.walk),
+                ),
                 const SizedBox(height: 16),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
@@ -163,6 +323,10 @@ class SportPage extends StatelessWidget {
                 _WeeklyDurationCard(
                   weekKeys: weekKeys,
                   todayKey: todayKey,
+                  weekly: weekly,
+                  totalMinutes: totalMinutes,
+                  maxDaySeconds: maxDaySeconds,
+                  hasPending: hasPending,
                   onTapDay: (dayKey, isToday) => _showDayDetailsSheet(
                     context,
                     dayKey: dayKey,
@@ -182,11 +346,13 @@ class _WeekDotsStrip extends StatelessWidget {
   const _WeekDotsStrip({
     required this.weekKeys,
     required this.todayKey,
+    this.weekly,
     required this.onTapDay,
   });
 
   final List<String> weekKeys;
   final String todayKey;
+  final WeeklyWorkoutsModel? weekly;
   final void Function(String dayKey, bool isToday) onTapDay;
 
   @override
@@ -202,6 +368,7 @@ class _WeekDotsStrip extends StatelessWidget {
                 dayKey: key,
                 isToday: key == todayKey,
                 isFuture: key.compareTo(todayKey) > 0,
+                confirmedCount: weekly?.bucketForDay(key)?.items.length ?? 0,
                 tokens: tokens,
                 onTap: () => onTapDay(key, key == todayKey),
               ),
@@ -217,6 +384,7 @@ class _WeekDotCell extends StatelessWidget {
     required this.dayKey,
     required this.isToday,
     required this.isFuture,
+    required this.confirmedCount,
     required this.tokens,
     required this.onTap,
   });
@@ -224,6 +392,7 @@ class _WeekDotCell extends StatelessWidget {
   final String dayKey;
   final bool isToday;
   final bool isFuture;
+  final int confirmedCount;
   final MochiThemeTokens tokens;
   final VoidCallback onTap;
 
@@ -232,8 +401,10 @@ class _WeekDotCell extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final weekday = BeijingDateTime.weekdayLabelFromDayKey(dayKey);
     final dayNum = BeijingDateTime.dayNumberFromDayKey(dayKey);
-    final statusDesc = isFuture ? '未到' : '0 次运动';
+    final statusDesc = isFuture ? '未到' : '$confirmedCount 次运动';
+    final isChecked = !isFuture && confirmedCount > 0;
     final todayFill = isDark ? const Color(0xFFFFCF76) : const Color(0xFFF99B0A);
+    final checkedFill = isDark ? const Color(0x3632DDA6) : const Color(0xFFDBF7ED);
     final todayInk = isDark ? const Color(0xFF281B08) : Colors.white;
     final todayHalo = isDark ? const Color(0x95FFC669) : const Color(0xFFFFBB5A);
     final idleBorder = isDark ? const Color(0xFF7989AA) : const Color(0xFFCACDD5);
@@ -271,8 +442,10 @@ class _WeekDotCell extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: isToday ? todayFill : Colors.transparent,
-                    border: isToday
+                    color: isToday
+                        ? todayFill
+                        : (isChecked ? checkedFill : Colors.transparent),
+                    border: (isToday || isChecked)
                         ? null
                         : Border.all(
                             color: isFuture
@@ -304,8 +477,14 @@ class _WeekDotCell extends StatelessWidget {
 }
 
 class _WeeklyGoalCard extends StatelessWidget {
-  const _WeeklyGoalCard({required this.onStartWalk});
+  const _WeeklyGoalCard({
+    required this.checkedDays,
+    required this.hasPending,
+    required this.onStartWalk,
+  });
 
+  final int checkedDays;
+  final bool hasPending;
   final VoidCallback onStartWalk;
 
   @override
@@ -336,7 +515,7 @@ class _WeeklyGoalCard extends StatelessWidget {
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Text(
-                    '0',
+                    '$checkedDays',
                     style: TextStyle(
                       fontSize: 36,
                       height: 1.12,
@@ -358,10 +537,12 @@ class _WeeklyGoalCard extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '每次满 5 分钟就能打卡',
+                hasPending ? '有记录待同步 · 确认后点亮打卡' : '每次满 5 分钟就能打卡',
                 style: TextStyle(
                   fontSize: 12,
-                  color: isDark ? const Color(0xFFC7CEE4) : tokens.textSecondary,
+                  color: hasPending
+                      ? (isDark ? const Color(0xFFFFCB80) : const Color(0xFFA1500A))
+                      : (isDark ? const Color(0xFFC7CEE4) : tokens.textSecondary),
                 ),
               ),
               const SizedBox(height: 11),
@@ -521,17 +702,28 @@ class _WeeklyDurationCard extends StatelessWidget {
   const _WeeklyDurationCard({
     required this.weekKeys,
     required this.todayKey,
+    this.weekly,
+    required this.totalMinutes,
+    required this.maxDaySeconds,
+    required this.hasPending,
     required this.onTapDay,
   });
 
   final List<String> weekKeys;
   final String todayKey;
+  final WeeklyWorkoutsModel? weekly;
+  final int totalMinutes;
+  final int maxDaySeconds;
+  final bool hasPending;
   final void Function(String dayKey, bool isToday) onTapDay;
 
   @override
   Widget build(BuildContext context) {
     final tokens = MochiThemeTokens.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final subText = hasPending
+        ? '有记录待同步（暂不计入周总）'
+        : ((weekly?.totalSeconds ?? 0) > 0 ? '按开始日统计已确认运动' : '本周还没有运动记录');
     return MochiCard(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
       child: Column(
@@ -553,17 +745,19 @@ class _WeeklyDurationCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '本周还没有运动记录',
+                      subText,
                       style: TextStyle(
                         fontSize: 12,
-                        color: tokens.textSecondary,
+                        color: hasPending
+                            ? (isDark ? const Color(0xFFFFCB80) : const Color(0xFFA1500A))
+                            : tokens.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
               Text(
-                '0 分钟 ›',
+                '$totalMinutes 分钟 ›',
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
@@ -583,6 +777,8 @@ class _WeeklyDurationCard extends StatelessWidget {
                     dayKey: weekKeys[i],
                     isToday: weekKeys[i] == todayKey,
                     isFuture: weekKeys[i].compareTo(todayKey) > 0,
+                    daySeconds: weekly?.bucketForDay(weekKeys[i])?.totalSeconds ?? 0,
+                    maxDaySeconds: maxDaySeconds,
                     isMint: i.isOdd,
                     tokens: tokens,
                     onTap: () => onTapDay(weekKeys[i], weekKeys[i] == todayKey),
@@ -601,6 +797,8 @@ class _WeeklyBarColumn extends StatelessWidget {
     required this.dayKey,
     required this.isToday,
     required this.isFuture,
+    required this.daySeconds,
+    required this.maxDaySeconds,
     required this.isMint,
     required this.tokens,
     required this.onTap,
@@ -609,6 +807,8 @@ class _WeeklyBarColumn extends StatelessWidget {
   final String dayKey;
   final bool isToday;
   final bool isFuture;
+  final int daySeconds;
+  final int maxDaySeconds;
   final bool isMint;
   final MochiThemeTokens tokens;
   final VoidCallback onTap;
@@ -617,6 +817,12 @@ class _WeeklyBarColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final weekday = BeijingDateTime.weekdayLabelFromDayKey(dayKey);
+    final dayMinutes = daySeconds ~/ 60;
+    final barHeight = isFuture
+        ? 0.0
+        : (maxDaySeconds > 0 && daySeconds > 0
+            ? (46.0 * (daySeconds / maxDaySeconds)).clamp(8.0, 46.0)
+            : 4.0);
     final colors = isMint
         ? (isDark
             ? const <Color>[Color(0xFF70E8C6), Color(0x853DAEA6)]
@@ -633,7 +839,7 @@ class _WeeklyBarColumn extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              isFuture ? '' : '0',
+              isFuture ? '' : '$dayMinutes',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
@@ -652,7 +858,7 @@ class _WeeklyBarColumn extends StatelessWidget {
               ),
               child: Container(
                 width: 18,
-                height: isFuture ? 0 : 4,
+                height: barHeight,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,

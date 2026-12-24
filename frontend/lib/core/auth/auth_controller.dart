@@ -763,6 +763,19 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Applies a server-confirmed wardrobe snapshot (from equip or trophy unlock)
+  /// without mutating consent or login state.
+  Future<void> applyWardrobeSnapshot(WardrobeSummaryModel wardrobe) async {
+    if (!_state.isLoggedIn) {
+      return;
+    }
+    _state = _state.copyWith(wardrobe: wardrobe);
+    await _persistSessionSnapshot();
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
+
   /// Handles global `401 SESSION_INVALID` convergence from any downstream caller.
   Future<void> handleExternalSessionInvalid() async {
     if (!_state.isLoggedIn) {

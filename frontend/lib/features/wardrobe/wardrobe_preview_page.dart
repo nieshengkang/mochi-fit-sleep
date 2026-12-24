@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_controller.dart';
+import '../../core/sync/records_sync_controller.dart';
 import '../../core/theme/mochi_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/widgets/mochi_asset_image.dart';
@@ -72,19 +73,22 @@ const List<_OutfitPreviewItem> _kOutfitItems = <_OutfitPreviewItem>[
   ),
 ];
 
-/// 09 Wardrobe guest try-on preview (A01, single-select only).
+/// 09 Wardrobe single-select try-on & cloud equip save (A01, E02, G0 §2.5 / PRD §09).
+/// Equipping is strictly independent of `saveEnabled` and never auto-equips unlocked trophies.
 class WardrobePreviewPage extends StatefulWidget {
   const WardrobePreviewPage({
     super.key,
     required this.themeController,
     required this.onBack,
     this.authController,
+    this.syncController,
     this.onRequestLogin,
   });
 
   final ThemeController themeController;
   final VoidCallback onBack;
   final AuthController? authController;
+  final RecordsSyncController? syncController;
   final VoidCallback? onRequestLogin;
 
   @override
@@ -93,15 +97,72 @@ class WardrobePreviewPage extends StatefulWidget {
 
 class _WardrobePreviewPageState extends State<WardrobePreviewPage> {
   String _selectedId = _kOutfitItems.first.id;
+  String? _feedbackMessage;
+  bool _feedbackIsError = false;
 
   _OutfitPreviewItem get _selected =>
       _kOutfitItems.firstWhere((e) => e.id == _selectedId);
 
+  Future<void> _handleSaveOutfit() async {
+    final auth = widget.authController;
+    final sync = widget.syncController;
+    final isLoggedIn = auth?.state.isLoggedIn ?? false;
+    if (!isLoggedIn) {
+      if (widget.onRequestLogin != null) {
+        widget.onRequestLogin!();
+      } else {
+        showHonestBoundaryNotice(
+          context,
+          title: '游客试穿预览',
+          message: '游客可单选试穿已解锁装扮；保存当前穿戴需登录后校验归属权。',
+        );
+      }
+      return;
+    }
+    if (sync == null) {
+      showHonestBoundaryNotice(
+        context,
+        title: '装扮保存暂不可用',
+        message: '当前页面未注入同步服务，已保留试穿预览。',
+      );
+      return;
+    }
+    final outcome = await sync.equipOutfit(_selectedId);
+    if (!mounted) return;
+    setState(() {
+      _feedbackMessage = outcome.message ?? (outcome.ok ? '已保存当前装扮。' : '装扮保存失败，已保留原穿戴。');
+      _feedbackIsError = !outcome.ok;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final listenables = <Listenable>[
+      if (widget.authController != null) widget.authController!,
+      if (widget.syncController != null) widget.syncController!,
+    ];
+    if (listenables.isEmpty) {
+      return _buildContent(context);
+    }
+    return AnimatedBuilder(
+      animation: Listenable.merge(listenables),
+      builder: (context, _) => _buildContent(context),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     final tokens = MochiThemeTokens.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final current = _selected;
+    final authState = widget.authController?.state;
+    final isLoggedIn = authState?.isLoggedIn ?? false;
+    final wardrobe = authState?.wardrobe;
+    final trophyUnlocked = wardrobe?.trophy.unlocked ?? false;
+    final unlockedCount = wardrobe?.unlockedOutfits.length ?? 5;
+    final equippedId = isLoggedIn ? (wardrobe?.equippedOutfit ?? 'moon_collar') : null;
+    final saving = widget.syncController?.equippingOutfit ?? false;
+    final currentUnlocked = !current.requiresTrophy || trophyUnlocked;
+    final currentEquipped = equippedId == current.id;
 
     return PopScope(
       canPop: false,
@@ -120,7 +181,7 @@ class _WardrobePreviewPageState extends State<WardrobePreviewPage> {
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           ),
           title: Text(
-            '煤球装扮 · 5 / 6',
+            '煤球装扮 · $unlockedCount / 6',
             style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
@@ -143,6 +204,28 @@ class _WardrobePreviewPageState extends State<WardrobePreviewPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (_feedbackMessage != null) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: _feedbackIsError
+                            ? (isDark ? const Color(0x36F87171) : const Color(0xFFFEE2E2))
+                            : (isDark ? const Color(0x2834D399) : const Color(0xFFDCFCE7)),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        _feedbackMessage!,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.4,
+                          color: _feedbackIsError
+                              ? (isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B))
+                              : (isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   MochiWarmCard(
                     padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
                     child: Column(
@@ -177,8 +260,11 @@ class _WardrobePreviewPageState extends State<WardrobePreviewPage> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
                           children: [
                             Text(
                               current.name,
@@ -188,21 +274,22 @@ class _WardrobePreviewPageState extends State<WardrobePreviewPage> {
                                 color: tokens.textPrimary,
                               ),
                             ),
-                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: current.requiresTrophy
+                                color: !currentUnlocked
                                     ? (isDark ? const Color(0x22FBA747) : const Color(0xFFFFF0D7))
                                     : (isDark ? const Color(0x2132DDA6) : const Color(0xFFDBF7ED)),
                                 borderRadius: BorderRadius.circular(99),
                               ),
                               child: Text(
-                                current.requiresTrophy ? '待解锁' : '已解锁',
+                                !currentUnlocked
+                                    ? '待解锁'
+                                    : (currentEquipped ? '当前穿戴' : '已解锁'),
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w700,
-                                  color: current.requiresTrophy
+                                  color: !currentUnlocked
                                       ? (isDark ? const Color(0xFFFFCB80) : const Color(0xFFA1500A))
                                       : (isDark ? const Color(0xFF83EFCB) : const Color(0xFF067758)),
                                 ),
@@ -212,7 +299,7 @@ class _WardrobePreviewPageState extends State<WardrobePreviewPage> {
                         ),
                         const SizedBox(height: 5),
                         Text(
-                          current.requiresTrophy
+                          !currentUnlocked
                               ? '未解锁 · 仅预览条件：${current.description}'
                               : current.description,
                           textAlign: TextAlign.center,
@@ -239,6 +326,13 @@ class _WardrobePreviewPageState extends State<WardrobePreviewPage> {
                     itemBuilder: (context, index) {
                       final item = _kOutfitItems[index];
                       final selected = item.id == _selectedId;
+                      final unlocked = !item.requiresTrophy || trophyUnlocked;
+                      final equipped = equippedId == item.id;
+                      final badgeText = !unlocked
+                          ? '待解锁'
+                          : (equipped
+                              ? (selected ? '已穿戴' : '当前穿戴')
+                              : (selected ? '试穿中' : '已解锁'));
                       return Semantics(
                         button: true,
                         selected: selected,
@@ -272,13 +366,13 @@ class _WardrobePreviewPageState extends State<WardrobePreviewPage> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                item.requiresTrophy ? '待解锁' : (selected ? '试穿中' : '已解锁'),
+                                badgeText,
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w600,
-                                  color: item.requiresTrophy
+                                  color: !unlocked
                                       ? (isDark ? const Color(0xFFFFCB80) : const Color(0xFFA1500A))
-                                      : selected
+                                      : (selected || equipped)
                                           ? (isDark ? const Color(0xFFFFCF76) : tokens.amberText)
                                           : tokens.textTertiary,
                                 ),
@@ -291,26 +385,23 @@ class _WardrobePreviewPageState extends State<WardrobePreviewPage> {
                   ),
                   const SizedBox(height: 16),
                   MochiGoldPillButton(
-                    label: '保存当前装扮',
+                    key: const Key('wardrobe_save_btn'),
+                    label: saving
+                        ? '正在保存装扮…'
+                        : (_feedbackIsError ? '重试保存当前装扮' : '保存当前装扮'),
                     expand: true,
                     height: 50,
                     fontSize: 15,
-                    onTap: () {
-                      final isLoggedIn =
-                          widget.authController?.state.isLoggedIn ?? false;
-                      if (!isLoggedIn && widget.onRequestLogin != null) {
-                        widget.onRequestLogin!();
-                        return;
-                      }
-                      showHonestBoundaryNotice(
-                        context,
-                        title: isLoggedIn ? '装扮保存待同步接线' : '游客试穿预览',
-                        message: isLoggedIn
-                            ? '当前已登录；装扮穿戴保存接口（独立于记录保存开关校验归属权）将在 APP-12 接入。'
-                            : '游客可单选试穿已解锁装扮；保存当前穿戴需登录后校验归属权。',
-                      );
-                    },
+                    onTap: saving ? null : _handleSaveOutfit,
                   ),
+                  if (isLoggedIn) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '保存装扮仅校验登录态与物品归属权，不依赖「个人记录保存」开关。',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 11.5, color: tokens.textTertiary),
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -169,7 +169,7 @@ class SleepSessionResult {
       case SleepSaveOutcome.ineligibleGuestOrRevoked:
         return '这段播放未保存';
       case SleepSaveOutcome.pendingLocalIntegration:
-        return '听雨时长已达标（待账号与同步模块接入保存）';
+        return '听雨时长已达标，正在同步保存';
     }
   }
 }

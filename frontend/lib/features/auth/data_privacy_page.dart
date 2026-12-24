@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_controller.dart';
+import '../../core/sync/records_sync_controller.dart';
 import '../../core/theme/mochi_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/widgets/mochi_icons.dart';
@@ -16,12 +17,14 @@ class DataPrivacyPage extends StatefulWidget {
     required this.themeController,
     required this.onBack,
     required this.onOpenLogin,
+    this.syncController,
   });
 
   final AuthController authController;
   final ThemeController themeController;
   final VoidCallback onBack;
   final VoidCallback onOpenLogin;
+  final RecordsSyncController? syncController;
 
   @override
   State<DataPrivacyPage> createState() => _DataPrivacyPageState();
@@ -32,12 +35,60 @@ class _DataPrivacyPageState extends State<DataPrivacyPage> {
   bool _feedbackIsError = false;
 
   Future<void> _toggleSaveConsent(bool nextValue) async {
+    final sync = widget.syncController;
+    if (!nextValue && sync != null) {
+      final pendingCount = sync.totalPendingCount;
+      if (pendingCount > 0 && !sync.revocationFrozen) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('关闭个人记录保存？'),
+            content: Text(
+              '当前有 $pendingCount 条待同步记录将被丢弃，且立即停止后续写入；'
+              '已确认保存的历史记录与已获权益不会丢失，仍可查看与删除。',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('继续开启'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('关闭并丢弃待同步'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true) return;
+      }
+      final outcome = await sync.revokeSaveConsentWithFreeze();
+      if (!mounted) return;
+      setState(() {
+        _feedbackMessage = outcome.message ??
+            (outcome.ok ? '已关闭个人记录保存。' : '撤回保存授权失败，队列已冻结，请重试撤回。');
+        _feedbackIsError = !outcome.ok;
+      });
+      return;
+    }
+
     final outcome = await widget.authController.updateSaveConsent(
       saveEnabled: nextValue,
     );
     if (!mounted) return;
     setState(() {
       _feedbackMessage = outcome.message ?? (outcome.ok ? '授权已更新。' : '授权更新失败。');
+      _feedbackIsError = !outcome.ok;
+    });
+  }
+
+  Future<void> _retryRevoke() async {
+    final sync = widget.syncController;
+    if (sync == null) return;
+    final outcome = await sync.revokeSaveConsentWithFreeze();
+    if (!mounted) return;
+    setState(() {
+      _feedbackMessage = outcome.message ??
+          (outcome.ok ? '已关闭个人记录保存并清空待同步队列。' : '撤回仍未完成，请稍后重试撤回。');
       _feedbackIsError = !outcome.ok;
     });
   }
@@ -57,12 +108,14 @@ class _DataPrivacyPageState extends State<DataPrivacyPage> {
       animation: Listenable.merge(<Listenable>[
         widget.authController,
         widget.themeController,
+        if (widget.syncController != null) widget.syncController!,
       ]),
       builder: (context, _) {
         final tokens = MochiThemeTokens.of(context);
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final auth = widget.authController.state;
         final busy = widget.authController.isBusy;
+        final frozen = widget.syncController?.revocationFrozen ?? false;
 
         return PopScope(
           canPop: false,
@@ -189,12 +242,32 @@ class _DataPrivacyPageState extends State<DataPrivacyPage> {
                                 Switch(
                                   key: const Key('privacy_save_consent_switch'),
                                   value: auth.isLoggedIn && auth.saveEnabled,
-                                  onChanged: (!auth.isLoggedIn || busy)
+                                  onChanged: (!auth.isLoggedIn || busy || frozen)
                                       ? null
                                       : _toggleSaveConsent,
                                 ),
                               ],
                             ),
+                            if (frozen) ...[
+                              const SizedBox(height: 10),
+                              MochiGoldPillButton(
+                                key: const Key('privacy_retry_revoke_btn'),
+                                label: busy ? '正在重试撤回…' : '重试撤回保存授权',
+                                expand: true,
+                                height: 42,
+                                onTap: busy ? null : _retryRevoke,
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '撤回授权未完成，待同步队列已冻结，暂停上传任何业务记录。',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isDark
+                                      ? const Color(0xFFFCA5A5)
+                                      : const Color(0xFF991B1B),
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 10),
                             Text(
                               '• 开启后仅同步之后新产生的有效运动（≥ 300 秒）、助眠与晨记，绝不追溯上传历史游客体验数据。\n'

@@ -2,7 +2,10 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/auth_controller.dart';
+import '../../core/sync/records_sync_controller.dart';
 import '../../core/theme/mochi_theme.dart';
+import '../../core/time/beijing_clock.dart';
 import '../../core/widgets/mochi_asset_image.dart';
 import '../../core/widgets/mochi_icons.dart';
 import '../../core/widgets/mochi_surfaces.dart';
@@ -15,19 +18,29 @@ class HomePage extends StatelessWidget {
   const HomePage({
     super.key,
     required this.controller,
+    this.authController,
+    this.syncController,
+    this.clock,
     required this.onOpenSportTab,
     required this.onOpenSleepTab,
     required this.onOpenSleepPlayer,
     required this.onOpenSleepReport,
     required this.onStartWalkWorkout,
+    this.onOpenLogin,
+    this.onOpenRecords,
   });
 
   final HomeController controller;
+  final AuthController? authController;
+  final RecordsSyncController? syncController;
+  final AppClock? clock;
   final VoidCallback onOpenSportTab;
   final VoidCallback onOpenSleepTab;
   final VoidCallback onOpenSleepPlayer;
   final VoidCallback onOpenSleepReport;
   final VoidCallback onStartWalkWorkout;
+  final VoidCallback? onOpenLogin;
+  final VoidCallback? onOpenRecords;
 
   Future<void> _showWalkSafetyDialog(BuildContext context) {
     return showDialog<void>(
@@ -86,10 +99,35 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: controller,
+      animation: Listenable.merge(<Listenable>[
+        controller,
+        ?authController,
+        ?syncController,
+      ]),
       builder: (context, _) {
         final tokens = MochiThemeTokens.of(context);
-        final resolution = controller.currentResolution();
+        final isLoggedIn = authController?.state.isLoggedIn ?? false;
+        final summary = isLoggedIn ? syncController?.homeSummary : null;
+        final todayCount = summary?.todayWorkoutCount ?? 0;
+        final todayMinutes = summary?.todayWorkoutMinutes ?? 0;
+        final todayPending = (isLoggedIn && syncController != null && clock != null)
+            ? syncController!.pendingWorkoutsCountForDay(
+                BeijingDateTime.fromUtc(clock!.nowUtc()).dayKey,
+              )
+            : 0;
+        final workoutFootLabel = todayPending > 0
+            ? (todayCount > 0
+                ? '今天 $todayMinutes 分钟 · 待同步 $todayPending'
+                : '有 $todayPending 条记录待同步')
+            : (todayCount > 0
+                ? '今天 $todayCount 次 · $todayMinutes 分钟'
+                : ((syncController?.workoutCountSummary?.count ?? 0) > 0
+                    ? '今天动一动'
+                    : '开始第一次运动'));
+        final resolution = controller.currentResolution(
+          todayJournalMood: summary?.todayJournal?.mood,
+          todayValidWorkoutCount: todayCount,
+        );
         final companion = controller.companionLook(isEvening: resolution.isEvening);
 
         return Scaffold(
@@ -125,7 +163,7 @@ class HomePage extends StatelessWidget {
                               : tokens.mint,
                           footColor: tokens.mintText,
                           assetPath: 'assets/images/ip_sport_warmup.webp',
-                          footLabel: '开始第一次运动',
+                          footLabel: workoutFootLabel,
                           onTap: onOpenSportTab,
                         );
                         final rightCard = _DuoRingCard(
@@ -168,14 +206,30 @@ class HomePage extends StatelessWidget {
                     const SizedBox(height: 12),
                     _SlimActionCard(
                       icon: const MochiIcon(MochiIconName.saved, size: 24),
-                      title: '登录管理我的记录',
-                      subtitle: '游客可自由体验，保存记录需先登录',
-                      onTap: () => showHonestBoundaryNotice(
-                        context,
-                        title: '暂未开通登录保存',
-                        message:
-                            '当前为游客体验模式，可自由体验首页、运动计时与装扮试穿；账号登录与云端记录保存将在后续版本接入。',
-                      ),
+                      title: isLoggedIn ? '查看我的记录' : '登录管理我的记录',
+                      subtitle: isLoggedIn
+                          ? (todayPending > 0
+                              ? '有 $todayPending 条记录待同步确认'
+                              : '查看已确认的运动、助眠与晨记')
+                          : '游客可自由体验，保存记录需先登录',
+                      onTap: () {
+                        if (isLoggedIn) {
+                          if (onOpenRecords != null) {
+                            onOpenRecords!();
+                          }
+                          return;
+                        }
+                        if (onOpenLogin != null) {
+                          onOpenLogin!();
+                        } else {
+                          showHonestBoundaryNotice(
+                            context,
+                            title: '暂未开通登录保存',
+                            message:
+                                '当前为游客体验模式，可自由体验首页、运动计时与装扮试穿；账号登录与云端记录保存将在后续版本接入。',
+                          );
+                        }
+                      },
                     ),
                   ],
                 ),
