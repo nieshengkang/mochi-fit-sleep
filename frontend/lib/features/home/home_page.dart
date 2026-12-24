@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_controller.dart';
+import '../../core/journal/journal_controller.dart';
+import '../../core/journal/journal_models.dart';
 import '../../core/sync/records_sync_controller.dart';
 import '../../core/theme/mochi_theme.dart';
 import '../../core/time/beijing_clock.dart';
@@ -20,6 +22,7 @@ class HomePage extends StatelessWidget {
     required this.controller,
     this.authController,
     this.syncController,
+    this.journalController,
     this.clock,
     required this.onOpenSportTab,
     required this.onOpenSleepTab,
@@ -27,12 +30,14 @@ class HomePage extends StatelessWidget {
     required this.onOpenSleepReport,
     required this.onStartWalkWorkout,
     this.onOpenLogin,
+    this.onOpenLoginForJournal,
     this.onOpenRecords,
   });
 
   final HomeController controller;
   final AuthController? authController;
   final RecordsSyncController? syncController;
+  final JournalController? journalController;
   final AppClock? clock;
   final VoidCallback onOpenSportTab;
   final VoidCallback onOpenSleepTab;
@@ -40,6 +45,7 @@ class HomePage extends StatelessWidget {
   final VoidCallback onOpenSleepReport;
   final VoidCallback onStartWalkWorkout;
   final VoidCallback? onOpenLogin;
+  final Future<bool> Function()? onOpenLoginForJournal;
   final VoidCallback? onOpenRecords;
 
   Future<void> _showWalkSafetyDialog(BuildContext context) {
@@ -88,12 +94,61 @@ class HomePage extends StatelessWidget {
     }
   }
 
-  Future<void> _handleGuestMorningMoodTap(BuildContext context, String moodLabel) {
-    return showHonestBoundaryNotice(
-      context,
-      title: '需要登录保存晨记',
-      message: '当前为游客体验模式，暂未开通账号登录与晨记保存（你刚点了「$moodLabel」）。可先点「今天先跳过」收起晨间提问。',
-    );
+  Future<void> _handleMorningMoodTap(
+    BuildContext context,
+    String moodLabel,
+    String todayKey,
+  ) async {
+    final mood = switch (moodLabel) {
+      '睡得不错' => JournalMood.good,
+      '没休息好' => JournalMood.poor,
+      _ => JournalMood.fine,
+    };
+    final jc = journalController;
+    final auth = authController?.state;
+    final isLoggedIn = auth?.isLoggedIn ?? false;
+
+    if (!isLoggedIn) {
+      if (jc != null) {
+        jc.stageMood(todayKey, mood);
+      }
+      if (onOpenLoginForJournal != null) {
+        await onOpenLoginForJournal!();
+        return;
+      }
+      if (!context.mounted) return;
+      await showHonestBoundaryNotice(
+        context,
+        title: '需要登录保存晨记',
+        message:
+            '当前为游客体验模式，暂未登录保存晨记（已临时记下「$moodLabel」）。可先点「今天先跳过」收起晨间提问。',
+      );
+      return;
+    }
+
+    if (jc == null) {
+      onOpenSleepReport();
+      return;
+    }
+
+    if (!(auth?.saveEnabled ?? false)) {
+      jc.stageMood(todayKey, mood);
+      onOpenSleepReport();
+      return;
+    }
+
+    final outcome = await jc.saveMoodForDay(todayKey, mood);
+    if (!context.mounted) return;
+    if (!outcome.ok) {
+      jc.selectWakeDay(todayKey);
+      onOpenSleepReport();
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text('已记下今天：${mood.label}')),
+      );
   }
 
   @override
@@ -103,17 +158,22 @@ class HomePage extends StatelessWidget {
         controller,
         ?authController,
         ?syncController,
+        ?journalController,
       ]),
       builder: (context, _) {
         final tokens = MochiThemeTokens.of(context);
         final isLoggedIn = authController?.state.isLoggedIn ?? false;
+        final todayKey = clock != null
+            ? BeijingDateTime.fromUtc(clock!.nowUtc()).dayKey
+            : (journalController?.todayDayKey ?? '');
         final summary = isLoggedIn ? syncController?.homeSummary : null;
+        final confirmedTodayJournal = isLoggedIn
+            ? (journalController?.confirmedForDay(todayKey) ?? summary?.todayJournal)
+            : null;
         final todayCount = summary?.todayWorkoutCount ?? 0;
         final todayMinutes = summary?.todayWorkoutMinutes ?? 0;
         final todayPending = (isLoggedIn && syncController != null && clock != null)
-            ? syncController!.pendingWorkoutsCountForDay(
-                BeijingDateTime.fromUtc(clock!.nowUtc()).dayKey,
-              )
+            ? syncController!.pendingWorkoutsCountForDay(todayKey)
             : 0;
         final workoutFootLabel = todayPending > 0
             ? (todayCount > 0
@@ -124,8 +184,13 @@ class HomePage extends StatelessWidget {
                 : ((syncController?.workoutCountSummary?.count ?? 0) > 0
                     ? '今天动一动'
                     : '开始第一次运动'));
+        final journalFootLabel = confirmedTodayJournal != null
+            ? (confirmedTodayJournal.bedDurationMin != null
+                ? '${confirmedTodayJournal.moodLabel} · ${formatJournalBedDurationChinese(confirmedTodayJournal.bedDurationMin!)}'
+                : '${confirmedTodayJournal.moodLabel} · 查看晨记')
+            : '记下醒来感受';
         final resolution = controller.currentResolution(
-          todayJournalMood: summary?.todayJournal?.mood,
+          todayJournalMood: confirmedTodayJournal?.mood,
           todayValidWorkoutCount: todayCount,
         );
         final companion = controller.companionLook(isEvening: resolution.isEvening);
@@ -147,7 +212,8 @@ class HomePage extends StatelessWidget {
                       companion: companion,
                       onPokeCompanion: controller.pokeCompanion,
                       onHeroAction: () => _handleHeroAction(context, resolution),
-                      onSelectMood: (label) => _handleGuestMorningMoodTap(context, label),
+                      onSelectMood: (label) =>
+                          _handleMorningMoodTap(context, label, resolution.dayKey),
                       onSkipMorning: controller.skipMorningPromptForToday,
                     ),
                     const SizedBox(height: 14),
@@ -174,7 +240,7 @@ class HomePage extends StatelessWidget {
                               : tokens.lavender,
                           footColor: tokens.lavenderText,
                           assetPath: 'assets/images/ip_sleep_drowsy.webp',
-                          footLabel: '记下醒来感受',
+                          footLabel: journalFootLabel,
                           onTap: onOpenSleepReport,
                         );
                         if (narrow) {

@@ -2,12 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/audio/sleep_audio_controller.dart';
 import '../../core/audio/sleep_audio_models.dart';
+import '../../core/journal/journal_controller.dart';
+import '../../core/journal/journal_models.dart';
 import '../../core/sync/records_sync_controller.dart';
 import '../../core/theme/mochi_theme.dart';
 import '../../core/time/beijing_clock.dart';
 import '../../core/widgets/mochi_asset_image.dart';
 import '../../core/widgets/mochi_icons.dart';
 import '../../core/widgets/mochi_surfaces.dart';
+import 'journal_seven_day_strip.dart';
 
 /// 04 Sleep Overview (A01, B09, C01, C02, C07): starry night hero, live shared
 /// mini-player card, 10-min stretch entry, and 7-day morning recap preview.
@@ -16,6 +19,7 @@ class SleepOverviewPage extends StatelessWidget {
     super.key,
     required this.sleepAudioController,
     this.syncController,
+    this.journalController,
     required this.onOpenSleepPlayer,
     required this.onStartStretchWorkout,
     required this.onOpenSleepReport,
@@ -24,6 +28,7 @@ class SleepOverviewPage extends StatelessWidget {
 
   final SleepAudioController sleepAudioController;
   final RecordsSyncController? syncController;
+  final JournalController? journalController;
   final VoidCallback onOpenSleepPlayer;
   final VoidCallback onStartStretchWorkout;
   final VoidCallback onOpenSleepReport;
@@ -83,12 +88,23 @@ class SleepOverviewPage extends StatelessWidget {
       animation: Listenable.merge(<Listenable>[
         sleepAudioController,
         ?syncController,
+        ?journalController,
       ]),
       builder: (context, _) {
         final hasLiveSession = sleepAudioController.hasActiveSession &&
             !sleepAudioController.isEnded;
         final stretchLabel = hasLiveSession ? '拉伸 10 分钟' : '先拉伸 10 分钟';
         final homeSummary = syncController?.homeSummary;
+        final todayKey = journalController?.todayDayKey;
+        final todayJournal = (todayKey != null
+                ? journalController?.confirmedForDay(todayKey)
+                : null) ??
+            homeSummary?.todayJournal;
+        final journalHeadline = todayJournal != null
+            ? (todayJournal.bedDurationMin != null
+                ? '今天：${todayJournal.moodLabel} · 卧床 ${formatJournalBedDurationChinese(todayJournal.bedDurationMin!)}'
+                : '今天：${todayJournal.moodLabel}')
+            : '昨晚休息得怎么样？';
         final nightParts = <String>[];
         if ((homeSummary?.nightStretchSeconds ?? 0) > 0) {
           nightParts.add('睡前拉伸 ${homeSummary!.nightStretchMinutes} 分钟');
@@ -98,7 +114,10 @@ class SleepOverviewPage extends StatelessWidget {
         }
         final nightRecapSubtitle = nightParts.isNotEmpty
             ? '已确认回顾：${nightParts.join(' · ')}'
-            : '暂无保存记录 · 选个感受记下这一晚';
+            : (todayJournal != null
+                ? '昨晚暂无已确认的睡前拉伸或听雨记录'
+                : '暂无保存记录 · 选个感受记下这一晚');
+        final sevenDayPoints = journalController?.sevenDayPoints;
         return Scaffold(
       backgroundColor: pageBg,
       body: Stack(
@@ -392,7 +411,7 @@ class SleepOverviewPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          '昨晚休息得怎么样？',
+                          journalHeadline,
                           style: TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w600,
@@ -405,29 +424,36 @@ class SleepOverviewPage extends StatelessWidget {
                           style: TextStyle(fontSize: 12, color: cardSubInk),
                         ),
                         const SizedBox(height: 14),
-                        SizedBox(
-                          height: 36,
-                          child: CustomPaint(
-                            painter: _NightBaselineWavePainter(useNight: useNight),
+                        if (sevenDayPoints != null)
+                          JournalSevenDayStrip(
+                            points: sevenDayPoints,
+                            useNight: useNight,
+                          )
+                        else ...[
+                          SizedBox(
+                            height: 36,
+                            child: CustomPaint(
+                              painter: _NightBaselineWavePainter(useNight: useNight),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            for (final label in const ['六', '日', '一', '二', '三', '四', '今'])
-                              Text(
-                                label,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: label == '今' ? FontWeight.w700 : FontWeight.w500,
-                                  color: label == '今'
-                                      ? (useNight ? const Color(0xFFFFCE7B) : tokens.amberText)
-                                      : (useNight ? const Color(0xFFC3CCE3) : tokens.textSecondary),
+                          const SizedBox(height: 6),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              for (final label in const ['六', '日', '一', '二', '三', '四', '今'])
+                                Text(
+                                  label,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: label == '今' ? FontWeight.w700 : FontWeight.w500,
+                                    color: label == '今'
+                                        ? (useNight ? const Color(0xFFFFCE7B) : tokens.amberText)
+                                        : (useNight ? const Color(0xFFC3CCE3) : tokens.textSecondary),
+                                  ),
                                 ),
-                              ),
-                          ],
-                        ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: 6),
                         Text(
                           '近七天醒来感受',
