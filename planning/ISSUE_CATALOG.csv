@@ -12,4 +12,5 @@ APP-10,客户端账号与隐私,frontend,2,P1,DONE,APP-07 APP-08 APP-09,CCR-2026
 APP-11,活动保存与衣橱权益,backend,2,P1,DONE,APP-09 GC,A03 B05 B06 B08 B11 C05 C06 E01 E02 E03 E05,PR#9 (0c2f3c5) · CI #50639372187/#50639812677（隔离 MySQL 8.4 双连接 T1–T4/T6–T8 与 0002 回环全过）,progress/2026-12-18/p1-app/issues.md#app-11
 APP-12,记录同步与结果展示,frontend,2,P1,DONE,APP-10 APP-11,A03 B05 B06 B08 B11 C06 E01 E02 E03 E04 E05 E06,PR#15 (74540ca) · CI #51557560259/#51573538675（真实后端与双端弱网/重启联调待后续阶段执行）,progress/2026-12-18/p1-app/issues.md#app-12
 APP-13,晨记和回顾服务,backend,2,P1,DONE,APP-11 GC,Q04 D01 D02 D03 D04 D05 D06 D07 D08 D09 D10,PR#11 (072363d) · CI #50706151232/#50706464660（隔离 MySQL 8.4 双连接 T5 与 0003 回环/D01–D10/Q04 全过）,progress/2026-12-18/p1-app/issues.md#app-13
-APP-14,晨记编辑与七日趋势,frontend,2,P1,READY,APP-12 APP-13,A06 A07 D01 D02 D03 D04 D05 D06 D07 D08 D09 D10,,progress/2026-12-18/p1-app/issues.md#app-14
+APP-14,晨记编辑与七日趋势,frontend,2,P1,DONE,APP-12 APP-13,A06 A07 D01 D02 D03 D04 D05 D06 D07 D08 D09 D10,PR#17 (0bb9272) · CI #51583476362/#51586886965（真实后端与双端真机验收归属 APP-16）,progress/2026-12-18/p1-app/issues.md#app-14
+APP-16,基础闭环集成验收,qa,2,P1,READY,APP-14 APP-04,PRD13 Q01 Q02 Q03 Q04 Q05 Q06,,progress/2026-12-18/p1-app/issues.md#app-16
