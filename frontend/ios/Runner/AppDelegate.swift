@@ -532,15 +532,26 @@ private final class MochiKeychainStoreBridge {
 
   private func write(key: String, value: String) -> Bool {
     guard let data = value.data(using: .utf8) else { return false }
-    delete(key: key)
-    let query: [String: Any] = [
+    let baseQuery: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: serviceName,
       kSecAttrAccount as String: key,
+    ]
+    let updateAttributes: [String: Any] = [
       kSecValueData as String: data,
       kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
     ]
-    return SecItemAdd(query as CFDictionary, nil) == errSecSuccess
+    let updateStatus = SecItemUpdate(baseQuery as CFDictionary, updateAttributes as CFDictionary)
+    if updateStatus == errSecSuccess {
+      return true
+    }
+    if updateStatus != errSecItemNotFound {
+      return false
+    }
+    var addQuery = baseQuery
+    addQuery[kSecValueData as String] = data
+    addQuery[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+    return SecItemAdd(addQuery as CFDictionary, nil) == errSecSuccess
   }
 
   private func delete(key: String) {
@@ -616,6 +627,7 @@ private final class MochiAppleSignInBridge: NSObject, ASAuthorizationControllerD
   private let channelName = "com.mochi.fitsleep/apple_auth"
   private var channel: FlutterMethodChannel?
   private var pendingResult: FlutterResult?
+  private var activeController: ASAuthorizationController?
 
   func attach(binaryMessenger: FlutterBinaryMessenger) {
     let mc = FlutterMethodChannel(name: channelName, binaryMessenger: binaryMessenger)
@@ -655,6 +667,7 @@ private final class MochiAppleSignInBridge: NSObject, ASAuthorizationControllerD
     let controller = ASAuthorizationController(authorizationRequests: [request])
     controller.delegate = self
     controller.presentationContextProvider = self
+    activeController = controller
     controller.performRequests()
   }
 
@@ -678,6 +691,7 @@ private final class MochiAppleSignInBridge: NSObject, ASAuthorizationControllerD
   ) {
     guard let reply = pendingResult else { return }
     pendingResult = nil
+    activeController = nil
     guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
           let tokenData = credential.identityToken,
           let tokenString = String(data: tokenData, encoding: .utf8),
@@ -700,6 +714,7 @@ private final class MochiAppleSignInBridge: NSObject, ASAuthorizationControllerD
   ) {
     guard let reply = pendingResult else { return }
     pendingResult = nil
+    activeController = nil
     let nsError = error as NSError
     if nsError.domain == ASAuthorizationError.errorDomain,
        let code = ASAuthorizationError.Code(rawValue: nsError.code) {

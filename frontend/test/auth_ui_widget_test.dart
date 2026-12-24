@@ -269,4 +269,55 @@ void main() {
     expect(find.text('账号注销进度'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('WeChat deep-link callback automatically closes AuthEntryPage and returns to Profile logged in with saveEnabled=false', (
+    WidgetTester tester,
+  ) async {
+    final clock = FakeAppClock.fromBeijing(2026, 12, 21, 18, 0);
+    final secureStore = InMemoryAuthSecureStore();
+    final gateway = StubMochiAuthGateway(
+      nowMsProvider: () => clock.nowUtc().millisecondsSinceEpoch,
+    );
+    final bridge = StubAuthPlatformBridge(supportsApple: false);
+    addTearDown(bridge.dispose);
+
+    await tester.pumpWidget(
+      MochiFitSleepApp(
+        clock: clock,
+        store: InMemoryKeyValueStore(),
+        authSecureStore: secureStore,
+        authGateway: gateway,
+        authPlatformBridge: bridge,
+        enableBoundaryTimer: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('我的'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('profile_identity_card')));
+    await tester.pumpAndSettle();
+    expect(find.text('登录与注册'), findsOneWidget);
+
+    await tester.ensureVisible(find.byType(Checkbox));
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('微信快捷登录'));
+    await tester.tap(find.text('微信快捷登录'));
+    await tester.pumpAndSettle();
+
+    final rawChallenge = await secureStore.read(AuthController.kPendingWechatChallengeKey);
+    expect(rawChallenge, isNotNull);
+    final challengeId = RegExp(r'"challengeId":"([^"]+)"').firstMatch(rawChallenge!)!.group(1)!;
+    gateway.confirmWechatChallengeServerSide(challengeId, 'openid_autoclose');
+
+    bridge.emitIncomingLink(
+      Uri.parse('mochifitsleep://auth/wechat-callback?challengeId=$challengeId&action=confirm'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('登录与注册'), findsNothing);
+    expect(find.text('已登录账号'), findsOneWidget);
+    expect(find.text('记录保存：未开启'), findsOneWidget);
+  });
 }

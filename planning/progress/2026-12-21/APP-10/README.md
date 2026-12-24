@@ -71,3 +71,21 @@ docker run --rm -v F:\chongwu\wt-app-10\frontend:/app -w /app mochi-flutter-buil
 
 - 本卡为纯客户端增量功能分支（未改动数据库、后端契约、共享台账与第三方依赖锁），如需回滚直接 `git revert` 本分支提交即可无损恢复至 `074c281`；
 - 线上灰度阶段如任一认证通道异常，服务端关闭对应 `MOCHI_AUTH_*` / `MOCHI_EMAIL_DELIVERY_ENABLED` 环境变量即可立即触发客户端 `503 AUTH_CHANNEL_DISABLED` 诚实降级回游客体验。
+
+---
+
+## 5. Code Review 修复与复验记录（2026-12-24）
+
+针对 `b23ec31` 的代码审查发现 4 项问题并完成修复与回归验证：
+
+1. **`AuthEntryPage` 微信回跳成功后自动关闭（P1）**：监听 `AuthController` 状态变化，记录 `_initialAccountId` 与 `_sawPendingWechat`，当异步微信深链回调登录成功切换至新账号时通过 `addPostFrameCallback` 单次触发 `onAuthenticated()` 返回原页面；密码登录/注册与 Apple 登录统一改走 `_notifyAuthenticatedOnce()` 防止重复 pop。
+2. **冷启动深链竞态修复（P2）**：`AuthController` 抽出幂等 `_hydratePersistedState()` 与 `_storageHydrationFuture` / `_storageHydrated` 门闩；`handleIncomingAuthUri()` 在未完成存储水合前自动等待持久化 `PendingWechatChallenge` 加载完毕，避免 `EventChannel` 先于 `initialize()` 到达时误报找不到确认单。
+3. **iOS 原生桥接与 Keychain 原子写入（P1 / P2）**：`MochiAppleSignInBridge` 显式持有 `activeController: ASAuthorizationController?` 并在两个委托回调中清空；`MochiKeychainStoreBridge.write` 改为先 `SecItemUpdate`、仅在 `errSecItemNotFound` 时 `SecItemAdd`，避免新值写入失败前误删旧凭据。
+4. **`SceneDelegate.swift` EOF 多余空行清理（P2）**：移除文件末尾多余空行，使 `git diff --check 074c281` 退出码归 `0`。
+
+新增回归测试与复验结果（`mochi-flutter-builder:3.50.3`）：
+- `flutter pub get`：通过（0 新增依赖）。
+- `flutter analyze`：`No issues found! (ran in 25.5s)`。
+- `flutter test`：**`00:18 +39: All tests passed!`**（原有 37 项 + 新增 `WeChat deep-link callback automatically closes AuthEntryPage...` 与 `cold-start incomingAuthUri before initialize hydrates persisted WeChat challenge first` 2 项）。
+- `flutter build apk --debug`（挂载缓存卷 `mochi_gradle_cache:/root/.gradle`）：`✓ Built build/app/outputs/flutter-apk/app-debug.apk`（`153M`，exit `0`）。
+- 仓库级门禁：`check_architecture_and_isolation.py` `GATE OK: 5/5 checks passed`、`unittest discover -s e2e/gates -v` `Ran 6 tests ... OK`、`verify.py` `Ran 5 tests ... OK`（`16 tasks, DAG OK, 49/49 PRD IDs mapped`）、`git diff --check 074c281` exit `0`。

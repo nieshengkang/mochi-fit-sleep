@@ -47,6 +47,9 @@ class _AuthEntryPageState extends State<AuthEntryPage> {
   bool _agreedPolicy = false;
   String? _feedbackMessage;
   bool _feedbackIsError = false;
+  String? _initialAccountId;
+  bool _sawPendingWechat = false;
+  bool _completedAuth = false;
 
   final TextEditingController _loginUserCtrl = TextEditingController();
   final TextEditingController _loginPassCtrl = TextEditingController();
@@ -60,7 +63,37 @@ class _AuthEntryPageState extends State<AuthEntryPage> {
   final TextEditingController _resetNewPassCtrl = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    _initialAccountId = widget.authController.state.accountId;
+    _sawPendingWechat = widget.authController.pendingWechatChallenge != null;
+    widget.authController.addListener(_handleAuthStateChange);
+  }
+
+  void _notifyAuthenticatedOnce() {
+    if (_completedAuth || !mounted) return;
+    _completedAuth = true;
+    widget.onAuthenticated();
+  }
+
+  void _handleAuthStateChange() {
+    if (widget.authController.pendingWechatChallenge != null) {
+      _sawPendingWechat = true;
+    }
+    final auth = widget.authController.state;
+    if (_sawPendingWechat &&
+        !_completedAuth &&
+        auth.isLoggedIn &&
+        auth.accountId != _initialAccountId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _notifyAuthenticatedOnce();
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    widget.authController.removeListener(_handleAuthStateChange);
     _loginUserCtrl.dispose();
     _loginPassCtrl.dispose();
     _regUserCtrl.dispose();
@@ -87,7 +120,7 @@ class _AuthEntryPageState extends State<AuthEntryPage> {
     );
     if (!mounted) return;
     if (outcome.ok) {
-      widget.onAuthenticated();
+      _notifyAuthenticatedOnce();
     } else {
       _setFeedback(outcome.message ?? '登录失败', isError: true);
     }
@@ -108,7 +141,7 @@ class _AuthEntryPageState extends State<AuthEntryPage> {
     );
     if (!mounted) return;
     if (outcome.ok) {
-      widget.onAuthenticated();
+      _notifyAuthenticatedOnce();
     } else {
       _setFeedback(outcome.message ?? '注册失败', isError: true);
     }
@@ -174,7 +207,7 @@ class _AuthEntryPageState extends State<AuthEntryPage> {
     final outcome = await widget.authController.loginWithApple();
     if (!mounted) return;
     if (outcome.ok) {
-      widget.onAuthenticated();
+      _notifyAuthenticatedOnce();
     } else {
       _setFeedback(outcome.message ?? 'Apple 登录暂不可用', isError: true);
     }

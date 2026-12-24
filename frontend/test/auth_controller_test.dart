@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mochi_fit_sleep/core/audio/sleep_audio_controller.dart';
 import 'package:mochi_fit_sleep/core/audio/sleep_audio_models.dart';
@@ -474,5 +476,48 @@ void main() {
     await auth.clearLocalDeletionRecord();
     expect(auth.deletionRecord, isNull);
     expect(await secureStore.read(AuthController.kDeletionRecordKey), isNull);
+  });
+
+  test('cold-start incomingAuthUri before initialize hydrates persisted WeChat challenge first', () async {
+    final clock = FakeAppClock.fromBeijing(2026, 12, 21, 12, 0);
+    final secureStore = InMemoryAuthSecureStore();
+    final gateway = StubMochiAuthGateway(
+      nowMsProvider: () => clock.nowUtc().millisecondsSinceEpoch,
+    );
+    final bridge = StubAuthPlatformBridge();
+    addTearDown(bridge.dispose);
+
+    // Seed pending WeChat challenge via an earlier controller instance.
+    final prevAuth = AuthController(
+      clock: clock,
+      secureStore: secureStore,
+      gateway: gateway,
+      platformBridge: bridge,
+    );
+    final startRes = await prevAuth.startWechatChallenge();
+    expect(startRes.ok, isTrue);
+    final rawChallenge = await secureStore.read(AuthController.kPendingWechatChallengeKey);
+    expect(rawChallenge, isNotNull);
+    final decoded = jsonDecode(rawChallenge!) as Map<String, dynamic>;
+    final challengeId = decoded['challengeId'] as String;
+    gateway.confirmWechatChallengeServerSide(challengeId, 'openid_coldstart');
+    prevAuth.dispose();
+
+    // New controller simulating cold start where deep-link arrives before initialize().
+    final coldAuth = AuthController(
+      clock: clock,
+      secureStore: secureStore,
+      gateway: gateway,
+      platformBridge: bridge,
+    );
+    addTearDown(coldAuth.dispose);
+
+    final outcome = await coldAuth.handleIncomingAuthUri(
+      Uri.parse('mochifitsleep://auth/wechat-callback?challengeId=$challengeId&action=confirm'),
+    );
+    expect(outcome.ok, isTrue);
+    expect(coldAuth.state.isLoggedIn, isTrue);
+    expect(coldAuth.state.accountId, 'acc_wx_openid_coldstart');
+    expect(coldAuth.state.saveEnabled, isFalse);
   });
 }

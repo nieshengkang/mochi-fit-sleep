@@ -109,6 +109,8 @@ class AuthController extends ChangeNotifier {
   bool _disposed = false;
   String? _lastGlobalNotice;
   bool _wechatCallbackInFlight = false;
+  Future<void>? _storageHydrationFuture;
+  bool _storageHydrated = false;
   final Set<String> _handledWechatChallengeIds = <String>{};
 
   SessionAuthState get state => _state;
@@ -137,9 +139,7 @@ class AuthController extends ChangeNotifier {
     return msg;
   }
 
-  /// Restores persisted secure session, pending challenge, deletion status,
-  /// and processes any initial deep link on cold start without blocking guest UI.
-  Future<void> initialize() async {
+  Future<void> _hydratePersistedState() async {
     await _loadDeletionRecord();
     await _loadPendingWechatChallenge();
 
@@ -162,6 +162,13 @@ class AuthController extends ChangeNotifier {
         }
       }
     }
+    _storageHydrated = true;
+  }
+
+  /// Restores persisted secure session, pending challenge, deletion status,
+  /// and processes any initial deep link on cold start without blocking guest UI.
+  Future<void> initialize() async {
+    await (_storageHydrationFuture ??= _hydratePersistedState());
 
     final initialUri = await _platformBridge.getInitialAuthLink();
     if (initialUri != null) {
@@ -460,6 +467,10 @@ class AuthController extends ChangeNotifier {
 
   /// Cancels the pending WeChat challenge via backend API and clears local state.
   Future<AuthActionOutcome> cancelPendingWechatChallenge() async {
+    if (!_storageHydrated) {
+      await (_storageHydrationFuture ??= _hydratePersistedState());
+    }
+
     final pending = _pendingWechatChallenge;
     if (pending == null) {
       return const AuthActionOutcome.success('当前无待确认的微信登录请求。');
@@ -496,6 +507,10 @@ class AuthController extends ChangeNotifier {
         '该次微信确认回跳已处理，请勿重复操作。',
         errorCode: 'CHALLENGE_INVALID',
       );
+    }
+
+    if (!_storageHydrated) {
+      await (_storageHydrationFuture ??= _hydratePersistedState());
     }
 
     final pending = _pendingWechatChallenge;
