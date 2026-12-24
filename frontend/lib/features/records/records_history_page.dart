@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_controller.dart';
+import '../../core/journal/journal_controller.dart';
+import '../../core/journal/journal_models.dart';
 import '../../core/sync/records_models.dart';
 import '../../core/sync/records_sync_controller.dart';
 import '../../core/theme/mochi_theme.dart';
@@ -14,24 +16,28 @@ import '../theme/theme_mode_sheet.dart';
 /// 05 -> My Records screen (APP-12, D1/D3/D4, E03-E06):
 /// - Dedicated pending-sync queue section (strictly separate from confirmed items)
 /// - E04 frozen revocation banner allowing ONLY retry revocation
-/// - Confirmed cursor-paginated Workouts, Sleep Sessions, and read-only Journals
-/// - Single-record tombstone deletion (allowed even when `saveEnabled == false`)
+/// - Confirmed cursor-paginated Workouts, Sleep Sessions, and Journals
+/// - Single-record tombstone deletion (allowed even when `saveEnabled == false` and >7d)
 class RecordsHistoryPage extends StatefulWidget {
   const RecordsHistoryPage({
     super.key,
     required this.authController,
     required this.syncController,
+    this.journalController,
     required this.themeController,
     required this.onBack,
     required this.onOpenLogin,
+    this.onOpenJournal,
     this.initialCategory = RecordHistoryCategory.workouts,
   });
 
   final AuthController authController;
   final RecordsSyncController syncController;
+  final JournalController? journalController;
   final ThemeController themeController;
   final VoidCallback onBack;
   final VoidCallback onOpenLogin;
+  final ValueChanged<JournalSummaryModel>? onOpenJournal;
   final RecordHistoryCategory initialCategory;
 
   @override
@@ -175,12 +181,46 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
     }
   }
 
+  Future<void> _confirmDeleteJournal(JournalSummaryModel item) async {
+    final jc = widget.journalController;
+    if (jc == null) return;
+    final dayLabel = BeijingDateTime.dateLabelFromDayKey(item.wakeDay);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除这条晨记？'),
+        content: Text(
+          '$dayLabel · ${item.moodLabel}\n'
+          '删除后将刷新首页、助眠与近七日趋势；已获得的「冠军星光奖杯」不会被收回。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('保留记录'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('确认删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      final outcome = await jc.deleteJournal(item);
+      _setBanner(
+        outcome.message ?? (outcome.ok ? '已删除' : '删除失败'),
+        isError: !outcome.ok,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: Listenable.merge(<Listenable>[
         widget.authController,
         widget.syncController,
+        ?widget.journalController,
         widget.themeController,
       ]),
       builder: (context, _) {
@@ -453,16 +493,29 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
 
       case RecordHistoryCategory.journals:
         if (sync.historyJournals.isEmpty && !sync.loadingHistory) {
-          return const _EmptyHistoryCard(
+          return _EmptyHistoryCard(
             message: '暂无已确认的晨记',
-            footnote: '晨记只读预览 · 编辑、跨日移动与七日趋势将在 APP-14 接入。',
+            footnote: widget.authController.state.saveEnabled
+                ? '在「今日」或「昨晚记录」保存感受后显示在这里。'
+                : '当前已关闭个人记录保存；仍可查看和删除历史已确认晨记。',
           );
         }
+        final todayKey = widget.journalController?.todayDayKey ??
+            BeijingDateTime.fromUtc(DateTime.now().toUtc()).dayKey;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final item in sync.historyJournals) ...[
-              _JournalReadOnlyTile(item: item),
+              _JournalHistoryTile(
+                item: item,
+                editable: isJournalDayWithinRecent7Days(item.wakeDay, todayKey),
+                onOpen: widget.onOpenJournal != null
+                    ? () => widget.onOpenJournal!(item)
+                    : null,
+                onDelete: widget.journalController != null
+                    ? () => _confirmDeleteJournal(item)
+                    : null,
+              ),
               const SizedBox(height: 10),
             ],
             if (sync.loadingHistory)
@@ -483,7 +536,7 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
               ),
             const SizedBox(height: 4),
             Text(
-              '晨记当前为只读列表，编辑、跨日移动与七日趋势将在 APP-14 接入。',
+              '近 7 个自然日内的晨记可编辑或跨日移动；超过 7 日的记录支持只读查看与删除。',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: tokens.textTertiary),
             ),
@@ -916,19 +969,28 @@ class _SleepHistoryTile extends StatelessWidget {
   }
 }
 
-class _JournalReadOnlyTile extends StatelessWidget {
-  const _JournalReadOnlyTile({required this.item});
+class _JournalHistoryTile extends StatelessWidget {
+  const _JournalHistoryTile({
+    required this.item,
+    required this.editable,
+    this.onOpen,
+    this.onDelete,
+  });
 
   final JournalSummaryModel item;
+  final bool editable;
+  final VoidCallback? onOpen;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
     final tokens = MochiThemeTokens.of(context);
     final durText = item.bedDurationMin != null
-        ? '卧床 ${item.bedDurationMin! ~/ 60} 小时 ${item.bedDurationMin! % 60} 分'
+        ? '卧床 ${formatJournalBedDurationChinese(item.bedDurationMin!)}'
         : '未填写卧床时间';
     return MochiCard(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      onTap: onOpen,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -942,9 +1004,29 @@ class _JournalReadOnlyTile extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            '$durText · 已确认（只读）',
+            '$durText · 已确认（${editable ? '可编辑' : '超过7日只读'}）',
             style: TextStyle(fontSize: 12, color: tokens.textSecondary),
           ),
+          if (onOpen != null || onDelete != null) ...[
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              children: [
+                if (onOpen != null)
+                  TextButton(
+                    key: Key('open_journal_${item.journalId}'),
+                    onPressed: onOpen,
+                    child: Text(editable ? '编辑' : '查看'),
+                  ),
+                if (onDelete != null)
+                  TextButton(
+                    key: Key('delete_journal_${item.journalId}'),
+                    onPressed: onDelete,
+                    child: const Text('删除'),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

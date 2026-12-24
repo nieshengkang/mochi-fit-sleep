@@ -136,8 +136,33 @@ class StubMochiRecordsGateway implements MochiRecordsGateway {
   }
 
   void seedJournal(String accountId, JournalSummaryModel journal) {
-    _journalsByAccount.putIfAbsent(accountId, () => <JournalSummaryModel>[]);
-    _journalsByAccount[accountId]!.add(journal);
+    final list =
+        _journalsByAccount.putIfAbsent(accountId, () => <JournalSummaryModel>[]);
+    list.removeWhere((e) => e.wakeDay == journal.wakeDay);
+    list.add(journal);
+  }
+
+  List<JournalSummaryModel> activeJournalsForAccount(String accountId) =>
+      List<JournalSummaryModel>.unmodifiable(
+        _journalsByAccount[accountId] ?? const <JournalSummaryModel>[],
+      );
+
+  JournalSummaryModel? findJournalByDay(String accountId, String wakeDay) {
+    for (final j in _journalsByAccount[accountId] ?? const <JournalSummaryModel>[]) {
+      if (j.wakeDay == wakeDay) return j;
+    }
+    return null;
+  }
+
+  JournalSummaryModel? findJournalById(String accountId, String journalId) {
+    for (final j in _journalsByAccount[accountId] ?? const <JournalSummaryModel>[]) {
+      if (j.journalId == journalId) return j;
+    }
+    return null;
+  }
+
+  void removeJournalById(String accountId, String journalId) {
+    _journalsByAccount[accountId]?.removeWhere((e) => e.journalId == journalId);
   }
 
   void seedConfirmedWorkout({
