@@ -10,6 +10,9 @@ import '../core/auth/auth_secure_store.dart';
 import '../core/auth/mochi_auth_gateway.dart';
 import '../core/session/session_auth_state.dart';
 import '../core/storage/local_kv_store.dart';
+import '../core/sync/mochi_records_gateway.dart';
+import '../core/sync/records_models.dart';
+import '../core/sync/records_sync_controller.dart';
 import '../core/theme/mochi_theme.dart';
 import '../core/theme/theme_controller.dart';
 import '../core/time/beijing_clock.dart';
@@ -21,6 +24,7 @@ import '../features/auth/deletion_status_page.dart';
 import '../features/home/home_controller.dart';
 import '../features/home/home_page.dart';
 import '../features/profile/profile_page.dart';
+import '../features/records/records_history_page.dart';
 import '../features/sleep/sleep_overview_page.dart';
 import '../features/sleep/sleep_player_page.dart';
 import '../features/sleep/sleep_report_preview_page.dart';
@@ -46,12 +50,13 @@ enum _SecondaryRoute {
   sleepPlayer,
   sleepReport,
   wardrobe,
+  recordsHistory,
   accountSecurity,
   dataPrivacy,
   deletionStatus,
 }
 
-/// Root dual-platform application shell (APP-07 / APP-08 / APP-10).
+/// Root dual-platform application shell (APP-07 / APP-08 / APP-10 / APP-12).
 class MochiFitSleepApp extends StatefulWidget {
   const MochiFitSleepApp({
     super.key,
@@ -61,6 +66,8 @@ class MochiFitSleepApp extends StatefulWidget {
     this.authState = const SessionAuthState.guest(),
     this.authSecureStore,
     this.authGateway,
+    this.recordsGateway,
+    this.recordsSyncController,
     this.authPlatformBridge,
     this.authController,
     this.onAuthTransition,
@@ -74,6 +81,8 @@ class MochiFitSleepApp extends StatefulWidget {
   final SessionAuthState authState;
   final AuthSecureStore? authSecureStore;
   final MochiAuthGateway? authGateway;
+  final MochiRecordsGateway? recordsGateway;
+  final RecordsSyncController? recordsSyncController;
   final AuthPlatformBridge? authPlatformBridge;
   final AuthController? authController;
   final AuthTransitionHook? onAuthTransition;
@@ -101,6 +110,10 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
   late final bool _ownsAuthPlatformBridge;
   late final AuthController _authController;
   late final bool _ownsAuthController;
+  late final MochiRecordsGateway _recordsGateway;
+  late final bool _ownsRecordsGateway;
+  late final RecordsSyncController _recordsSyncController;
+  late final bool _ownsRecordsSyncController;
   late final ThemeController _themeController;
   late final HomeController _homeController;
   late final WorkoutController _workoutController;
@@ -109,6 +122,7 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
   MainTab _activeTab = MainTab.home;
   _SecondaryRoute? _secondaryRoute;
   MainTab _secondaryOriginTab = MainTab.home;
+  RecordHistoryCategory _recordsInitialCategory = RecordHistoryCategory.workouts;
   Timer? _boundaryTimer;
 
   @override
@@ -144,6 +158,17 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
           initialState: widget.authState,
         );
 
+    _ownsRecordsGateway = widget.recordsGateway == null;
+    _recordsGateway = widget.recordsGateway ?? HttpMochiRecordsGateway();
+    _ownsRecordsSyncController = widget.recordsSyncController == null;
+    _recordsSyncController = widget.recordsSyncController ??
+        RecordsSyncController(
+          clock: _clock,
+          store: _store,
+          authController: _authController,
+          gateway: _recordsGateway,
+        );
+
     _themeController = ThemeController(store: _store, clock: _clock);
     _homeController = HomeController(clock: _clock);
     _workoutController = WorkoutController(
@@ -156,6 +181,10 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
       store: _store,
       engine: _sleepAudioEngine,
       authState: _authController.state,
+      onSessionSettled: (result) {
+        // Silent auto-enqueue of qualified sleep sessions (no popup/celebration).
+        unawaited(_recordsSyncController.enqueueQualifiedSleepSession(result));
+      },
     );
 
     _authController.addTransitionHook(_handleAuthTransition);
@@ -175,6 +204,12 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
     _homeController.dispose();
     _workoutController.dispose();
     _sleepAudioController.dispose();
+    if (_ownsRecordsSyncController) {
+      _recordsSyncController.dispose();
+    }
+    if (_ownsRecordsGateway) {
+      _recordsGateway.close();
+    }
     if (_ownsAuthController) {
       _authController.dispose();
     }
@@ -192,18 +227,20 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
 
   Future<void> _bootstrapStartupState() async {
     await _authController.initialize();
+    await _recordsSyncController.initializeForCurrentSession();
     await _restoreWorkoutRecoveryIfAny();
     await _sleepAudioController.restoreFromStorageIfAuthorized();
   }
 
   Future<void> _handleAuthTransition(AuthTransitionEvent event) async {
-    await _workoutController.updateAuthState(event.nextState);
-    await _sleepAudioController.updateAuthState(event.nextState);
-    if (event.requiresAudioAndCacheCleanup) {
-      _homeController.resetAccountScopedState();
-    }
     if (widget.onAuthTransition != null) {
       await widget.onAuthTransition!(event);
+    }
+    await _workoutController.updateAuthState(event.nextState);
+    await _sleepAudioController.updateAuthState(event.nextState);
+    await _recordsSyncController.handleAuthTransition(event);
+    if (event.requiresAudioAndCacheCleanup) {
+      _homeController.resetAccountScopedState();
     }
   }
 
@@ -310,12 +347,12 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
 
   /// Pushes 01 Login/Register over the active route so cancelling or completing
   /// returns to the exact origin page without losing origin widget state (A02).
-  Future<void> _openAuthEntry({String? reasonMessage}) async {
+  Future<bool> _openAuthEntry({String? reasonMessage}) async {
     final nav = _navigatorKey.currentState;
     if (nav == null) {
-      return;
+      return false;
     }
-    await nav.push<bool>(
+    final result = await nav.push<bool>(
       MaterialPageRoute<bool>(
         builder: (routeContext) => AuthEntryPage(
           authController: _authController,
@@ -335,6 +372,15 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
         ),
       ),
     );
+    return result == true;
+  }
+
+  void _openRecordsHistory(RecordHistoryCategory category, MainTab origin) {
+    setState(() {
+      _recordsInitialCategory = category;
+      _secondaryOriginTab = origin;
+      _secondaryRoute = _SecondaryRoute.recordsHistory;
+    });
   }
 
   bool get _preferNightSleepSurface =>
@@ -347,12 +393,18 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
           workoutController: _workoutController,
           sleepAudioController: _sleepAudioController,
           authController: _authController,
+          syncController: _recordsSyncController,
           themeController: _themeController,
           tickInterval: widget.timerTickInterval,
           onRequestLoginForResult: () => _openAuthEntry(
             reasonMessage:
-                '登录后将回到当前运动结果页（A03 单条云端上传将在 APP-12 接线，绝不追传历史游客体验）。',
+                '登录后将回到当前运动结果页，仅可主动保存这一条有效运动（绝不追传历史游客体验）。',
           ),
+          onWorkoutFinished: (result) {
+            if (result.saveEligibleAtStart && result.isQualified) {
+              unawaited(_recordsSyncController.enqueueAuthorizedWorkout(result));
+            }
+          },
           onExitToOrigin: (origin) =>
               _closeSecondaryToTab(_tabFromOrigin(origin)),
           onOpenSleepPlayerFromOrigin: (origin) {
@@ -386,10 +438,22 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
         return WardrobePreviewPage(
           themeController: _themeController,
           authController: _authController,
+          syncController: _recordsSyncController,
           onRequestLogin: () => _openAuthEntry(
             reasonMessage: '登录后将回到煤球装扮页并保留当前试穿选择。',
           ),
           onBack: () => _closeSecondaryToTab(_secondaryOriginTab),
+        );
+      case _SecondaryRoute.recordsHistory:
+        return RecordsHistoryPage(
+          authController: _authController,
+          syncController: _recordsSyncController,
+          themeController: _themeController,
+          initialCategory: _recordsInitialCategory,
+          onBack: () => _closeSecondaryToTab(_secondaryOriginTab),
+          onOpenLogin: () => _openAuthEntry(
+            reasonMessage: '登录后返回我的记录页查看已确认历史。',
+          ),
         );
       case _SecondaryRoute.accountSecurity:
         return AccountSecurityPage(
@@ -407,6 +471,7 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
       case _SecondaryRoute.dataPrivacy:
         return DataPrivacyPage(
           authController: _authController,
+          syncController: _recordsSyncController,
           themeController: _themeController,
           onBack: () => _closeSecondaryToTab(_secondaryOriginTab),
           onOpenLogin: () => _openAuthEntry(
@@ -430,6 +495,9 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
       case MainTab.home:
         body = HomePage(
           controller: _homeController,
+          authController: _authController,
+          syncController: _recordsSyncController,
+          clock: _clock,
           onOpenSportTab: () => _selectMainTab(MainTab.sport),
           onOpenSleepTab: () => _selectMainTab(MainTab.sleep),
           onOpenSleepPlayer: () =>
@@ -438,17 +506,23 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
               _openSecondary(_SecondaryRoute.sleepReport, MainTab.home),
           onStartWalkWorkout: () =>
               _startWorkout(WorkoutType.walk, WorkoutOrigin.home),
+          onOpenLogin: () => _openAuthEntry(),
+          onOpenRecords: () =>
+              _openRecordsHistory(RecordHistoryCategory.workouts, MainTab.home),
         );
         break;
       case MainTab.sport:
         body = SportPage(
           clock: _clock,
+          authController: _authController,
+          syncController: _recordsSyncController,
           onStartWorkout: (type) => _startWorkout(type, WorkoutOrigin.sport),
         );
         break;
       case MainTab.sleep:
         body = SleepOverviewPage(
           sleepAudioController: _sleepAudioController,
+          syncController: _recordsSyncController,
           forceNightSurface: _preferNightSleepSurface,
           onOpenSleepPlayer: () =>
               _openSecondary(_SecondaryRoute.sleepPlayer, MainTab.sleep),
@@ -463,10 +537,13 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
           clock: _clock,
           themeController: _themeController,
           authController: _authController,
+          syncController: _recordsSyncController,
           onOpenWardrobe: () =>
               _openSecondary(_SecondaryRoute.wardrobe, MainTab.profile),
           onOpenSportTab: () => _selectMainTab(MainTab.sport),
           onOpenSleepTab: () => _selectMainTab(MainTab.sleep),
+          onOpenRecords: (category) =>
+              _openRecordsHistory(category, MainTab.profile),
           onOpenLogin: () => _openAuthEntry(),
           onOpenAccountSecurity: () =>
               _openSecondary(_SecondaryRoute.accountSecurity, MainTab.profile),

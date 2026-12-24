@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_controller.dart';
+import '../../core/sync/records_models.dart';
+import '../../core/sync/records_sync_controller.dart';
 import '../../core/theme/mochi_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/time/beijing_clock.dart';
@@ -9,16 +11,18 @@ import '../../core/widgets/mochi_icons.dart';
 import '../../core/widgets/mochi_surfaces.dart';
 import '../theme/theme_mode_sheet.dart';
 
-/// 05 Profile screen aligned with Plate 04 and wired to APP-10 auth/privacy flows.
+/// 05 Profile screen aligned with Plate 04 and wired to APP-10 / APP-12.
 class ProfilePage extends StatelessWidget {
   const ProfilePage({
     super.key,
     required this.clock,
     required this.themeController,
     required this.authController,
+    this.syncController,
     required this.onOpenWardrobe,
     required this.onOpenSportTab,
     required this.onOpenSleepTab,
+    required this.onOpenRecords,
     required this.onOpenLogin,
     required this.onOpenAccountSecurity,
     required this.onOpenDataPrivacy,
@@ -28,9 +32,11 @@ class ProfilePage extends StatelessWidget {
   final AppClock clock;
   final ThemeController themeController;
   final AuthController authController;
+  final RecordsSyncController? syncController;
   final VoidCallback onOpenWardrobe;
   final VoidCallback onOpenSportTab;
   final VoidCallback onOpenSleepTab;
+  final ValueChanged<RecordHistoryCategory> onOpenRecords;
   final VoidCallback onOpenLogin;
   final VoidCallback onOpenAccountSecurity;
   final VoidCallback onOpenDataPrivacy;
@@ -39,7 +45,11 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge(<Listenable>[themeController, authController]),
+      animation: Listenable.merge(<Listenable>[
+        themeController,
+        authController,
+        ?syncController,
+      ]),
       builder: (context, _) {
         final tokens = MochiThemeTokens.of(context);
         final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -48,6 +58,18 @@ class ProfilePage extends StatelessWidget {
         final deletion = authController.deletionRecord;
         final unlockedCount = auth.wardrobe?.unlockedOutfits.length ?? 5;
         final trophyUnlocked = auth.wardrobe?.trophy.unlocked ?? false;
+        final equippedLabel = auth.isLoggedIn && auth.wardrobe != null
+            ? outfitDisplayName(auth.wardrobe!.equippedOutfit)
+            : null;
+        final workoutCountText = auth.isLoggedIn
+            ? (syncController?.workoutCountSummary?.displayNumber ?? '0')
+            : '0';
+        final journalCountText = auth.isLoggedIn
+            ? '${syncController?.recentSevenDayJournalCount ?? 0}'
+            : '0';
+        final pendingCount = auth.isLoggedIn
+            ? (syncController?.totalPendingCount ?? 0)
+            : 0;
 
         return Scaffold(
           backgroundColor: tokens.pageBackground,
@@ -180,6 +202,18 @@ class ProfilePage extends StatelessWidget {
                                     color: tokens.textSecondary,
                                   ),
                                 ),
+                                if (equippedLabel != null) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '当前穿戴：$equippedLabel',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: tokens.textTertiary,
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -271,10 +305,12 @@ class ProfilePage extends StatelessWidget {
                             child: _ProfileStatItem(
                               icon: const MochiIcon(MochiIconName.step, size: 30),
                               label: '累计运动',
-                              valueNumber: '0',
+                              valueNumber: workoutCountText,
                               valueUnit: ' 次',
                               numberColor: isDark ? const Color(0xFFFFCF76) : tokens.textPrimary,
-                              onTap: onOpenSportTab,
+                              onTap: () => auth.isLoggedIn
+                                  ? onOpenRecords(RecordHistoryCategory.workouts)
+                                  : onOpenSportTab(),
                             ),
                           ),
                           Container(width: 1, height: 54, color: tokens.dividerColor),
@@ -282,10 +318,12 @@ class ProfilePage extends StatelessWidget {
                             child: _ProfileStatItem(
                               icon: const MochiIcon(MochiIconName.morning, size: 30),
                               label: '近七天晨记',
-                              valueNumber: '0',
+                              valueNumber: journalCountText,
                               valueUnit: ' 晚',
                               numberColor: isDark ? const Color(0xFFC7B2FF) : tokens.textPrimary,
-                              onTap: onOpenSleepTab,
+                              onTap: () => auth.isLoggedIn
+                                  ? onOpenRecords(RecordHistoryCategory.journals)
+                                  : onOpenSleepTab(),
                             ),
                           ),
                           Container(width: 1, height: 54, color: tokens.dividerColor),
@@ -307,16 +345,14 @@ class ProfilePage extends StatelessWidget {
                       child: Column(
                         children: [
                           _SettingsRow(
+                            key: const Key('profile_my_records_row'),
                             icon: const MochiIcon(MochiIconName.book, size: 24),
                             title: '我的记录',
-                            trailingText: '运动 · 助眠 · 晨记',
-                            onTap: () => showHonestBoundaryNotice(
-                              context,
-                              title: '我的记录',
-                              message: auth.isLoggedIn && auth.saveEnabled
-                                  ? '历史记录浏览与同步视图将在下一阶段（APP-12）接入。'
-                                  : '登录并开启「个人记录保存」授权后，可查看已确认的运动、助眠与晨记历史。',
-                            ),
+                            trailingText: pendingCount > 0
+                                ? '$pendingCount 条待同步'
+                                : '运动 · 助眠 · 晨记',
+                            onTap: () =>
+                                onOpenRecords(RecordHistoryCategory.workouts),
                           ),
                           Divider(height: 1, indent: 16, endIndent: 16, color: tokens.dividerColor),
                           _SettingsRow(

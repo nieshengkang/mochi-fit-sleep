@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/audio/sleep_audio_controller.dart';
 import '../../core/audio/sleep_audio_models.dart';
+import '../../core/sync/records_sync_controller.dart';
 import '../../core/theme/mochi_theme.dart';
 import '../../core/time/beijing_clock.dart';
 import '../../core/widgets/mochi_asset_image.dart';
@@ -14,6 +15,7 @@ class SleepOverviewPage extends StatelessWidget {
   const SleepOverviewPage({
     super.key,
     required this.sleepAudioController,
+    this.syncController,
     required this.onOpenSleepPlayer,
     required this.onStartStretchWorkout,
     required this.onOpenSleepReport,
@@ -21,6 +23,7 @@ class SleepOverviewPage extends StatelessWidget {
   });
 
   final SleepAudioController sleepAudioController;
+  final RecordsSyncController? syncController;
   final VoidCallback onOpenSleepPlayer;
   final VoidCallback onStartStretchWorkout;
   final VoidCallback onOpenSleepReport;
@@ -77,11 +80,25 @@ class SleepOverviewPage extends StatelessWidget {
     final cardSubInk = useNight ? const Color(0xFFB5C1DB) : tokens.textSecondary;
 
     return AnimatedBuilder(
-      animation: sleepAudioController,
+      animation: Listenable.merge(<Listenable>[
+        sleepAudioController,
+        ?syncController,
+      ]),
       builder: (context, _) {
         final hasLiveSession = sleepAudioController.hasActiveSession &&
             !sleepAudioController.isEnded;
         final stretchLabel = hasLiveSession ? '拉伸 10 分钟' : '先拉伸 10 分钟';
+        final homeSummary = syncController?.homeSummary;
+        final nightParts = <String>[];
+        if ((homeSummary?.nightStretchSeconds ?? 0) > 0) {
+          nightParts.add('睡前拉伸 ${homeSummary!.nightStretchMinutes} 分钟');
+        }
+        if ((homeSummary?.nightSleepSeconds ?? 0) > 0) {
+          nightParts.add('助眠听雨 ${homeSummary!.nightSleepMinutes} 分钟');
+        }
+        final nightRecapSubtitle = nightParts.isNotEmpty
+            ? '已确认回顾：${nightParts.join(' · ')}'
+            : '暂无保存记录 · 选个感受记下这一晚';
         return Scaffold(
       backgroundColor: pageBg,
       body: Stack(
@@ -384,7 +401,7 @@ class SleepOverviewPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          '暂无保存记录 · 选个感受记下这一晚',
+                          nightRecapSubtitle,
                           style: TextStyle(fontSize: 12, color: cardSubInk),
                         ),
                         const SizedBox(height: 14),

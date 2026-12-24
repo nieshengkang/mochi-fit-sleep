@@ -25,10 +25,13 @@ class SleepAudioController extends ChangeNotifier {
     required this._engine,
     this._authState = const SessionAuthState.guest(),
     this.trackSpec = SleepTrackSpec.defaultTestTrack,
+    this.onSessionSettled,
   }) {
     _eventSub = _engine.events.listen(_handleEngineEvent);
     _refreshCapabilities();
   }
+
+  final void Function(SleepSessionResult result)? onSessionSettled;
 
   final AppClock _clock;
   final LocalKeyValueStore _store;
@@ -154,12 +157,12 @@ class SleepAudioController extends ChangeNotifier {
       return '仅本次体验，不保存播放记录';
     }
     if (_sessionId != null && _saveEligible) {
-      return '当前会话达标后将待后续同步模块保存（APP-10/11）';
+      return '当前会话满 5 分钟后将同步至云端（失败保留在待同步队列）';
     }
     if (!_authState.canPersistRecovery) {
       return '仅本次体验，不保存播放记录';
     }
-    return '播放满 5 分钟后可计入夜间回顾（待 APP-10/11 接入保存）';
+    return '播放满 5 分钟后可计入夜间回顾';
   }
 
   Future<void> _refreshCapabilities() async {
@@ -732,6 +735,7 @@ class SleepAudioController extends ChangeNotifier {
       await _engine.stop(generation: nextGen);
     }
     notifyListeners();
+    onSessionSettled?.call(result);
     return result;
   }
 

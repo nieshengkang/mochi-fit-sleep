@@ -1,3 +1,4 @@
+import '../../core/sync/records_models.dart';
 import '../../core/time/beijing_clock.dart';
 
 /// Six V1 workout items (PRD §03.1).
@@ -141,6 +142,8 @@ class ActiveWorkoutSession {
     required this.startedAtUtc,
     required this.accumulatedMs,
     required this.running,
+    this.saveEligibleAtStart = false,
+    this.wasRecovered = false,
   });
 
   final String sessionId;
@@ -149,6 +152,8 @@ class ActiveWorkoutSession {
   final DateTime startedAtUtc;
   final int accumulatedMs;
   final bool running;
+  final bool saveEligibleAtStart;
+  final bool wasRecovered;
 
   int get plannedSeconds => spec.plannedSeconds;
   int get totalMs => plannedSeconds * 1000;
@@ -158,6 +163,8 @@ class ActiveWorkoutSession {
     WorkoutOrigin? origin,
     int? accumulatedMs,
     bool? running,
+    bool? saveEligibleAtStart,
+    bool? wasRecovered,
   }) {
     return ActiveWorkoutSession(
       sessionId: sessionId,
@@ -166,6 +173,8 @@ class ActiveWorkoutSession {
       startedAtUtc: startedAtUtc,
       accumulatedMs: accumulatedMs ?? this.accumulatedMs,
       running: running ?? this.running,
+      saveEligibleAtStart: saveEligibleAtStart ?? this.saveEligibleAtStart,
+      wasRecovered: wasRecovered ?? this.wasRecovered,
     );
   }
 }
@@ -177,13 +186,19 @@ class WorkoutResult {
     required this.origin,
     required this.startedAtUtc,
     required this.elapsedSeconds,
-  });
+    DateTime? endedAtUtc,
+    this.endReason = WorkoutEndReason.earlyStop,
+    this.saveEligibleAtStart = false,
+  }) : endedAtUtc = endedAtUtc ?? startedAtUtc;
 
   final String sessionId;
   final WorkoutSpec spec;
   final WorkoutOrigin origin;
   final DateTime startedAtUtc;
+  final DateTime endedAtUtc;
   final int elapsedSeconds;
+  final WorkoutEndReason endReason;
+  final bool saveEligibleAtStart;
 
   int get plannedSeconds => spec.plannedSeconds;
   bool get isCompleted => elapsedSeconds >= plannedSeconds;
