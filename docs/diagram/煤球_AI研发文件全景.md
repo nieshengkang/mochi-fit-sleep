@@ -1,10 +1,10 @@
 # 煤球运动睡眠助手 · AI 研发全景中心
 
-自动生成于 2026-12-24 16:53:29（北京时间） · `docs/APP-10-done-archive` · `8266f6d` · W2 分工开发
+自动生成于 2026-12-24 19:21:25（北京时间） · `docs/APP-12-done-archive` · `74540ca` · W2 分工开发
 
 [打开交互画布](./%E7%85%A4%E7%90%83_AI%E7%A0%94%E5%8F%91%E6%96%87%E4%BB%B6%E5%85%A8%E6%99%AF.html) · 纯本地运行 `python -I -B -X utf8 scripts/refresh_canvas.py` 更新。
 
-**W2 分工开发** · 已完成 9 · 评审中 1 · 可开工 1 · 受阻 2 · 候选待排 3
+**W2 分工开发** · 已完成 10 · 评审中 1 · 可开工 1 · 受阻 2 · 候选待排 2
 
 ## 功能完成度地图摘要
 
@@ -42,12 +42,12 @@
 - `APP-09` · 登录与授权服务 · `DONE` · W2 · backend
 - `APP-10` · 客户端账号与隐私 · `DONE` · W2 · frontend
 - `APP-11` · 活动保存与衣橱权益 · `DONE` · W2 · backend
-- `APP-12` · 记录同步与结果展示 · `READY` · W2 · frontend
+- `APP-12` · 记录同步与结果展示 · `DONE` · W2 · frontend
 - `APP-13` · 晨记和回顾服务 · `DONE` · W2 · backend
+- `APP-14` · 晨记编辑与七日趋势 · `READY` · W2 · frontend
 
 ## 候选待排任务（未晋升）
 
-- `APP-14` · 晨记编辑与七日趋势 · `CANDIDATE` · W2 · frontend
 - `APP-15` · 按型号评审手环能力 · `CANDIDATE` · W2 · qa
 - `APP-16` · 基础闭环集成验收 · `CANDIDATE` · W2 · qa
 
@@ -67,7 +67,7 @@
 
 ## 文件索引
 
-共收录 403 份文件（已排除敏感配置、密钥、构建产物与安装包）。
+共收录 411 份文件（已排除敏感配置、密钥、构建产物与安装包）。
 
 ### 1 产品需求与基线
 
@@ -75,12 +75,12 @@ SSOT / PRD 与双端裁决
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [README.md](../../README.md) | 煤球运动睡眠助手（mochi-fit-sleep）（文档） | 2026-12-24 16:52:55 |
-| [docs/00-ssot/01-SSOT-TEMPLATE.md](../../docs/00-ssot/01-SSOT-TEMPLATE.md) | SSOT — {{PROJECT_NAME}} 业务基线模板（基线） | 2026-12-24 16:52:55 |
-| [docs/00-ssot/01-SSOT-煤球运动睡眠助手-v1.0.md](../../docs/00-ssot/01-SSOT-%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B-v1.0.md) | SSOT-v1.0（基线） | 2026-12-24 16:52:55 |
-| [docs/01-prd/01-PRD-煤球运动睡眠助手-v1.0.md](../../docs/01-prd/01-PRD-%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B-v1.0.md) | PRD-v1.0（PRD/裁决） | 2026-12-24 16:52:55 |
-| [docs/01-prd/10-双端App与手环边界人工裁决补充-v1.0.md](../../docs/01-prd/10-%E5%8F%8C%E7%AB%AFApp%E4%B8%8E%E6%89%8B%E7%8E%AF%E8%BE%B9%E7%95%8C%E4%BA%BA%E5%B7%A5%E8%A3%81%E5%86%B3%E8%A1%A5%E5%85%85-v1.0.md) | G0 双端补充裁决（PRD/裁决） | 2026-12-24 16:52:55 |
-| [docs/01-prd/README.md](../../docs/01-prd/README.md) | 01-prd — 需求文档与增量人工裁决补充（PRD/裁决） | 2026-12-24 16:52:55 |
+| [README.md](../../README.md) | 煤球运动睡眠助手（mochi-fit-sleep）（文档） | 2026-12-24 19:20:47 |
+| [docs/00-ssot/01-SSOT-TEMPLATE.md](../../docs/00-ssot/01-SSOT-TEMPLATE.md) | SSOT — {{PROJECT_NAME}} 业务基线模板（基线） | 2026-12-24 19:20:47 |
+| [docs/00-ssot/01-SSOT-煤球运动睡眠助手-v1.0.md](../../docs/00-ssot/01-SSOT-%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B-v1.0.md) | SSOT-v1.0（基线） | 2026-12-24 19:20:47 |
+| [docs/01-prd/01-PRD-煤球运动睡眠助手-v1.0.md](../../docs/01-prd/01-PRD-%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B-v1.0.md) | PRD-v1.0（PRD/裁决） | 2026-12-24 19:20:47 |
+| [docs/01-prd/10-双端App与手环边界人工裁决补充-v1.0.md](../../docs/01-prd/10-%E5%8F%8C%E7%AB%AFApp%E4%B8%8E%E6%89%8B%E7%8E%AF%E8%BE%B9%E7%95%8C%E4%BA%BA%E5%B7%A5%E8%A3%81%E5%86%B3%E8%A1%A5%E5%85%85-v1.0.md) | G0 双端补充裁决（PRD/裁决） | 2026-12-24 19:20:47 |
+| [docs/01-prd/README.md](../../docs/01-prd/README.md) | 01-prd — 需求文档与增量人工裁决补充（PRD/裁决） | 2026-12-24 19:20:47 |
 
 ### 2 契约与变更申请
 
@@ -88,15 +88,15 @@ CCR 与 API / Schema 契约
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md](../../docs/03-database/01-SCHEMA-%E4%BC%9A%E8%AF%9D%E4%B8%8E%E6%A0%B8%E5%BF%83%E8%AE%B0%E5%BD%95-v1.0.md) | 数据库 Schema（数据库） | 2026-12-24 16:52:55 |
-| [docs/03-database/README.md](../../docs/03-database/README.md) | 03-database — 数据库设计与迁移（数据库） | 2026-12-24 16:52:55 |
-| [docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md](../../docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md) | 会话记录契约（契约） | 2026-12-24 16:52:55 |
-| [docs/04-api/README.md](../../docs/04-api/README.md) | 04-api — 接口与契约目录（Contract First）（契约） | 2026-12-24 16:52:55 |
-| [docs/04-api/openapi.yaml](../../docs/04-api/openapi.yaml) | OpenAPI 3.1.0（契约） | 2026-12-24 16:52:55 |
-| [planning/ccr/.gitkeep](../../planning/ccr/.gitkeep) | .gitkeep（CCR） | 2026-12-24 16:52:55 |
-| [planning/ccr/CCR-20261218-APP-01.md](../../planning/ccr/CCR-20261218-APP-01.md) | CCR-20261218-APP-01 · 双端 App、账号与运动手环（CCR） | 2026-12-24 16:52:55 |
-| [planning/ccr/CCR-20261218-APP-03-session-records-contract.md](../../planning/ccr/CCR-20261218-APP-03-session-records-contract.md) | CCR-20261218-APP-03 · 会话、授权与核心记录契约评审草案（CCR） | 2026-12-24 16:52:55 |
-| [planning/ccr/CCR-20261220-APP-09-auth-login-contract.md](../../planning/ccr/CCR-20261220-APP-09-auth-login-contract.md) | CCR-20261220-APP-09 · 登录通道扩展与授权/注销状态凭据契约（GI + GC（CCR） | 2026-12-24 16:52:55 |
+| [docs/03-database/01-SCHEMA-会话与核心记录-v1.0.md](../../docs/03-database/01-SCHEMA-%E4%BC%9A%E8%AF%9D%E4%B8%8E%E6%A0%B8%E5%BF%83%E8%AE%B0%E5%BD%95-v1.0.md) | 数据库 Schema（数据库） | 2026-12-24 19:20:48 |
+| [docs/03-database/README.md](../../docs/03-database/README.md) | 03-database — 数据库设计与迁移（数据库） | 2026-12-24 19:20:48 |
+| [docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md](../../docs/04-api/01-SESSION-RECORDS-Contract-v1.0.md) | 会话记录契约（契约） | 2026-12-24 19:20:48 |
+| [docs/04-api/README.md](../../docs/04-api/README.md) | 04-api — 接口与契约目录（Contract First）（契约） | 2026-12-24 19:20:48 |
+| [docs/04-api/openapi.yaml](../../docs/04-api/openapi.yaml) | OpenAPI 3.1.0（契约） | 2026-12-24 19:20:48 |
+| [planning/ccr/.gitkeep](../../planning/ccr/.gitkeep) | .gitkeep（CCR） | 2026-12-24 19:20:48 |
+| [planning/ccr/CCR-20261218-APP-01.md](../../planning/ccr/CCR-20261218-APP-01.md) | CCR-20261218-APP-01 · 双端 App、账号与运动手环（CCR） | 2026-12-24 19:20:48 |
+| [planning/ccr/CCR-20261218-APP-03-session-records-contract.md](../../planning/ccr/CCR-20261218-APP-03-session-records-contract.md) | CCR-20261218-APP-03 · 会话、授权与核心记录契约评审草案（CCR） | 2026-12-24 19:20:48 |
+| [planning/ccr/CCR-20261220-APP-09-auth-login-contract.md](../../planning/ccr/CCR-20261220-APP-09-auth-login-contract.md) | CCR-20261220-APP-09 · 登录通道扩展与授权/注销状态凭据契约（GI + GC（CCR） | 2026-12-24 19:20:48 |
 
 ### 3 原型与 IP 视觉资产
 
@@ -104,110 +104,110 @@ CCR 与 API / Schema 契约
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [assets/ip/ip_aurora_phones.webp](../../assets/ip/ip_aurora_phones.webp) | ip_aurora_phones.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/ip_aurora_phones_unlocked.webp](../../assets/ip/ip_aurora_phones_unlocked.webp) | ip_aurora_phones_unlocked.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/ip_cloud_cap.webp](../../assets/ip/ip_cloud_cap.webp) | ip_cloud_cap.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/ip_cloud_cap_unlocked.webp](../../assets/ip/ip_cloud_cap_unlocked.webp) | ip_cloud_cap_unlocked.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/ip_master.webp](../../assets/ip/ip_master.webp) | ip_master.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/ip_mood_greet.webp](../../assets/ip/ip_mood_greet.webp) | ip_mood_greet.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/ip_mood_happy.webp](../../assets/ip/ip_mood_happy.webp) | ip_mood_happy.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/ip_mood_victory.webp](../../assets/ip/ip_mood_victory.webp) | ip_mood_victory.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/ip_sleep_drowsy.webp](../../assets/ip/ip_sleep_drowsy.webp) | ip_sleep_drowsy.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/ip_sport_kettlebell.webp](../../assets/ip/ip_sport_kettlebell.webp) | ip_sport_kettlebell.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/ip_sport_remind.webp](../../assets/ip/ip_sport_remind.webp) | ip_sport_remind.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/ip_sport_rope.webp](../../assets/ip/ip_sport_rope.webp) | ip_sport_rope.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/ip_sport_strength.webp](../../assets/ip/ip_sport_strength.webp) | ip_sport_strength.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/ip_sport_warmup.webp](../../assets/ip/ip_sport_warmup.webp) | ip_sport_warmup.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/ip_sport_win.webp](../../assets/ip/ip_sport_win.webp) | ip_sport_win.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/ip_state_empty.webp](../../assets/ip/ip_state_empty.webp) | ip_state_empty.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ip/manifest.json](../../assets/ip/manifest.json) | manifest.json（素材） | 2026-12-24 16:52:55 |
-| [assets/motion/manifest.json](../../assets/motion/manifest.json) | manifest.json（素材） | 2026-12-24 16:52:55 |
-| [assets/motion/scene_sleep_deep.mp4](../../assets/motion/scene_sleep_deep.mp4) | scene_sleep_deep.mp4（视频） | 2026-12-24 16:52:55 |
-| [assets/scenes/manifest.json](../../assets/scenes/manifest.json) | manifest.json（素材） | 2026-12-24 16:52:55 |
-| [assets/scenes/scene_sleep_deep.webp](../../assets/scenes/scene_sleep_deep.webp) | scene_sleep_deep.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/scenes/scene_sleep_pillow.webp](../../assets/scenes/scene_sleep_pillow.webp) | scene_sleep_pillow.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ui/manifest.json](../../assets/ui/manifest.json) | manifest.json（素材） | 2026-12-24 16:52:55 |
-| [assets/ui/outfit_amber_headband.webp](../../assets/ui/outfit_amber_headband.webp) | outfit_amber_headband.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ui/outfit_aurora_phones.webp](../../assets/ui/outfit_aurora_phones.webp) | outfit_aurora_phones.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ui/outfit_aurora_phones_unlocked.webp](../../assets/ui/outfit_aurora_phones_unlocked.webp) | outfit_aurora_phones_unlocked.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ui/outfit_cloud_cap.webp](../../assets/ui/outfit_cloud_cap.webp) | outfit_cloud_cap.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ui/outfit_cloud_cap_unlocked.webp](../../assets/ui/outfit_cloud_cap_unlocked.webp) | outfit_cloud_cap_unlocked.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ui/outfit_moon_collar.webp](../../assets/ui/outfit_moon_collar.webp) | outfit_moon_collar.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ui/outfit_moon_pillow.webp](../../assets/ui/outfit_moon_pillow.webp) | outfit_moon_pillow.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ui/outfit_star_trophy.webp](../../assets/ui/outfit_star_trophy.webp) | outfit_star_trophy.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ui/workout_rope.webp](../../assets/ui/workout_rope.webp) | workout_rope.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ui/workout_run.webp](../../assets/ui/workout_run.webp) | workout_run.webp（素材） | 2026-12-24 16:52:55 |
-| [assets/ui/workout_stretch.webp](../../assets/ui/workout_stretch.webp) | workout_stretch.webp（素材） | 2026-12-24 16:52:55 |
-| [docs/02-architecture/01-TECH-BASELINE-TEMPLATE.md](../../docs/02-architecture/01-TECH-BASELINE-TEMPLATE.md) | 技术基线模板 — {{PROJECT_NAME}}（文档） | 2026-12-24 16:52:55 |
-| [docs/02-architecture/01-TECH-BASELINE-煤球运动睡眠助手-v1.0.md](../../docs/02-architecture/01-TECH-BASELINE-%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B-v1.0.md) | 技术基线（文档） | 2026-12-24 16:52:55 |
-| [prototype/build.py](../../prototype/build.py) | 将当前原型、图标及运行资源打包到图标精修版。只依赖 Python 3 标准库。（原型） | 2026-12-24 16:52:56 |
-| [prototype/css/account.css](../../prototype/css/account.css) | account.css（原型） | 2026-12-24 16:52:56 |
-| [prototype/css/components.css](../../prototype/css/components.css) | components.css（原型） | 2026-12-24 16:52:56 |
-| [prototype/css/daily.css](../../prototype/css/daily.css) | daily.css（原型） | 2026-12-24 16:52:56 |
-| [prototype/css/dark.css](../../prototype/css/dark.css) | dark.css（原型） | 2026-12-24 16:52:56 |
-| [prototype/css/icons.css](../../prototype/css/icons.css) | icons.css（原型） | 2026-12-24 16:52:56 |
-| [prototype/css/light.css](../../prototype/css/light.css) | light.css（原型） | 2026-12-24 16:52:56 |
-| [prototype/css/night.css](../../prototype/css/night.css) | night.css（原型） | 2026-12-24 16:52:56 |
-| [prototype/css/pages.css](../../prototype/css/pages.css) | pages.css（原型） | 2026-12-24 16:52:56 |
-| [prototype/css/shell.css](../../prototype/css/shell.css) | shell.css（原型） | 2026-12-24 16:52:56 |
-| [prototype/css/theme.css](../../prototype/css/theme.css) | theme.css（原型） | 2026-12-24 16:52:56 |
-| [prototype/css/tokens.css](../../prototype/css/tokens.css) | tokens.css（原型） | 2026-12-24 16:52:56 |
-| [prototype/css/training.css](../../prototype/css/training.css) | training.css（原型） | 2026-12-24 16:52:56 |
-| [prototype/css/trends.css](../../prototype/css/trends.css) | trends.css（原型） | 2026-12-24 16:52:56 |
-| [prototype/index.html](../../prototype/index.html) | index.html（原型） | 2026-12-24 16:52:56 |
-| [prototype/js/account.js](../../prototype/js/account.js) | reset（原型） | 2026-12-24 16:52:56 |
-| [prototype/js/app.js](../../prototype/js/app.js) | scaleFrame（原型） | 2026-12-24 16:52:56 |
-| [prototype/js/audio.js](../../prototype/js/audio.js) | buildMix（原型） | 2026-12-24 16:52:56 |
-| [prototype/js/data.js](../../prototype/js/data.js) | data.js（原型） | 2026-12-24 16:52:56 |
-| [prototype/js/gallery.js](../../prototype/js/gallery.js) | showColors（原型） | 2026-12-24 16:52:56 |
-| [prototype/js/icons.js](../../prototype/js/icons.js) | draw（原型） | 2026-12-24 16:52:56 |
-| [prototype/js/journal.js](../../prototype/js/journal.js) | reset（原型） | 2026-12-24 16:52:56 |
-| [prototype/js/modals.js](../../prototype/js/modals.js) | modals.js（原型） | 2026-12-24 16:52:56 |
-| [prototype/js/night.js](../../prototype/js/night.js) | initial（原型） | 2026-12-24 16:52:56 |
-| [prototype/js/pages.js](../../prototype/js/pages.js) | pages.js（原型） | 2026-12-24 16:52:56 |
-| [prototype/js/state.js](../../prototype/js/state.js) | load（原型） | 2026-12-24 16:52:56 |
-| [prototype/js/theme.js](../../prototype/js/theme.js) | sync（原型） | 2026-12-24 16:52:56 |
-| [prototype/js/training.js](../../prototype/js/training.js) | week（原型） | 2026-12-24 16:52:56 |
-| [prototype/js/trends.js](../../prototype/js/trends.js) | ribbon（原型） | 2026-12-24 16:52:56 |
-| [prototype/start-preview.bat](../../prototype/start-preview.bat) | start-preview.bat（原型） | 2026-12-24 16:52:56 |
-| [产品形象ip/motion/scene_sleep_deep.mp4](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/motion/scene_sleep_deep.mp4) | scene_sleep_deep.mp4（视频） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_aurora_phones.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_aurora_phones.png) | ip_aurora_phones.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_aurora_phones_unlocked.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_aurora_phones_unlocked.png) | ip_aurora_phones_unlocked.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_cloud_cap.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_cloud_cap.png) | ip_cloud_cap.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_cloud_cap_unlocked.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_cloud_cap_unlocked.png) | ip_cloud_cap_unlocked.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_master.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_master.png) | ip_master.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_mood_greet.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_mood_greet.png) | ip_mood_greet.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_mood_happy.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_mood_happy.png) | ip_mood_happy.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_mood_victory.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_mood_victory.png) | ip_mood_victory.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_sleep_drowsy.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_sleep_drowsy.png) | ip_sleep_drowsy.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_sport_kettlebell.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_sport_kettlebell.png) | ip_sport_kettlebell.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_sport_remind.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_sport_remind.png) | ip_sport_remind.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_sport_rope.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_sport_rope.png) | ip_sport_rope.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_sport_strength.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_sport_strength.png) | ip_sport_strength.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_sport_warmup.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_sport_warmup.png) | ip_sport_warmup.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_sport_win.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_sport_win.png) | ip_sport_win.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_state_empty.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_state_empty.png) | ip_state_empty.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_state_error.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_state_error.png) | ip_state_error.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_turnaround_back.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_turnaround_back.png) | ip_turnaround_back.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_turnaround_front.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_turnaround_front.png) | ip_turnaround_front.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/raw_transparent/ip_turnaround_side.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_turnaround_side.png) | ip_turnaround_side.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/scenes_raw/scene_sleep_deep.jpg](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/scenes_raw/scene_sleep_deep.jpg) | scene_sleep_deep.jpg（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/scenes_raw/scene_sleep_pillow.jpg](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/scenes_raw/scene_sleep_pillow.jpg) | scene_sleep_pillow.jpg（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/ui_raw/outfit_amber_headband.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_amber_headband.png) | outfit_amber_headband.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/ui_raw/outfit_aurora_phones.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_aurora_phones.png) | outfit_aurora_phones.png（素材） | 2026-12-24 16:52:56 |
-| [产品形象ip/ui_raw/outfit_aurora_phones_unlocked.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_aurora_phones_unlocked.png) | outfit_aurora_phones_unlocked.png（素材） | 2026-12-24 16:52:57 |
-| [产品形象ip/ui_raw/outfit_cloud_cap.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_cloud_cap.png) | outfit_cloud_cap.png（素材） | 2026-12-24 16:52:57 |
-| [产品形象ip/ui_raw/outfit_cloud_cap_unlocked.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_cloud_cap_unlocked.png) | outfit_cloud_cap_unlocked.png（素材） | 2026-12-24 16:52:57 |
-| [产品形象ip/ui_raw/outfit_moon_collar.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_moon_collar.png) | outfit_moon_collar.png（素材） | 2026-12-24 16:52:57 |
-| [产品形象ip/ui_raw/outfit_moon_pillow.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_moon_pillow.png) | outfit_moon_pillow.png（素材） | 2026-12-24 16:52:57 |
-| [产品形象ip/ui_raw/outfit_star_trophy.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_star_trophy.png) | outfit_star_trophy.png（素材） | 2026-12-24 16:52:57 |
-| [产品形象ip/ui_raw/workout_rope.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/workout_rope.png) | workout_rope.png（素材） | 2026-12-24 16:52:57 |
-| [产品形象ip/ui_raw/workout_run.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/workout_run.png) | workout_run.png（素材） | 2026-12-24 16:52:57 |
-| [产品形象ip/ui_raw/workout_stretch.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/workout_stretch.png) | workout_stretch.png（素材） | 2026-12-24 16:52:57 |
-| [图标精修版/PRD_煤球运动睡眠助手_V1.0.md](../../%E5%9B%BE%E6%A0%87%E7%B2%BE%E4%BF%AE%E7%89%88/PRD_%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B_V1.0.md) | 煤球运动睡眠助手 · V1.0 产品需求文档（素材） | 2026-12-24 16:52:57 |
-| [图标精修版/PRD_煤球运动睡眠助手_图标精修版.html](../../%E5%9B%BE%E6%A0%87%E7%B2%BE%E4%BF%AE%E7%89%88/PRD_%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B_%E5%9B%BE%E6%A0%87%E7%B2%BE%E4%BF%AE%E7%89%88.html) | PRD_煤球运动睡眠助手_图标精修版.html（原型） | 2026-12-24 16:52:57 |
-| [图标精修版/UI视觉交付总览_图标精修版.png](../../%E5%9B%BE%E6%A0%87%E7%B2%BE%E4%BF%AE%E7%89%88/UI%E8%A7%86%E8%A7%89%E4%BA%A4%E4%BB%98%E6%80%BB%E8%A7%88_%E5%9B%BE%E6%A0%87%E7%B2%BE%E4%BF%AE%E7%89%88.png) | UI视觉交付总览_图标精修版.png（素材） | 2026-12-24 16:52:57 |
-| [图标精修版/煤球运动睡眠助手.html](../../%E5%9B%BE%E6%A0%87%E7%B2%BE%E4%BF%AE%E7%89%88/%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B.html) | 煤球运动睡眠助手.html（原型） | 2026-12-24 16:52:57 |
+| [assets/ip/ip_aurora_phones.webp](../../assets/ip/ip_aurora_phones.webp) | ip_aurora_phones.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/ip_aurora_phones_unlocked.webp](../../assets/ip/ip_aurora_phones_unlocked.webp) | ip_aurora_phones_unlocked.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/ip_cloud_cap.webp](../../assets/ip/ip_cloud_cap.webp) | ip_cloud_cap.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/ip_cloud_cap_unlocked.webp](../../assets/ip/ip_cloud_cap_unlocked.webp) | ip_cloud_cap_unlocked.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/ip_master.webp](../../assets/ip/ip_master.webp) | ip_master.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/ip_mood_greet.webp](../../assets/ip/ip_mood_greet.webp) | ip_mood_greet.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/ip_mood_happy.webp](../../assets/ip/ip_mood_happy.webp) | ip_mood_happy.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/ip_mood_victory.webp](../../assets/ip/ip_mood_victory.webp) | ip_mood_victory.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/ip_sleep_drowsy.webp](../../assets/ip/ip_sleep_drowsy.webp) | ip_sleep_drowsy.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/ip_sport_kettlebell.webp](../../assets/ip/ip_sport_kettlebell.webp) | ip_sport_kettlebell.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/ip_sport_remind.webp](../../assets/ip/ip_sport_remind.webp) | ip_sport_remind.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/ip_sport_rope.webp](../../assets/ip/ip_sport_rope.webp) | ip_sport_rope.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/ip_sport_strength.webp](../../assets/ip/ip_sport_strength.webp) | ip_sport_strength.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/ip_sport_warmup.webp](../../assets/ip/ip_sport_warmup.webp) | ip_sport_warmup.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/ip_sport_win.webp](../../assets/ip/ip_sport_win.webp) | ip_sport_win.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/ip_state_empty.webp](../../assets/ip/ip_state_empty.webp) | ip_state_empty.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ip/manifest.json](../../assets/ip/manifest.json) | manifest.json（素材） | 2026-12-24 19:20:47 |
+| [assets/motion/manifest.json](../../assets/motion/manifest.json) | manifest.json（素材） | 2026-12-24 19:20:47 |
+| [assets/motion/scene_sleep_deep.mp4](../../assets/motion/scene_sleep_deep.mp4) | scene_sleep_deep.mp4（视频） | 2026-12-24 19:20:47 |
+| [assets/scenes/manifest.json](../../assets/scenes/manifest.json) | manifest.json（素材） | 2026-12-24 19:20:47 |
+| [assets/scenes/scene_sleep_deep.webp](../../assets/scenes/scene_sleep_deep.webp) | scene_sleep_deep.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/scenes/scene_sleep_pillow.webp](../../assets/scenes/scene_sleep_pillow.webp) | scene_sleep_pillow.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ui/manifest.json](../../assets/ui/manifest.json) | manifest.json（素材） | 2026-12-24 19:20:47 |
+| [assets/ui/outfit_amber_headband.webp](../../assets/ui/outfit_amber_headband.webp) | outfit_amber_headband.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ui/outfit_aurora_phones.webp](../../assets/ui/outfit_aurora_phones.webp) | outfit_aurora_phones.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ui/outfit_aurora_phones_unlocked.webp](../../assets/ui/outfit_aurora_phones_unlocked.webp) | outfit_aurora_phones_unlocked.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ui/outfit_cloud_cap.webp](../../assets/ui/outfit_cloud_cap.webp) | outfit_cloud_cap.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ui/outfit_cloud_cap_unlocked.webp](../../assets/ui/outfit_cloud_cap_unlocked.webp) | outfit_cloud_cap_unlocked.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ui/outfit_moon_collar.webp](../../assets/ui/outfit_moon_collar.webp) | outfit_moon_collar.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ui/outfit_moon_pillow.webp](../../assets/ui/outfit_moon_pillow.webp) | outfit_moon_pillow.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ui/outfit_star_trophy.webp](../../assets/ui/outfit_star_trophy.webp) | outfit_star_trophy.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ui/workout_rope.webp](../../assets/ui/workout_rope.webp) | workout_rope.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ui/workout_run.webp](../../assets/ui/workout_run.webp) | workout_run.webp（素材） | 2026-12-24 19:20:47 |
+| [assets/ui/workout_stretch.webp](../../assets/ui/workout_stretch.webp) | workout_stretch.webp（素材） | 2026-12-24 19:20:47 |
+| [docs/02-architecture/01-TECH-BASELINE-TEMPLATE.md](../../docs/02-architecture/01-TECH-BASELINE-TEMPLATE.md) | 技术基线模板 — {{PROJECT_NAME}}（文档） | 2026-12-24 19:20:48 |
+| [docs/02-architecture/01-TECH-BASELINE-煤球运动睡眠助手-v1.0.md](../../docs/02-architecture/01-TECH-BASELINE-%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B-v1.0.md) | 技术基线（文档） | 2026-12-24 19:20:48 |
+| [prototype/build.py](../../prototype/build.py) | 将当前原型、图标及运行资源打包到图标精修版。只依赖 Python 3 标准库。（原型） | 2026-12-24 19:20:48 |
+| [prototype/css/account.css](../../prototype/css/account.css) | account.css（原型） | 2026-12-24 19:20:48 |
+| [prototype/css/components.css](../../prototype/css/components.css) | components.css（原型） | 2026-12-24 19:20:48 |
+| [prototype/css/daily.css](../../prototype/css/daily.css) | daily.css（原型） | 2026-12-24 19:20:48 |
+| [prototype/css/dark.css](../../prototype/css/dark.css) | dark.css（原型） | 2026-12-24 19:20:48 |
+| [prototype/css/icons.css](../../prototype/css/icons.css) | icons.css（原型） | 2026-12-24 19:20:48 |
+| [prototype/css/light.css](../../prototype/css/light.css) | light.css（原型） | 2026-12-24 19:20:48 |
+| [prototype/css/night.css](../../prototype/css/night.css) | night.css（原型） | 2026-12-24 19:20:48 |
+| [prototype/css/pages.css](../../prototype/css/pages.css) | pages.css（原型） | 2026-12-24 19:20:48 |
+| [prototype/css/shell.css](../../prototype/css/shell.css) | shell.css（原型） | 2026-12-24 19:20:48 |
+| [prototype/css/theme.css](../../prototype/css/theme.css) | theme.css（原型） | 2026-12-24 19:20:48 |
+| [prototype/css/tokens.css](../../prototype/css/tokens.css) | tokens.css（原型） | 2026-12-24 19:20:48 |
+| [prototype/css/training.css](../../prototype/css/training.css) | training.css（原型） | 2026-12-24 19:20:48 |
+| [prototype/css/trends.css](../../prototype/css/trends.css) | trends.css（原型） | 2026-12-24 19:20:48 |
+| [prototype/index.html](../../prototype/index.html) | index.html（原型） | 2026-12-24 19:20:48 |
+| [prototype/js/account.js](../../prototype/js/account.js) | reset（原型） | 2026-12-24 19:20:48 |
+| [prototype/js/app.js](../../prototype/js/app.js) | scaleFrame（原型） | 2026-12-24 19:20:48 |
+| [prototype/js/audio.js](../../prototype/js/audio.js) | buildMix（原型） | 2026-12-24 19:20:48 |
+| [prototype/js/data.js](../../prototype/js/data.js) | data.js（原型） | 2026-12-24 19:20:48 |
+| [prototype/js/gallery.js](../../prototype/js/gallery.js) | showColors（原型） | 2026-12-24 19:20:48 |
+| [prototype/js/icons.js](../../prototype/js/icons.js) | draw（原型） | 2026-12-24 19:20:48 |
+| [prototype/js/journal.js](../../prototype/js/journal.js) | reset（原型） | 2026-12-24 19:20:48 |
+| [prototype/js/modals.js](../../prototype/js/modals.js) | modals.js（原型） | 2026-12-24 19:20:48 |
+| [prototype/js/night.js](../../prototype/js/night.js) | initial（原型） | 2026-12-24 19:20:48 |
+| [prototype/js/pages.js](../../prototype/js/pages.js) | pages.js（原型） | 2026-12-24 19:20:48 |
+| [prototype/js/state.js](../../prototype/js/state.js) | load（原型） | 2026-12-24 19:20:48 |
+| [prototype/js/theme.js](../../prototype/js/theme.js) | sync（原型） | 2026-12-24 19:20:48 |
+| [prototype/js/training.js](../../prototype/js/training.js) | week（原型） | 2026-12-24 19:20:48 |
+| [prototype/js/trends.js](../../prototype/js/trends.js) | ribbon（原型） | 2026-12-24 19:20:48 |
+| [prototype/start-preview.bat](../../prototype/start-preview.bat) | start-preview.bat（原型） | 2026-12-24 19:20:48 |
+| [产品形象ip/motion/scene_sleep_deep.mp4](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/motion/scene_sleep_deep.mp4) | scene_sleep_deep.mp4（视频） | 2026-12-24 19:20:48 |
+| [产品形象ip/raw_transparent/ip_aurora_phones.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_aurora_phones.png) | ip_aurora_phones.png（素材） | 2026-12-24 19:20:48 |
+| [产品形象ip/raw_transparent/ip_aurora_phones_unlocked.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_aurora_phones_unlocked.png) | ip_aurora_phones_unlocked.png（素材） | 2026-12-24 19:20:48 |
+| [产品形象ip/raw_transparent/ip_cloud_cap.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_cloud_cap.png) | ip_cloud_cap.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_cloud_cap_unlocked.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_cloud_cap_unlocked.png) | ip_cloud_cap_unlocked.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_master.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_master.png) | ip_master.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_mood_greet.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_mood_greet.png) | ip_mood_greet.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_mood_happy.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_mood_happy.png) | ip_mood_happy.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_mood_victory.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_mood_victory.png) | ip_mood_victory.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_sleep_drowsy.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_sleep_drowsy.png) | ip_sleep_drowsy.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_sport_kettlebell.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_sport_kettlebell.png) | ip_sport_kettlebell.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_sport_remind.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_sport_remind.png) | ip_sport_remind.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_sport_rope.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_sport_rope.png) | ip_sport_rope.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_sport_strength.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_sport_strength.png) | ip_sport_strength.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_sport_warmup.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_sport_warmup.png) | ip_sport_warmup.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_sport_win.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_sport_win.png) | ip_sport_win.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_state_empty.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_state_empty.png) | ip_state_empty.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_state_error.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_state_error.png) | ip_state_error.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_turnaround_back.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_turnaround_back.png) | ip_turnaround_back.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_turnaround_front.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_turnaround_front.png) | ip_turnaround_front.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/raw_transparent/ip_turnaround_side.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/raw_transparent/ip_turnaround_side.png) | ip_turnaround_side.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/scenes_raw/scene_sleep_deep.jpg](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/scenes_raw/scene_sleep_deep.jpg) | scene_sleep_deep.jpg（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/scenes_raw/scene_sleep_pillow.jpg](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/scenes_raw/scene_sleep_pillow.jpg) | scene_sleep_pillow.jpg（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/ui_raw/outfit_amber_headband.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_amber_headband.png) | outfit_amber_headband.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/ui_raw/outfit_aurora_phones.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_aurora_phones.png) | outfit_aurora_phones.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/ui_raw/outfit_aurora_phones_unlocked.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_aurora_phones_unlocked.png) | outfit_aurora_phones_unlocked.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/ui_raw/outfit_cloud_cap.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_cloud_cap.png) | outfit_cloud_cap.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/ui_raw/outfit_cloud_cap_unlocked.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_cloud_cap_unlocked.png) | outfit_cloud_cap_unlocked.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/ui_raw/outfit_moon_collar.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_moon_collar.png) | outfit_moon_collar.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/ui_raw/outfit_moon_pillow.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_moon_pillow.png) | outfit_moon_pillow.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/ui_raw/outfit_star_trophy.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/outfit_star_trophy.png) | outfit_star_trophy.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/ui_raw/workout_rope.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/workout_rope.png) | workout_rope.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/ui_raw/workout_run.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/workout_run.png) | workout_run.png（素材） | 2026-12-24 19:20:49 |
+| [产品形象ip/ui_raw/workout_stretch.png](../../%E4%BA%A7%E5%93%81%E5%BD%A2%E8%B1%A1ip/ui_raw/workout_stretch.png) | workout_stretch.png（素材） | 2026-12-24 19:20:49 |
+| [图标精修版/PRD_煤球运动睡眠助手_V1.0.md](../../%E5%9B%BE%E6%A0%87%E7%B2%BE%E4%BF%AE%E7%89%88/PRD_%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B_V1.0.md) | 煤球运动睡眠助手 · V1.0 产品需求文档（素材） | 2026-12-24 19:20:49 |
+| [图标精修版/PRD_煤球运动睡眠助手_图标精修版.html](../../%E5%9B%BE%E6%A0%87%E7%B2%BE%E4%BF%AE%E7%89%88/PRD_%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B_%E5%9B%BE%E6%A0%87%E7%B2%BE%E4%BF%AE%E7%89%88.html) | PRD_煤球运动睡眠助手_图标精修版.html（原型） | 2026-12-24 19:20:49 |
+| [图标精修版/UI视觉交付总览_图标精修版.png](../../%E5%9B%BE%E6%A0%87%E7%B2%BE%E4%BF%AE%E7%89%88/UI%E8%A7%86%E8%A7%89%E4%BA%A4%E4%BB%98%E6%80%BB%E8%A7%88_%E5%9B%BE%E6%A0%87%E7%B2%BE%E4%BF%AE%E7%89%88.png) | UI视觉交付总览_图标精修版.png（素材） | 2026-12-24 19:20:49 |
+| [图标精修版/煤球运动睡眠助手.html](../../%E5%9B%BE%E6%A0%87%E7%B2%BE%E4%BF%AE%E7%89%88/%E7%85%A4%E7%90%83%E8%BF%90%E5%8A%A8%E7%9D%A1%E7%9C%A0%E5%8A%A9%E6%89%8B.html) | 煤球运动睡眠助手.html（原型） | 2026-12-24 19:20:49 |
 
 ### 4 治理与协作规范
 
@@ -215,29 +215,29 @@ AGENTS / 所有权 / 协议
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [.agents/skills/ai-ip-to-ui-pipeline/SKILL.md](../../.agents/skills/ai-ip-to-ui-pipeline/SKILL.md) | AI IP-to-UI Commercial Design Pipeline (0 → 1)（文档） | 2026-12-24 16:52:55 |
-| [.agents/skills/ai-ip-to-ui-pipeline/references/prompt_templates.md](../../.agents/skills/ai-ip-to-ui-pipeline/references/prompt_templates.md) | AI IP-to-UI Reusable Prompt Templates（文档） | 2026-12-24 16:52:55 |
-| [.agents/skills/ai-ip-to-ui-pipeline/scripts/build_ui_showcase.py](../../.agents/skills/ai-ip-to-ui-pipeline/scripts/build_ui_showcase.py) | Render a high-resolution two-row commercial UI s（后端/脚本） | 2026-12-24 16:52:55 |
-| [.agents/skills/ai-ip-to-ui-pipeline/scripts/optimize_miniprogram_assets.py](../../.agents/skills/ai-ip-to-ui-pipeline/scripts/optimize_miniprogram_assets.py) | Optimize transparent IP PNGs into uniform 512x51（后端/脚本） | 2026-12-24 16:52:55 |
-| [.agents/skills/ai-ip-to-ui-pipeline/scripts/qa_contact_sheet.py](../../.agents/skills/ai-ip-to-ui-pipeline/scripts/qa_contact_sheet.py) | Generate dual-background (Light Mode + Dark Mode（后端/脚本） | 2026-12-24 16:52:55 |
-| [.ai/OWNERSHIP.md](../../.ai/OWNERSHIP.md) | 文件所有权与审核归属（文档） | 2026-12-24 16:52:55 |
-| [.ai/roles/backend.md](../../.ai/roles/backend.md) | Backend Engineer（文档） | 2026-12-24 16:52:55 |
-| [.ai/roles/frontend.md](../../.ai/roles/frontend.md) | Frontend / Client Engineer（文档） | 2026-12-24 16:52:55 |
-| [.ai/roles/qa.md](../../.ai/roles/qa.md) | QA / Verification Engineer（文档） | 2026-12-24 16:52:55 |
-| [.ai/templates/ccr-template.md](../../.ai/templates/ccr-template.md) | CCR-xxx Contract Change Request（文档） | 2026-12-24 16:52:55 |
-| [.ai/templates/reviewer-prompt.md](../../.ai/templates/reviewer-prompt.md) | reviewer-prompt（文档） | 2026-12-24 16:52:55 |
-| [.ai/templates/task-start-prompt.md](../../.ai/templates/task-start-prompt.md) | task-start-prompt（文档） | 2026-12-24 16:52:55 |
-| [.ai/templates/task-template.md](../../.ai/templates/task-template.md) | <TASK-ID> <Title>（文档） | 2026-12-24 16:52:55 |
-| [.github/CODEOWNERS](../../.github/CODEOWNERS) | CODEOWNERS（文件） | 2026-12-24 16:52:55 |
-| [.github/ISSUE_TEMPLATE/contract-change-request.yml](../../.github/ISSUE_TEMPLATE/contract-change-request.yml) | Contract Change Request（工作流/配置） | 2026-12-24 16:52:55 |
-| [.github/ISSUE_TEMPLATE/engineering-task.yml](../../.github/ISSUE_TEMPLATE/engineering-task.yml) | Engineering Task（工作流/配置） | 2026-12-24 16:52:55 |
-| [.github/ISSUE_TEMPLATE/qa-task.yml](../../.github/ISSUE_TEMPLATE/qa-task.yml) | QA Task（工作流/配置） | 2026-12-24 16:52:55 |
-| [.github/PULL_REQUEST_TEMPLATE.md](../../.github/PULL_REQUEST_TEMPLATE.md) | PULL_REQUEST_TEMPLATE（文档） | 2026-12-24 16:52:55 |
-| [AGENTS.md](../../AGENTS.md) | AGENTS.md — 煤球运动睡眠助手（mochi-fit-sleep）（文档） | 2026-12-24 16:52:55 |
-| [FIRST-PROMPT.md](../../FIRST-PROMPT.md) | FIRST-PROMPT（文档） | 2026-12-24 16:52:55 |
-| [HUMAN-CTO-GUIDE.md](../../HUMAN-CTO-GUIDE.md) | 人类 CTO 操作手册与沟通指南（文档） | 2026-12-24 16:52:55 |
-| [START-NEW-PROJECT.md](../../START-NEW-PROJECT.md) | 新项目 15 分钟启动填空清单（文档） | 2026-12-24 16:52:55 |
-| [WORK_EXECUTION_PROTOCOL.md](../../WORK_EXECUTION_PROTOCOL.md) | Work Execution Protocol（文档） | 2026-12-24 16:52:55 |
+| [.agents/skills/ai-ip-to-ui-pipeline/SKILL.md](../../.agents/skills/ai-ip-to-ui-pipeline/SKILL.md) | AI IP-to-UI Commercial Design Pipeline (0 → 1)（文档） | 2026-12-24 19:20:47 |
+| [.agents/skills/ai-ip-to-ui-pipeline/references/prompt_templates.md](../../.agents/skills/ai-ip-to-ui-pipeline/references/prompt_templates.md) | AI IP-to-UI Reusable Prompt Templates（文档） | 2026-12-24 19:20:47 |
+| [.agents/skills/ai-ip-to-ui-pipeline/scripts/build_ui_showcase.py](../../.agents/skills/ai-ip-to-ui-pipeline/scripts/build_ui_showcase.py) | Render a high-resolution two-row commercial UI s（后端/脚本） | 2026-12-24 19:20:47 |
+| [.agents/skills/ai-ip-to-ui-pipeline/scripts/optimize_miniprogram_assets.py](../../.agents/skills/ai-ip-to-ui-pipeline/scripts/optimize_miniprogram_assets.py) | Optimize transparent IP PNGs into uniform 512x51（后端/脚本） | 2026-12-24 19:20:47 |
+| [.agents/skills/ai-ip-to-ui-pipeline/scripts/qa_contact_sheet.py](../../.agents/skills/ai-ip-to-ui-pipeline/scripts/qa_contact_sheet.py) | Generate dual-background (Light Mode + Dark Mode（后端/脚本） | 2026-12-24 19:20:47 |
+| [.ai/OWNERSHIP.md](../../.ai/OWNERSHIP.md) | 文件所有权与审核归属（文档） | 2026-12-24 19:20:47 |
+| [.ai/roles/backend.md](../../.ai/roles/backend.md) | Backend Engineer（文档） | 2026-12-24 19:20:47 |
+| [.ai/roles/frontend.md](../../.ai/roles/frontend.md) | Frontend / Client Engineer（文档） | 2026-12-24 19:20:47 |
+| [.ai/roles/qa.md](../../.ai/roles/qa.md) | QA / Verification Engineer（文档） | 2026-12-24 19:20:47 |
+| [.ai/templates/ccr-template.md](../../.ai/templates/ccr-template.md) | CCR-xxx Contract Change Request（文档） | 2026-12-24 19:20:47 |
+| [.ai/templates/reviewer-prompt.md](../../.ai/templates/reviewer-prompt.md) | reviewer-prompt（文档） | 2026-12-24 19:20:47 |
+| [.ai/templates/task-start-prompt.md](../../.ai/templates/task-start-prompt.md) | task-start-prompt（文档） | 2026-12-24 19:20:47 |
+| [.ai/templates/task-template.md](../../.ai/templates/task-template.md) | <TASK-ID> <Title>（文档） | 2026-12-24 19:20:47 |
+| [.github/CODEOWNERS](../../.github/CODEOWNERS) | CODEOWNERS（文件） | 2026-12-24 19:20:47 |
+| [.github/ISSUE_TEMPLATE/contract-change-request.yml](../../.github/ISSUE_TEMPLATE/contract-change-request.yml) | Contract Change Request（工作流/配置） | 2026-12-24 19:20:47 |
+| [.github/ISSUE_TEMPLATE/engineering-task.yml](../../.github/ISSUE_TEMPLATE/engineering-task.yml) | Engineering Task（工作流/配置） | 2026-12-24 19:20:47 |
+| [.github/ISSUE_TEMPLATE/qa-task.yml](../../.github/ISSUE_TEMPLATE/qa-task.yml) | QA Task（工作流/配置） | 2026-12-24 19:20:47 |
+| [.github/PULL_REQUEST_TEMPLATE.md](../../.github/PULL_REQUEST_TEMPLATE.md) | PULL_REQUEST_TEMPLATE（文档） | 2026-12-24 19:20:47 |
+| [AGENTS.md](../../AGENTS.md) | AGENTS.md — 煤球运动睡眠助手（mochi-fit-sleep）（文档） | 2026-12-24 19:20:47 |
+| [FIRST-PROMPT.md](../../FIRST-PROMPT.md) | FIRST-PROMPT（文档） | 2026-12-24 19:20:47 |
+| [HUMAN-CTO-GUIDE.md](../../HUMAN-CTO-GUIDE.md) | 人类 CTO 操作手册与沟通指南（文档） | 2026-12-24 19:20:47 |
+| [START-NEW-PROJECT.md](../../START-NEW-PROJECT.md) | 新项目 15 分钟启动填空清单（文档） | 2026-12-24 19:20:47 |
+| [WORK_EXECUTION_PROTOCOL.md](../../WORK_EXECUTION_PROTOCOL.md) | Work Execution Protocol（文档） | 2026-12-24 19:20:47 |
 
 ### 5 波次计划与台账
 
@@ -245,14 +245,14 @@ WORK_STATE / 台账 / 阻断
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [WORK_STATE.md](../../WORK_STATE.md) | Work State · 煤球运动睡眠助手（文档） | 2026-12-24 16:53:22 |
-| [planning/AI_TEAM_OPERATING_MODEL.md](../../planning/AI_TEAM_OPERATING_MODEL.md) | AI Team Operating Model（文档） | 2026-12-24 16:52:55 |
-| [planning/BLOCKED_QUEUE.md](../../planning/BLOCKED_QUEUE.md) | 阻断队列（文档） | 2026-12-24 16:53:22 |
-| [planning/ISSUE_CATALOG.csv](../../planning/ISSUE_CATALOG.csv) | 任务主台账（台账/表格） | 2026-12-24 16:53:22 |
-| [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) | 待决事项（文档） | 2026-12-24 16:53:22 |
-| [planning/history/.gitkeep](../../planning/history/.gitkeep) | .gitkeep（文件） | 2026-12-24 16:52:55 |
-| [planning/history/WORK_STATE-2026-12-17-v1.0.md](../../planning/history/WORK_STATE-2026-12-17-v1.0.md) | Work State（文档） | 2026-12-24 16:52:55 |
-| [planning/issues/.gitkeep](../../planning/issues/.gitkeep) | .gitkeep（文件） | 2026-12-24 16:52:55 |
+| [WORK_STATE.md](../../WORK_STATE.md) | Work State · 煤球运动睡眠助手（文档） | 2026-12-24 19:21:15 |
+| [planning/AI_TEAM_OPERATING_MODEL.md](../../planning/AI_TEAM_OPERATING_MODEL.md) | AI Team Operating Model（文档） | 2026-12-24 19:20:48 |
+| [planning/BLOCKED_QUEUE.md](../../planning/BLOCKED_QUEUE.md) | 阻断队列（文档） | 2026-12-24 19:21:15 |
+| [planning/ISSUE_CATALOG.csv](../../planning/ISSUE_CATALOG.csv) | 任务主台账（台账/表格） | 2026-12-24 19:21:15 |
+| [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) | 待决事项（文档） | 2026-12-24 19:21:15 |
+| [planning/history/.gitkeep](../../planning/history/.gitkeep) | .gitkeep（文件） | 2026-12-24 19:20:48 |
+| [planning/history/WORK_STATE-2026-12-17-v1.0.md](../../planning/history/WORK_STATE-2026-12-17-v1.0.md) | Work State（文档） | 2026-12-24 19:20:48 |
+| [planning/issues/.gitkeep](../../planning/issues/.gitkeep) | .gitkeep（文件） | 2026-12-24 19:20:48 |
 
 ### 6 环境与工程脚本
 
@@ -260,25 +260,25 @@ WORK_STATE / 台账 / 阻断
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [.gitignore](../../.gitignore) | .gitignore（文件） | 2026-12-24 16:52:55 |
-| [backend/.gitignore](../../backend/.gitignore) | .gitignore（文件） | 2026-12-24 16:52:55 |
-| [backend/Dockerfile](../../backend/Dockerfile) | Dockerfile（文件） | 2026-12-24 16:52:55 |
-| [backend/README.md](../../backend/README.md) | APP-02 · 煤球运动睡眠助手服务端最小工程（文档） | 2026-12-24 16:52:55 |
-| [backend/alembic.ini](../../backend/alembic.ini) | alembic.ini（文件） | 2026-12-24 16:52:55 |
-| [backend/docker-compose.yml](../../backend/docker-compose.yml) | docker-compose.yml（工作流/配置） | 2026-12-24 16:52:55 |
-| [backend/pyproject.toml](../../backend/pyproject.toml) | pyproject.toml（配置） | 2026-12-24 16:52:55 |
-| [backend/uv.lock](../../backend/uv.lock) | uv.lock（文件） | 2026-12-24 16:52:55 |
-| [frontend/.gitignore](../../frontend/.gitignore) | .gitignore（文件） | 2026-12-24 16:52:55 |
-| [frontend/README.md](../../frontend/README.md) | APP-01 · 煤球运动睡眠助手双端最小工程（文档） | 2026-12-24 16:52:55 |
-| [frontend/analysis_options.yaml](../../frontend/analysis_options.yaml) | analysis_options.yaml（配置） | 2026-12-24 16:52:55 |
-| [frontend/docker/Dockerfile.builder](../../frontend/docker/Dockerfile.builder) | Dockerfile.builder（文件） | 2026-12-24 16:52:55 |
-| [frontend/docker/gradle-init-mirrors.gradle](../../frontend/docker/gradle-init-mirrors.gradle) | gradle-init-mirrors.gradle（文件） | 2026-12-24 16:52:55 |
-| [frontend/pubspec.lock](../../frontend/pubspec.lock) | pubspec.lock（文件） | 2026-12-24 16:52:55 |
-| [frontend/pubspec.yaml](../../frontend/pubspec.yaml) | mochi_fit_sleep（配置） | 2026-12-24 16:52:55 |
-| [scripts/Init-LocalGit.ps1](../../scripts/Init-LocalGit.ps1) | Init-LocalGit.ps1（运维脚本） | 2026-12-24 16:52:56 |
-| [scripts/List-Worktrees.ps1](../../scripts/List-Worktrees.ps1) | List-Worktrees.ps1（运维脚本） | 2026-12-24 16:52:56 |
-| [scripts/New-TaskWorktree.ps1](../../scripts/New-TaskWorktree.ps1) | New-TaskWorktree.ps1（运维脚本） | 2026-12-24 16:52:56 |
-| [scripts/Remove-TaskWorktree.ps1](../../scripts/Remove-TaskWorktree.ps1) | Remove-TaskWorktree.ps1（运维脚本） | 2026-12-24 16:52:56 |
+| [.gitignore](../../.gitignore) | .gitignore（文件） | 2026-12-24 19:20:47 |
+| [backend/.gitignore](../../backend/.gitignore) | .gitignore（文件） | 2026-12-24 19:20:47 |
+| [backend/Dockerfile](../../backend/Dockerfile) | Dockerfile（文件） | 2026-12-24 19:20:47 |
+| [backend/README.md](../../backend/README.md) | APP-02 · 煤球运动睡眠助手服务端最小工程（文档） | 2026-12-24 19:20:47 |
+| [backend/alembic.ini](../../backend/alembic.ini) | alembic.ini（文件） | 2026-12-24 19:20:47 |
+| [backend/docker-compose.yml](../../backend/docker-compose.yml) | docker-compose.yml（工作流/配置） | 2026-12-24 19:20:47 |
+| [backend/pyproject.toml](../../backend/pyproject.toml) | pyproject.toml（配置） | 2026-12-24 19:20:47 |
+| [backend/uv.lock](../../backend/uv.lock) | uv.lock（文件） | 2026-12-24 19:20:47 |
+| [frontend/.gitignore](../../frontend/.gitignore) | .gitignore（文件） | 2026-12-24 19:20:48 |
+| [frontend/README.md](../../frontend/README.md) | APP-01 · 煤球运动睡眠助手双端最小工程（文档） | 2026-12-24 19:20:48 |
+| [frontend/analysis_options.yaml](../../frontend/analysis_options.yaml) | analysis_options.yaml（配置） | 2026-12-24 19:20:48 |
+| [frontend/docker/Dockerfile.builder](../../frontend/docker/Dockerfile.builder) | Dockerfile.builder（文件） | 2026-12-24 19:20:48 |
+| [frontend/docker/gradle-init-mirrors.gradle](../../frontend/docker/gradle-init-mirrors.gradle) | gradle-init-mirrors.gradle（文件） | 2026-12-24 19:20:48 |
+| [frontend/pubspec.lock](../../frontend/pubspec.lock) | pubspec.lock（文件） | 2026-12-24 19:20:48 |
+| [frontend/pubspec.yaml](../../frontend/pubspec.yaml) | mochi_fit_sleep（配置） | 2026-12-24 19:20:48 |
+| [scripts/Init-LocalGit.ps1](../../scripts/Init-LocalGit.ps1) | Init-LocalGit.ps1（运维脚本） | 2026-12-24 19:20:48 |
+| [scripts/List-Worktrees.ps1](../../scripts/List-Worktrees.ps1) | List-Worktrees.ps1（运维脚本） | 2026-12-24 19:20:48 |
+| [scripts/New-TaskWorktree.ps1](../../scripts/New-TaskWorktree.ps1) | New-TaskWorktree.ps1（运维脚本） | 2026-12-24 19:20:48 |
+| [scripts/Remove-TaskWorktree.ps1](../../scripts/Remove-TaskWorktree.ps1) | Remove-TaskWorktree.ps1（运维脚本） | 2026-12-24 19:20:48 |
 
 ### 7 后端服务与迁移
 
@@ -286,29 +286,29 @@ FastAPI / SQLAlchemy / Alembic
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [backend/alembic/env.py](../../backend/alembic/env.py) | Alembic environment configured strictly from app（迁移） | 2026-12-24 16:52:55 |
-| [backend/alembic/script.py.mako](../../backend/alembic/script.py.mako) | script.py.mako（迁移） | 2026-12-24 16:52:55 |
-| [backend/alembic/versions/.gitkeep](../../backend/alembic/versions/.gitkeep) | .gitkeep（迁移） | 2026-12-24 16:52:55 |
-| [backend/alembic/versions/0001_auth_consent_core.py](../../backend/alembic/versions/0001_auth_consent_core.py) | APP-09 auth, session, consent, wardrobe read, id（迁移） | 2026-12-24 16:52:55 |
-| [backend/alembic/versions/0002_workouts_sleep_sessions.py](../../backend/alembic/versions/0002_workouts_sleep_sessions.py) | APP-11 workouts and sleep_sessions tables with C（迁移） | 2026-12-24 16:52:55 |
-| [backend/alembic/versions/0003_journals.py](../../backend/alembic/versions/0003_journals.py) | APP-13 morning journals table with generated act（迁移） | 2026-12-24 16:52:55 |
-| [backend/app/__init__.py](../../backend/app/__init__.py) | Minimal isolated backend scaffold package for mo（服务端） | 2026-12-24 16:52:55 |
-| [backend/app/activity_service.py](../../backend/app/activity_service.py) | Domain service for APP-11: workouts, sleep sessi（服务端） | 2026-12-24 16:52:55 |
-| [backend/app/auth_service.py](../../backend/app/auth_service.py) | Domain service for APP-09: auth, sessions, conse（服务端） | 2026-12-24 16:52:55 |
-| [backend/app/config.py](../../backend/app/config.py) | Fail-closed configuration for the isolated mochi（服务端） | 2026-12-24 16:52:55 |
-| [backend/app/db.py](../../backend/app/db.py) | Synchronous SQLAlchemy 2 engine and session help（服务端） | 2026-12-24 16:52:55 |
-| [backend/app/errors.py](../../backend/app/errors.py) | Standard API error envelope and error code catal（服务端） | 2026-12-24 16:52:55 |
-| [backend/app/journal_service.py](../../backend/app/journal_service.py) | Domain service for APP-13: morning journals with（服务端） | 2026-12-24 16:52:55 |
-| [backend/app/logging_utils.py](../../backend/app/logging_utils.py) | Secret redaction utilities for logs and diagnost（服务端） | 2026-12-24 16:52:55 |
-| [backend/app/main.py](../../backend/app/main.py) | FastAPI application factory with probes, APP-09 （服务端） | 2026-12-24 16:52:55 |
-| [backend/app/models.py](../../backend/app/models.py) | SQLAlchemy 2 declarative models for APP-09 (core（服务端） | 2026-12-24 16:52:55 |
-| [backend/app/ports.py](../../backend/app/ports.py) | External integration ports with fail-closed defa（服务端） | 2026-12-24 16:52:55 |
-| [backend/app/routes_activity.py](../../backend/app/routes_activity.py) | Synchronous FastAPI routes for APP-11 workouts, （服务端） | 2026-12-24 16:52:55 |
-| [backend/app/routes_auth.py](../../backend/app/routes_auth.py) | Synchronous FastAPI routes for APP-09 auth, sess（服务端） | 2026-12-24 16:52:55 |
-| [backend/app/routes_journals.py](../../backend/app/routes_journals.py) | Synchronous FastAPI routes for APP-13 morning jo（服务端） | 2026-12-24 16:52:55 |
-| [backend/app/schemas.py](../../backend/app/schemas.py) | Strict Pydantic request/response schemas aligned（服务端） | 2026-12-24 16:52:55 |
-| [backend/app/security.py](../../backend/app/security.py) | Password hashing (Argon2id), opaque CSPRNG token（服务端） | 2026-12-24 16:52:55 |
-| [backend/app/time_utils.py](../../backend/app/time_utils.py) | UTC millisecond clock and Asia/Shanghai (UTC+8, （服务端） | 2026-12-24 16:52:55 |
+| [backend/alembic/env.py](../../backend/alembic/env.py) | Alembic environment configured strictly from app（迁移） | 2026-12-24 19:20:47 |
+| [backend/alembic/script.py.mako](../../backend/alembic/script.py.mako) | script.py.mako（迁移） | 2026-12-24 19:20:47 |
+| [backend/alembic/versions/.gitkeep](../../backend/alembic/versions/.gitkeep) | .gitkeep（迁移） | 2026-12-24 19:20:47 |
+| [backend/alembic/versions/0001_auth_consent_core.py](../../backend/alembic/versions/0001_auth_consent_core.py) | APP-09 auth, session, consent, wardrobe read, id（迁移） | 2026-12-24 19:20:47 |
+| [backend/alembic/versions/0002_workouts_sleep_sessions.py](../../backend/alembic/versions/0002_workouts_sleep_sessions.py) | APP-11 workouts and sleep_sessions tables with C（迁移） | 2026-12-24 19:20:47 |
+| [backend/alembic/versions/0003_journals.py](../../backend/alembic/versions/0003_journals.py) | APP-13 morning journals table with generated act（迁移） | 2026-12-24 19:20:47 |
+| [backend/app/__init__.py](../../backend/app/__init__.py) | Minimal isolated backend scaffold package for mo（服务端） | 2026-12-24 19:20:47 |
+| [backend/app/activity_service.py](../../backend/app/activity_service.py) | Domain service for APP-11: workouts, sleep sessi（服务端） | 2026-12-24 19:20:47 |
+| [backend/app/auth_service.py](../../backend/app/auth_service.py) | Domain service for APP-09: auth, sessions, conse（服务端） | 2026-12-24 19:20:47 |
+| [backend/app/config.py](../../backend/app/config.py) | Fail-closed configuration for the isolated mochi（服务端） | 2026-12-24 19:20:47 |
+| [backend/app/db.py](../../backend/app/db.py) | Synchronous SQLAlchemy 2 engine and session help（服务端） | 2026-12-24 19:20:47 |
+| [backend/app/errors.py](../../backend/app/errors.py) | Standard API error envelope and error code catal（服务端） | 2026-12-24 19:20:47 |
+| [backend/app/journal_service.py](../../backend/app/journal_service.py) | Domain service for APP-13: morning journals with（服务端） | 2026-12-24 19:20:47 |
+| [backend/app/logging_utils.py](../../backend/app/logging_utils.py) | Secret redaction utilities for logs and diagnost（服务端） | 2026-12-24 19:20:47 |
+| [backend/app/main.py](../../backend/app/main.py) | FastAPI application factory with probes, APP-09 （服务端） | 2026-12-24 19:20:47 |
+| [backend/app/models.py](../../backend/app/models.py) | SQLAlchemy 2 declarative models for APP-09 (core（服务端） | 2026-12-24 19:20:47 |
+| [backend/app/ports.py](../../backend/app/ports.py) | External integration ports with fail-closed defa（服务端） | 2026-12-24 19:20:47 |
+| [backend/app/routes_activity.py](../../backend/app/routes_activity.py) | Synchronous FastAPI routes for APP-11 workouts, （服务端） | 2026-12-24 19:20:47 |
+| [backend/app/routes_auth.py](../../backend/app/routes_auth.py) | Synchronous FastAPI routes for APP-09 auth, sess（服务端） | 2026-12-24 19:20:47 |
+| [backend/app/routes_journals.py](../../backend/app/routes_journals.py) | Synchronous FastAPI routes for APP-13 morning jo（服务端） | 2026-12-24 19:20:47 |
+| [backend/app/schemas.py](../../backend/app/schemas.py) | Strict Pydantic request/response schemas aligned（服务端） | 2026-12-24 19:20:47 |
+| [backend/app/security.py](../../backend/app/security.py) | Password hashing (Argon2id), opaque CSPRNG token（服务端） | 2026-12-24 19:20:47 |
+| [backend/app/time_utils.py](../../backend/app/time_utils.py) | UTC millisecond clock and Asia/Shanghai (UTC+8, （服务端） | 2026-12-24 19:20:47 |
 
 ### 8 客户端与原生桥接
 
@@ -316,129 +316,133 @@ Flutter / Android / iOS
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [frontend/android/.gitignore](../../frontend/android/.gitignore) | .gitignore（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/build.gradle.kts](../../frontend/android/app/build.gradle.kts) | build.gradle.kts（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/src/debug/AndroidManifest.xml](../../frontend/android/app/src/debug/AndroidManifest.xml) | AndroidManifest.xml（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/src/main/AndroidManifest.xml](../../frontend/android/app/src/main/AndroidManifest.xml) | AndroidManifest.xml（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/src/main/kotlin/com/mochi/fitsleep/mochi_fit_sleep/AndroidSecureStoreHelper.kt](../../frontend/android/app/src/main/kotlin/com/mochi/fitsleep/mochi_fit_sleep/AndroidSecureStoreHelper.kt) | AndroidSecureStoreHelper.kt（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/src/main/kotlin/com/mochi/fitsleep/mochi_fit_sleep/MainActivity.kt](../../frontend/android/app/src/main/kotlin/com/mochi/fitsleep/mochi_fit_sleep/MainActivity.kt) | MainActivity.kt（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/src/main/kotlin/com/mochi/fitsleep/mochi_fit_sleep/SleepAudioService.kt](../../frontend/android/app/src/main/kotlin/com/mochi/fitsleep/mochi_fit_sleep/SleepAudioService.kt) | SleepAudioService.kt（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/src/main/res/drawable-v21/launch_background.xml](../../frontend/android/app/src/main/res/drawable-v21/launch_background.xml) | launch_background.xml（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/src/main/res/drawable/launch_background.xml](../../frontend/android/app/src/main/res/drawable/launch_background.xml) | launch_background.xml（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/src/main/res/mipmap-hdpi/ic_launcher.png](../../frontend/android/app/src/main/res/mipmap-hdpi/ic_launcher.png) | ic_launcher.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/src/main/res/mipmap-mdpi/ic_launcher.png](../../frontend/android/app/src/main/res/mipmap-mdpi/ic_launcher.png) | ic_launcher.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png](../../frontend/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png) | ic_launcher.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png](../../frontend/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png) | ic_launcher.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png](../../frontend/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png) | ic_launcher.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/src/main/res/values-night/styles.xml](../../frontend/android/app/src/main/res/values-night/styles.xml) | styles.xml（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/src/main/res/values/styles.xml](../../frontend/android/app/src/main/res/values/styles.xml) | styles.xml（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/app/src/profile/AndroidManifest.xml](../../frontend/android/app/src/profile/AndroidManifest.xml) | AndroidManifest.xml（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/build.gradle.kts](../../frontend/android/build.gradle.kts) | build.gradle.kts（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/gradle.properties](../../frontend/android/gradle.properties) | gradle.properties（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/gradle/wrapper/gradle-wrapper.properties](../../frontend/android/gradle/wrapper/gradle-wrapper.properties) | gradle-wrapper.properties（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/android/settings.gradle.kts](../../frontend/android/settings.gradle.kts) | settings.gradle.kts（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/ip_aurora_phones_unlocked.webp](../../frontend/assets/images/ip_aurora_phones_unlocked.webp) | ip_aurora_phones_unlocked.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/ip_cloud_cap_unlocked.webp](../../frontend/assets/images/ip_cloud_cap_unlocked.webp) | ip_cloud_cap_unlocked.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/ip_master.webp](../../frontend/assets/images/ip_master.webp) | ip_master.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/ip_mood_greet.webp](../../frontend/assets/images/ip_mood_greet.webp) | ip_mood_greet.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/ip_mood_happy.webp](../../frontend/assets/images/ip_mood_happy.webp) | ip_mood_happy.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/ip_mood_victory.webp](../../frontend/assets/images/ip_mood_victory.webp) | ip_mood_victory.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/ip_sleep_drowsy.webp](../../frontend/assets/images/ip_sleep_drowsy.webp) | ip_sleep_drowsy.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/ip_sport_kettlebell.webp](../../frontend/assets/images/ip_sport_kettlebell.webp) | ip_sport_kettlebell.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/ip_sport_remind.webp](../../frontend/assets/images/ip_sport_remind.webp) | ip_sport_remind.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/ip_sport_rope.webp](../../frontend/assets/images/ip_sport_rope.webp) | ip_sport_rope.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/ip_sport_strength.webp](../../frontend/assets/images/ip_sport_strength.webp) | ip_sport_strength.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/ip_sport_warmup.webp](../../frontend/assets/images/ip_sport_warmup.webp) | ip_sport_warmup.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/ip_sport_win.webp](../../frontend/assets/images/ip_sport_win.webp) | ip_sport_win.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/ip_state_empty.webp](../../frontend/assets/images/ip_state_empty.webp) | ip_state_empty.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/outfit_amber_headband.webp](../../frontend/assets/images/outfit_amber_headband.webp) | outfit_amber_headband.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/outfit_aurora_phones_unlocked.webp](../../frontend/assets/images/outfit_aurora_phones_unlocked.webp) | outfit_aurora_phones_unlocked.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/outfit_cloud_cap_unlocked.webp](../../frontend/assets/images/outfit_cloud_cap_unlocked.webp) | outfit_cloud_cap_unlocked.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/outfit_moon_collar.webp](../../frontend/assets/images/outfit_moon_collar.webp) | outfit_moon_collar.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/outfit_moon_pillow.webp](../../frontend/assets/images/outfit_moon_pillow.webp) | outfit_moon_pillow.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/outfit_star_trophy.webp](../../frontend/assets/images/outfit_star_trophy.webp) | outfit_star_trophy.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/scene_sleep_deep.webp](../../frontend/assets/images/scene_sleep_deep.webp) | scene_sleep_deep.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/scene_sleep_pillow.webp](../../frontend/assets/images/scene_sleep_pillow.webp) | scene_sleep_pillow.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/workout_rope.webp](../../frontend/assets/images/workout_rope.webp) | workout_rope.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/workout_run.webp](../../frontend/assets/images/workout_run.webp) | workout_run.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/assets/images/workout_stretch.webp](../../frontend/assets/images/workout_stretch.webp) | workout_stretch.webp（素材） | 2026-12-24 16:52:55 |
-| [frontend/ios/.gitignore](../../frontend/ios/.gitignore) | .gitignore（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Flutter/AppFrameworkInfo.plist](../../frontend/ios/Flutter/AppFrameworkInfo.plist) | AppFrameworkInfo.plist（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Flutter/Debug.xcconfig](../../frontend/ios/Flutter/Debug.xcconfig) | Debug.xcconfig（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Flutter/Release.xcconfig](../../frontend/ios/Flutter/Release.xcconfig) | Release.xcconfig（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner.xcodeproj/project.pbxproj](../../frontend/ios/Runner.xcodeproj/project.pbxproj) | project.pbxproj（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner.xcodeproj/project.xcworkspace/contents.xcworkspacedata](../../frontend/ios/Runner.xcodeproj/project.xcworkspace/contents.xcworkspacedata) | contents.xcworkspacedata（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist](../../frontend/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist) | IDEWorkspaceChecks.plist（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings](../../frontend/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings) | WorkspaceSettings.xcsettings（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme](../../frontend/ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme) | Runner.xcscheme（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner.xcworkspace/contents.xcworkspacedata](../../frontend/ios/Runner.xcworkspace/contents.xcworkspacedata) | contents.xcworkspacedata（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist](../../frontend/ios/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist) | IDEWorkspaceChecks.plist（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings](../../frontend/ios/Runner.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings) | WorkspaceSettings.xcsettings（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/AppDelegate.swift](../../frontend/ios/Runner/AppDelegate.swift) | AppDelegate.swift（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json) | Contents.json（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024%401x.png) | Icon-App-1024x1024@1x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@1x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20%401x.png) | Icon-App-20x20@1x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@2x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20%402x.png) | Icon-App-20x20@2x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@3x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20%403x.png) | Icon-App-20x20@3x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@1x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29%401x.png) | Icon-App-29x29@1x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@2x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29%402x.png) | Icon-App-29x29@2x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@3x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29%403x.png) | Icon-App-29x29@3x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@1x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40%401x.png) | Icon-App-40x40@1x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@2x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40%402x.png) | Icon-App-40x40@2x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@3x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40%403x.png) | Icon-App-40x40@3x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@2x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60%402x.png) | Icon-App-60x60@2x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@3x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60%403x.png) | Icon-App-60x60@3x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@1x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76%401x.png) | Icon-App-76x76@1x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@2x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76%402x.png) | Icon-App-76x76@2x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-83.5x83.5@2x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-83.5x83.5%402x.png) | Icon-App-83.5x83.5@2x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/Contents.json](../../frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/Contents.json) | Contents.json（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage.png](../../frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage.png) | LaunchImage.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@2x.png](../../frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage%402x.png) | LaunchImage@2x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@3x.png](../../frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage%403x.png) | LaunchImage@3x.png（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md](../../frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md) | Launch Screen Assets（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Base.lproj/LaunchScreen.storyboard](../../frontend/ios/Runner/Base.lproj/LaunchScreen.storyboard) | LaunchScreen.storyboard（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Base.lproj/Main.storyboard](../../frontend/ios/Runner/Base.lproj/Main.storyboard) | Main.storyboard（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Info.plist](../../frontend/ios/Runner/Info.plist) | Info.plist（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/Runner-Bridging-Header.h](../../frontend/ios/Runner/Runner-Bridging-Header.h) | Runner-Bridging-Header.h（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/Runner/SceneDelegate.swift](../../frontend/ios/Runner/SceneDelegate.swift) | SceneDelegate.swift（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/ios/RunnerTests/RunnerTests.swift](../../frontend/ios/RunnerTests/RunnerTests.swift) | RunnerTests.swift（原生桥接） | 2026-12-24 16:52:55 |
-| [frontend/lib/app/mochi_app.dart](../../frontend/lib/app/mochi_app.dart) | MainTab（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/audio/sleep_audio_controller.dart](../../frontend/lib/core/audio/sleep_audio_controller.dart) | SleepAudioController（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/audio/sleep_audio_engine.dart](../../frontend/lib/core/audio/sleep_audio_engine.dart) | SleepEngineEventType（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/audio/sleep_audio_models.dart](../../frontend/lib/core/audio/sleep_audio_models.dart) | SleepTrackSourceKind（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/auth/auth_controller.dart](../../frontend/lib/core/auth/auth_controller.dart) | AuthTransitionReason（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/auth/auth_models.dart](../../frontend/lib/core/auth/auth_models.dart) | MochiApiConfig（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/auth/auth_platform_bridge.dart](../../frontend/lib/core/auth/auth_platform_bridge.dart) | AppleSignInBridgeResult（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/auth/auth_secure_store.dart](../../frontend/lib/core/auth/auth_secure_store.dart) | AuthSecureStore（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/auth/mochi_auth_gateway.dart](../../frontend/lib/core/auth/mochi_auth_gateway.dart) | MochiAuthGateway（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/auth/mochi_sha256.dart](../../frontend/lib/core/auth/mochi_sha256.dart) | MochiAuthCrypto（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/session/session_auth_state.dart](../../frontend/lib/core/session/session_auth_state.dart) | ConsentSnapshotModel（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/storage/local_kv_store.dart](../../frontend/lib/core/storage/local_kv_store.dart) | DeviceStoreException（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/theme/mochi_theme.dart](../../frontend/lib/core/theme/mochi_theme.dart) | MochiThemeTokens（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/theme/theme_controller.dart](../../frontend/lib/core/theme/theme_controller.dart) | ThemePreference（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/time/beijing_clock.dart](../../frontend/lib/core/time/beijing_clock.dart) | AppClock（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/widgets/mochi_asset_image.dart](../../frontend/lib/core/widgets/mochi_asset_image.dart) | MochiAssetImage（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/widgets/mochi_floating_tabbar.dart](../../frontend/lib/core/widgets/mochi_floating_tabbar.dart) | MochiFloatingTabbar（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/widgets/mochi_icons.dart](../../frontend/lib/core/widgets/mochi_icons.dart) | MochiIconName（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/core/widgets/mochi_surfaces.dart](../../frontend/lib/core/widgets/mochi_surfaces.dart) | MochiPageBackdrop（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/auth/account_security_page.dart](../../frontend/lib/features/auth/account_security_page.dart) | AccountSecurityPage（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/auth/auth_entry_page.dart](../../frontend/lib/features/auth/auth_entry_page.dart) | _AuthTabMode（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/auth/data_privacy_page.dart](../../frontend/lib/features/auth/data_privacy_page.dart) | DataPrivacyPage（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/auth/deletion_status_page.dart](../../frontend/lib/features/auth/deletion_status_page.dart) | DeletionStatusPage（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/home/home_controller.dart](../../frontend/lib/features/home/home_controller.dart) | MochiCompanionLook（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/home/home_page.dart](../../frontend/lib/features/home/home_page.dart) | HomePage（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/home/home_slot_resolver.dart](../../frontend/lib/features/home/home_slot_resolver.dart) | HomeHeroKind（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/profile/profile_page.dart](../../frontend/lib/features/profile/profile_page.dart) | ProfilePage（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/sleep/sleep_overview_page.dart](../../frontend/lib/features/sleep/sleep_overview_page.dart) | SleepOverviewPage（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/sleep/sleep_player_page.dart](../../frontend/lib/features/sleep/sleep_player_page.dart) | SleepPlayerPage（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/sleep/sleep_report_preview_page.dart](../../frontend/lib/features/sleep/sleep_report_preview_page.dart) | SleepReportPreviewPage（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/sport/sport_page.dart](../../frontend/lib/features/sport/sport_page.dart) | SportPage（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/theme/theme_mode_sheet.dart](../../frontend/lib/features/theme/theme_mode_sheet.dart) | _ThemeOptionTile（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/wardrobe/wardrobe_preview_page.dart](../../frontend/lib/features/wardrobe/wardrobe_preview_page.dart) | _OutfitPreviewItem（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/workout/sport_timer_page.dart](../../frontend/lib/features/workout/sport_timer_page.dart) | SportTimerPage（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/workout/workout_controller.dart](../../frontend/lib/features/workout/workout_controller.dart) | WorkoutController（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/features/workout/workout_models.dart](../../frontend/lib/features/workout/workout_models.dart) | WorkoutType（客户端/Dart） | 2026-12-24 16:52:55 |
-| [frontend/lib/main.dart](../../frontend/lib/main.dart) | main.dart（客户端/Dart） | 2026-12-24 16:52:55 |
+| [frontend/android/.gitignore](../../frontend/android/.gitignore) | .gitignore（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/build.gradle.kts](../../frontend/android/app/build.gradle.kts) | build.gradle.kts（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/src/debug/AndroidManifest.xml](../../frontend/android/app/src/debug/AndroidManifest.xml) | AndroidManifest.xml（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/src/main/AndroidManifest.xml](../../frontend/android/app/src/main/AndroidManifest.xml) | AndroidManifest.xml（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/src/main/kotlin/com/mochi/fitsleep/mochi_fit_sleep/AndroidSecureStoreHelper.kt](../../frontend/android/app/src/main/kotlin/com/mochi/fitsleep/mochi_fit_sleep/AndroidSecureStoreHelper.kt) | AndroidSecureStoreHelper.kt（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/src/main/kotlin/com/mochi/fitsleep/mochi_fit_sleep/MainActivity.kt](../../frontend/android/app/src/main/kotlin/com/mochi/fitsleep/mochi_fit_sleep/MainActivity.kt) | MainActivity.kt（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/src/main/kotlin/com/mochi/fitsleep/mochi_fit_sleep/SleepAudioService.kt](../../frontend/android/app/src/main/kotlin/com/mochi/fitsleep/mochi_fit_sleep/SleepAudioService.kt) | SleepAudioService.kt（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/src/main/res/drawable-v21/launch_background.xml](../../frontend/android/app/src/main/res/drawable-v21/launch_background.xml) | launch_background.xml（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/src/main/res/drawable/launch_background.xml](../../frontend/android/app/src/main/res/drawable/launch_background.xml) | launch_background.xml（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/src/main/res/mipmap-hdpi/ic_launcher.png](../../frontend/android/app/src/main/res/mipmap-hdpi/ic_launcher.png) | ic_launcher.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/src/main/res/mipmap-mdpi/ic_launcher.png](../../frontend/android/app/src/main/res/mipmap-mdpi/ic_launcher.png) | ic_launcher.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png](../../frontend/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png) | ic_launcher.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png](../../frontend/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png) | ic_launcher.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png](../../frontend/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png) | ic_launcher.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/src/main/res/values-night/styles.xml](../../frontend/android/app/src/main/res/values-night/styles.xml) | styles.xml（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/src/main/res/values/styles.xml](../../frontend/android/app/src/main/res/values/styles.xml) | styles.xml（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/app/src/profile/AndroidManifest.xml](../../frontend/android/app/src/profile/AndroidManifest.xml) | AndroidManifest.xml（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/build.gradle.kts](../../frontend/android/build.gradle.kts) | build.gradle.kts（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/gradle.properties](../../frontend/android/gradle.properties) | gradle.properties（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/gradle/wrapper/gradle-wrapper.properties](../../frontend/android/gradle/wrapper/gradle-wrapper.properties) | gradle-wrapper.properties（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/android/settings.gradle.kts](../../frontend/android/settings.gradle.kts) | settings.gradle.kts（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/ip_aurora_phones_unlocked.webp](../../frontend/assets/images/ip_aurora_phones_unlocked.webp) | ip_aurora_phones_unlocked.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/ip_cloud_cap_unlocked.webp](../../frontend/assets/images/ip_cloud_cap_unlocked.webp) | ip_cloud_cap_unlocked.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/ip_master.webp](../../frontend/assets/images/ip_master.webp) | ip_master.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/ip_mood_greet.webp](../../frontend/assets/images/ip_mood_greet.webp) | ip_mood_greet.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/ip_mood_happy.webp](../../frontend/assets/images/ip_mood_happy.webp) | ip_mood_happy.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/ip_mood_victory.webp](../../frontend/assets/images/ip_mood_victory.webp) | ip_mood_victory.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/ip_sleep_drowsy.webp](../../frontend/assets/images/ip_sleep_drowsy.webp) | ip_sleep_drowsy.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/ip_sport_kettlebell.webp](../../frontend/assets/images/ip_sport_kettlebell.webp) | ip_sport_kettlebell.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/ip_sport_remind.webp](../../frontend/assets/images/ip_sport_remind.webp) | ip_sport_remind.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/ip_sport_rope.webp](../../frontend/assets/images/ip_sport_rope.webp) | ip_sport_rope.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/ip_sport_strength.webp](../../frontend/assets/images/ip_sport_strength.webp) | ip_sport_strength.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/ip_sport_warmup.webp](../../frontend/assets/images/ip_sport_warmup.webp) | ip_sport_warmup.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/ip_sport_win.webp](../../frontend/assets/images/ip_sport_win.webp) | ip_sport_win.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/ip_state_empty.webp](../../frontend/assets/images/ip_state_empty.webp) | ip_state_empty.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/outfit_amber_headband.webp](../../frontend/assets/images/outfit_amber_headband.webp) | outfit_amber_headband.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/outfit_aurora_phones_unlocked.webp](../../frontend/assets/images/outfit_aurora_phones_unlocked.webp) | outfit_aurora_phones_unlocked.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/outfit_cloud_cap_unlocked.webp](../../frontend/assets/images/outfit_cloud_cap_unlocked.webp) | outfit_cloud_cap_unlocked.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/outfit_moon_collar.webp](../../frontend/assets/images/outfit_moon_collar.webp) | outfit_moon_collar.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/outfit_moon_pillow.webp](../../frontend/assets/images/outfit_moon_pillow.webp) | outfit_moon_pillow.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/outfit_star_trophy.webp](../../frontend/assets/images/outfit_star_trophy.webp) | outfit_star_trophy.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/scene_sleep_deep.webp](../../frontend/assets/images/scene_sleep_deep.webp) | scene_sleep_deep.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/scene_sleep_pillow.webp](../../frontend/assets/images/scene_sleep_pillow.webp) | scene_sleep_pillow.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/workout_rope.webp](../../frontend/assets/images/workout_rope.webp) | workout_rope.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/workout_run.webp](../../frontend/assets/images/workout_run.webp) | workout_run.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/assets/images/workout_stretch.webp](../../frontend/assets/images/workout_stretch.webp) | workout_stretch.webp（素材） | 2026-12-24 19:20:48 |
+| [frontend/ios/.gitignore](../../frontend/ios/.gitignore) | .gitignore（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Flutter/AppFrameworkInfo.plist](../../frontend/ios/Flutter/AppFrameworkInfo.plist) | AppFrameworkInfo.plist（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Flutter/Debug.xcconfig](../../frontend/ios/Flutter/Debug.xcconfig) | Debug.xcconfig（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Flutter/Release.xcconfig](../../frontend/ios/Flutter/Release.xcconfig) | Release.xcconfig（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner.xcodeproj/project.pbxproj](../../frontend/ios/Runner.xcodeproj/project.pbxproj) | project.pbxproj（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner.xcodeproj/project.xcworkspace/contents.xcworkspacedata](../../frontend/ios/Runner.xcodeproj/project.xcworkspace/contents.xcworkspacedata) | contents.xcworkspacedata（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist](../../frontend/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist) | IDEWorkspaceChecks.plist（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings](../../frontend/ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings) | WorkspaceSettings.xcsettings（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme](../../frontend/ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme) | Runner.xcscheme（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner.xcworkspace/contents.xcworkspacedata](../../frontend/ios/Runner.xcworkspace/contents.xcworkspacedata) | contents.xcworkspacedata（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist](../../frontend/ios/Runner.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist) | IDEWorkspaceChecks.plist（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings](../../frontend/ios/Runner.xcworkspace/xcshareddata/WorkspaceSettings.xcsettings) | WorkspaceSettings.xcsettings（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/AppDelegate.swift](../../frontend/ios/Runner/AppDelegate.swift) | AppDelegate.swift（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json) | Contents.json（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024%401x.png) | Icon-App-1024x1024@1x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@1x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20%401x.png) | Icon-App-20x20@1x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@2x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20%402x.png) | Icon-App-20x20@2x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20@3x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-20x20%403x.png) | Icon-App-20x20@3x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@1x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29%401x.png) | Icon-App-29x29@1x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@2x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29%402x.png) | Icon-App-29x29@2x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29@3x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-29x29%403x.png) | Icon-App-29x29@3x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@1x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40%401x.png) | Icon-App-40x40@1x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@2x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40%402x.png) | Icon-App-40x40@2x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40@3x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-40x40%403x.png) | Icon-App-40x40@3x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@2x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60%402x.png) | Icon-App-60x60@2x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@3x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60%403x.png) | Icon-App-60x60@3x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@1x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76%401x.png) | Icon-App-76x76@1x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76@2x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-76x76%402x.png) | Icon-App-76x76@2x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-83.5x83.5@2x.png](../../frontend/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-83.5x83.5%402x.png) | Icon-App-83.5x83.5@2x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/Contents.json](../../frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/Contents.json) | Contents.json（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage.png](../../frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage.png) | LaunchImage.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@2x.png](../../frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage%402x.png) | LaunchImage@2x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@3x.png](../../frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage%403x.png) | LaunchImage@3x.png（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md](../../frontend/ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md) | Launch Screen Assets（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Base.lproj/LaunchScreen.storyboard](../../frontend/ios/Runner/Base.lproj/LaunchScreen.storyboard) | LaunchScreen.storyboard（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Base.lproj/Main.storyboard](../../frontend/ios/Runner/Base.lproj/Main.storyboard) | Main.storyboard（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Info.plist](../../frontend/ios/Runner/Info.plist) | Info.plist（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/Runner-Bridging-Header.h](../../frontend/ios/Runner/Runner-Bridging-Header.h) | Runner-Bridging-Header.h（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/Runner/SceneDelegate.swift](../../frontend/ios/Runner/SceneDelegate.swift) | SceneDelegate.swift（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/ios/RunnerTests/RunnerTests.swift](../../frontend/ios/RunnerTests/RunnerTests.swift) | RunnerTests.swift（原生桥接） | 2026-12-24 19:20:48 |
+| [frontend/lib/app/mochi_app.dart](../../frontend/lib/app/mochi_app.dart) | MainTab（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/audio/sleep_audio_controller.dart](../../frontend/lib/core/audio/sleep_audio_controller.dart) | SleepAudioController（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/audio/sleep_audio_engine.dart](../../frontend/lib/core/audio/sleep_audio_engine.dart) | SleepEngineEventType（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/audio/sleep_audio_models.dart](../../frontend/lib/core/audio/sleep_audio_models.dart) | SleepTrackSourceKind（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/auth/auth_controller.dart](../../frontend/lib/core/auth/auth_controller.dart) | AuthTransitionReason（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/auth/auth_models.dart](../../frontend/lib/core/auth/auth_models.dart) | MochiApiConfig（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/auth/auth_platform_bridge.dart](../../frontend/lib/core/auth/auth_platform_bridge.dart) | AppleSignInBridgeResult（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/auth/auth_secure_store.dart](../../frontend/lib/core/auth/auth_secure_store.dart) | AuthSecureStore（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/auth/mochi_auth_gateway.dart](../../frontend/lib/core/auth/mochi_auth_gateway.dart) | MochiAuthGateway（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/auth/mochi_sha256.dart](../../frontend/lib/core/auth/mochi_sha256.dart) | MochiAuthCrypto（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/session/session_auth_state.dart](../../frontend/lib/core/session/session_auth_state.dart) | ConsentSnapshotModel（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/storage/local_kv_store.dart](../../frontend/lib/core/storage/local_kv_store.dart) | DeviceStoreException（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/sync/mochi_records_gateway.dart](../../frontend/lib/core/sync/mochi_records_gateway.dart) | MochiRecordsGateway（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/sync/records_models.dart](../../frontend/lib/core/sync/records_models.dart) | WorkoutEndReason（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/sync/records_sync_controller.dart](../../frontend/lib/core/sync/records_sync_controller.dart) | RecordsSyncController（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/theme/mochi_theme.dart](../../frontend/lib/core/theme/mochi_theme.dart) | MochiThemeTokens（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/theme/theme_controller.dart](../../frontend/lib/core/theme/theme_controller.dart) | ThemePreference（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/time/beijing_clock.dart](../../frontend/lib/core/time/beijing_clock.dart) | AppClock（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/widgets/mochi_asset_image.dart](../../frontend/lib/core/widgets/mochi_asset_image.dart) | MochiAssetImage（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/widgets/mochi_floating_tabbar.dart](../../frontend/lib/core/widgets/mochi_floating_tabbar.dart) | MochiFloatingTabbar（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/widgets/mochi_icons.dart](../../frontend/lib/core/widgets/mochi_icons.dart) | MochiIconName（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/core/widgets/mochi_surfaces.dart](../../frontend/lib/core/widgets/mochi_surfaces.dart) | MochiPageBackdrop（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/auth/account_security_page.dart](../../frontend/lib/features/auth/account_security_page.dart) | AccountSecurityPage（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/auth/auth_entry_page.dart](../../frontend/lib/features/auth/auth_entry_page.dart) | _AuthTabMode（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/auth/data_privacy_page.dart](../../frontend/lib/features/auth/data_privacy_page.dart) | DataPrivacyPage（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/auth/deletion_status_page.dart](../../frontend/lib/features/auth/deletion_status_page.dart) | DeletionStatusPage（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/home/home_controller.dart](../../frontend/lib/features/home/home_controller.dart) | MochiCompanionLook（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/home/home_page.dart](../../frontend/lib/features/home/home_page.dart) | HomePage（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/home/home_slot_resolver.dart](../../frontend/lib/features/home/home_slot_resolver.dart) | HomeHeroKind（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/profile/profile_page.dart](../../frontend/lib/features/profile/profile_page.dart) | ProfilePage（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/records/records_history_page.dart](../../frontend/lib/features/records/records_history_page.dart) | RecordsHistoryPage（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/sleep/sleep_overview_page.dart](../../frontend/lib/features/sleep/sleep_overview_page.dart) | SleepOverviewPage（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/sleep/sleep_player_page.dart](../../frontend/lib/features/sleep/sleep_player_page.dart) | SleepPlayerPage（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/sleep/sleep_report_preview_page.dart](../../frontend/lib/features/sleep/sleep_report_preview_page.dart) | SleepReportPreviewPage（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/sport/sport_page.dart](../../frontend/lib/features/sport/sport_page.dart) | SportPage（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/theme/theme_mode_sheet.dart](../../frontend/lib/features/theme/theme_mode_sheet.dart) | _ThemeOptionTile（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/wardrobe/wardrobe_preview_page.dart](../../frontend/lib/features/wardrobe/wardrobe_preview_page.dart) | _OutfitPreviewItem（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/workout/sport_timer_page.dart](../../frontend/lib/features/workout/sport_timer_page.dart) | SportTimerPage（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/workout/workout_controller.dart](../../frontend/lib/features/workout/workout_controller.dart) | WorkoutController（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/features/workout/workout_models.dart](../../frontend/lib/features/workout/workout_models.dart) | WorkoutType（客户端/Dart） | 2026-12-24 19:20:48 |
+| [frontend/lib/main.dart](../../frontend/lib/main.dart) | main.dart（客户端/Dart） | 2026-12-24 19:20:48 |
 
 ### 9 测试与质量门禁
 
@@ -446,29 +450,32 @@ Flutter / Android / iOS
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [backend/tests/__init__.py](../../backend/tests/__init__.py) | Isolated backend scaffold test package.（测试） | 2026-12-24 16:52:55 |
-| [backend/tests/conftest.py](../../backend/tests/conftest.py) | Isolated MySQL 8.4 fixtures for APP-02 integrati（测试） | 2026-12-24 16:52:55 |
-| [backend/tests/test_activity_wardrobe_app11.py](../../backend/tests/test_activity_wardrobe_app11.py) | Integration, boundary, and dual-connection MySQL（测试） | 2026-12-24 16:52:55 |
-| [backend/tests/test_app_scaffold.py](../../backend/tests/test_app_scaffold.py) | Integration and contract boundary tests for APP-（测试） | 2026-12-24 16:52:55 |
-| [backend/tests/test_auth_consent_app09.py](../../backend/tests/test_auth_consent_app09.py) | Integration & concurrency tests for APP-09 auth,（测试） | 2026-12-24 16:52:55 |
-| [backend/tests/test_journals_review_app13.py](../../backend/tests/test_journals_review_app13.py) | Integration, boundary, and dual-connection MySQL（测试） | 2026-12-24 16:52:55 |
-| [docs/07-testing/README.md](../../docs/07-testing/README.md) | 测试矩阵（文档） | 2026-12-24 16:52:55 |
-| [docs/08-engineering/README.md](../../docs/08-engineering/README.md) | 08-engineering — 工程规范与门禁说明（文档） | 2026-12-24 16:52:55 |
-| [e2e/gates/check_architecture_and_isolation.py](../../e2e/gates/check_architecture_and_isolation.py) | Architecture boundary, release isolation, and Op（测试） | 2026-12-24 16:52:55 |
-| [e2e/gates/policy.json](../../e2e/gates/policy.json) | policy.json（测试） | 2026-12-24 16:52:55 |
-| [e2e/gates/test_gates.py](../../e2e/gates/test_gates.py) | Positive and independent negative tests for APP-（测试） | 2026-12-24 16:52:55 |
-| [frontend/test/auth_controller_test.dart](../../frontend/test/auth_controller_test.dart) | auth_controller_test.dart（测试） | 2026-12-24 16:52:55 |
-| [frontend/test/auth_http_gateway_and_crypto_test.dart](../../frontend/test/auth_http_gateway_and_crypto_test.dart) | auth_http_gateway_and_crypto_test.dart（测试） | 2026-12-24 16:52:55 |
-| [frontend/test/auth_ui_widget_test.dart](../../frontend/test/auth_ui_widget_test.dart) | auth_ui_widget_test.dart（测试） | 2026-12-24 16:52:55 |
-| [frontend/test/beijing_clock_and_home_slot_test.dart](../../frontend/test/beijing_clock_and_home_slot_test.dart) | beijing_clock_and_home_slot_test.dart（测试） | 2026-12-24 16:52:55 |
-| [frontend/test/helpers/fake_clock.dart](../../frontend/test/helpers/fake_clock.dart) | FakeAppClock（测试） | 2026-12-24 16:52:55 |
-| [frontend/test/helpers/fake_sleep_audio_engine.dart](../../frontend/test/helpers/fake_sleep_audio_engine.dart) | FakeSleepAudioEngine（测试） | 2026-12-24 16:52:55 |
-| [frontend/test/helpers/stub_auth_gateway.dart](../../frontend/test/helpers/stub_auth_gateway.dart) | StubAuthPlatformBridge（测试） | 2026-12-24 16:52:55 |
-| [frontend/test/sleep_audio_controller_test.dart](../../frontend/test/sleep_audio_controller_test.dart) | sleep_audio_controller_test.dart（测试） | 2026-12-24 16:52:55 |
-| [frontend/test/sleep_audio_widget_test.dart](../../frontend/test/sleep_audio_widget_test.dart) | sleep_audio_widget_test.dart（测试） | 2026-12-24 16:52:55 |
-| [frontend/test/theme_controller_test.dart](../../frontend/test/theme_controller_test.dart) | theme_controller_test.dart（测试） | 2026-12-24 16:52:55 |
-| [frontend/test/widget_test.dart](../../frontend/test/widget_test.dart) | widget_test.dart（测试） | 2026-12-24 16:52:55 |
-| [frontend/test/workout_controller_test.dart](../../frontend/test/workout_controller_test.dart) | workout_controller_test.dart（测试） | 2026-12-24 16:52:55 |
+| [backend/tests/__init__.py](../../backend/tests/__init__.py) | Isolated backend scaffold test package.（测试） | 2026-12-24 19:20:47 |
+| [backend/tests/conftest.py](../../backend/tests/conftest.py) | Isolated MySQL 8.4 fixtures for APP-02 integrati（测试） | 2026-12-24 19:20:47 |
+| [backend/tests/test_activity_wardrobe_app11.py](../../backend/tests/test_activity_wardrobe_app11.py) | Integration, boundary, and dual-connection MySQL（测试） | 2026-12-24 19:20:47 |
+| [backend/tests/test_app_scaffold.py](../../backend/tests/test_app_scaffold.py) | Integration and contract boundary tests for APP-（测试） | 2026-12-24 19:20:47 |
+| [backend/tests/test_auth_consent_app09.py](../../backend/tests/test_auth_consent_app09.py) | Integration & concurrency tests for APP-09 auth,（测试） | 2026-12-24 19:20:47 |
+| [backend/tests/test_journals_review_app13.py](../../backend/tests/test_journals_review_app13.py) | Integration, boundary, and dual-connection MySQL（测试） | 2026-12-24 19:20:47 |
+| [docs/07-testing/README.md](../../docs/07-testing/README.md) | 测试矩阵（文档） | 2026-12-24 19:20:48 |
+| [docs/08-engineering/README.md](../../docs/08-engineering/README.md) | 08-engineering — 工程规范与门禁说明（文档） | 2026-12-24 19:20:48 |
+| [e2e/gates/check_architecture_and_isolation.py](../../e2e/gates/check_architecture_and_isolation.py) | Architecture boundary, release isolation, and Op（测试） | 2026-12-24 19:20:48 |
+| [e2e/gates/policy.json](../../e2e/gates/policy.json) | policy.json（测试） | 2026-12-24 19:20:48 |
+| [e2e/gates/test_gates.py](../../e2e/gates/test_gates.py) | Positive and independent negative tests for APP-（测试） | 2026-12-24 19:20:48 |
+| [frontend/test/auth_controller_test.dart](../../frontend/test/auth_controller_test.dart) | auth_controller_test.dart（测试） | 2026-12-24 19:20:48 |
+| [frontend/test/auth_http_gateway_and_crypto_test.dart](../../frontend/test/auth_http_gateway_and_crypto_test.dart) | auth_http_gateway_and_crypto_test.dart（测试） | 2026-12-24 19:20:48 |
+| [frontend/test/auth_ui_widget_test.dart](../../frontend/test/auth_ui_widget_test.dart) | auth_ui_widget_test.dart（测试） | 2026-12-24 19:20:48 |
+| [frontend/test/beijing_clock_and_home_slot_test.dart](../../frontend/test/beijing_clock_and_home_slot_test.dart) | beijing_clock_and_home_slot_test.dart（测试） | 2026-12-24 19:20:48 |
+| [frontend/test/helpers/fake_clock.dart](../../frontend/test/helpers/fake_clock.dart) | FakeAppClock（测试） | 2026-12-24 19:20:48 |
+| [frontend/test/helpers/fake_sleep_audio_engine.dart](../../frontend/test/helpers/fake_sleep_audio_engine.dart) | FakeSleepAudioEngine（测试） | 2026-12-24 19:20:48 |
+| [frontend/test/helpers/stub_auth_gateway.dart](../../frontend/test/helpers/stub_auth_gateway.dart) | StubAuthPlatformBridge（测试） | 2026-12-24 19:20:48 |
+| [frontend/test/helpers/stub_records_gateway.dart](../../frontend/test/helpers/stub_records_gateway.dart) | _StoredWorkout（测试） | 2026-12-24 19:20:48 |
+| [frontend/test/records_sync_controller_test.dart](../../frontend/test/records_sync_controller_test.dart) | records_sync_controller_test.dart（测试） | 2026-12-24 19:20:48 |
+| [frontend/test/records_ui_widget_test.dart](../../frontend/test/records_ui_widget_test.dart) | records_ui_widget_test.dart（测试） | 2026-12-24 19:20:48 |
+| [frontend/test/sleep_audio_controller_test.dart](../../frontend/test/sleep_audio_controller_test.dart) | sleep_audio_controller_test.dart（测试） | 2026-12-24 19:20:48 |
+| [frontend/test/sleep_audio_widget_test.dart](../../frontend/test/sleep_audio_widget_test.dart) | sleep_audio_widget_test.dart（测试） | 2026-12-24 19:20:48 |
+| [frontend/test/theme_controller_test.dart](../../frontend/test/theme_controller_test.dart) | theme_controller_test.dart（测试） | 2026-12-24 19:20:48 |
+| [frontend/test/widget_test.dart](../../frontend/test/widget_test.dart) | widget_test.dart（测试） | 2026-12-24 19:20:48 |
+| [frontend/test/workout_controller_test.dart](../../frontend/test/workout_controller_test.dart) | workout_controller_test.dart（测试） | 2026-12-24 19:20:48 |
 
 ### 10 CI 与预览流水线
 
@@ -476,8 +483,8 @@ GitHub Actions / iOS 预览
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | CI 工作流（CI 配置） | 2026-12-24 16:52:55 |
-| [docs/09-deployment/README.md](../../docs/09-deployment/README.md) | 09-deployment — 上线部署与回滚手册（文档） | 2026-12-24 16:52:55 |
+| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | CI 工作流（CI 配置） | 2026-12-24 19:20:47 |
+| [docs/09-deployment/README.md](../../docs/09-deployment/README.md) | 09-deployment — 上线部署与回滚手册（文档） | 2026-12-24 19:20:48 |
 
 ### 11 验收报告与证据
 
@@ -485,26 +492,27 @@ GitHub Actions / iOS 预览
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [planning/progress/2026-12-18/APP-01/verification.md](../../planning/progress/2026-12-18/APP-01/verification.md) | APP-01 验证记录 · 双端最小工程（方案 A · Docker 容器构建）（验收证据） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/APP-02/verification.md](../../planning/progress/2026-12-18/APP-02/verification.md) | APP-02 验证记录 · 服务端最小工程（验收证据） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/APP-03/verification.md](../../planning/progress/2026-12-18/APP-03/verification.md) | 在 F:\chongwu\wt-app-03 执行（验收证据） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/APP-04/verification.md](../../planning/progress/2026-12-18/APP-04/verification.md) | 在 F:\chongwu\wt-app-04 执行（验收证据） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/APP-07/verification.md](../../planning/progress/2026-12-18/APP-07/verification.md) | APP-07 验证记录 · 游客首页与运动计时（验收证据） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/app-concept/E2E-REPORT.md](../../planning/progress/2026-12-18/app-concept/E2E-REPORT.md) | 煤球 App 概念稿 · 离线浏览器验证记录（验收证据） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/app-concept/VIS-OVERLAY.md](../../planning/progress/2026-12-18/app-concept/VIS-OVERLAY.md) | 双端 App 图集与视觉复核（验收证据） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/app-concept/night/E2E-REPORT.md](../../planning/progress/2026-12-18/app-concept/night/E2E-REPORT.md) | 煤球 App 夜间模式设计图 · 2026-12-18（验收证据） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/canvas-sync/verification.md](../../planning/progress/2026-12-18/canvas-sync/verification.md) | 研发画布自动同步验证（验收证据） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/p1-app/README.md](../../planning/progress/2026-12-18/p1-app/README.md) | P1 · 双端 App 研发准备（验收证据） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/p1-app/verification.md](../../planning/progress/2026-12-18/p1-app/verification.md) | P1 复核记录（验收证据） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/wave1/README.md](../../planning/progress/2026-12-18/wave1/README.md) | 第一批研发排期与基线复核（验收证据） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-19/APP-08/verification.md](../../planning/progress/2026-12-19/APP-08/verification.md) | APP-08 验证记录 · 并发音频与锁屏验证（验收证据） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-20/APP-08/device-test-sheet.md](../../planning/progress/2026-12-20/APP-08/device-test-sheet.md) | APP-08 真机实测记录表（Q01 / C09 / C10，附 APP-07 E07 顺带复核（验收证据） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-20/APP-09/README.md](../../planning/progress/2026-12-20/APP-09/README.md) | APP-09 · 登录与授权服务实施与验证记录（2026-12-20）（验收证据） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-20/APP-11/README.md](../../planning/progress/2026-12-20/APP-11/README.md) | APP-11 · 活动保存与衣橱权益验证证据（验收证据） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-20/gh/signoff-checklist.md](../../planning/progress/2026-12-20/gh/signoff-checklist.md) | GH 门禁人工签核表（APP-05 / APP-06 手环验证前置）（验收证据） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-21/APP-10/README.md](../../planning/progress/2026-12-21/APP-10/README.md) | APP-10 · 客户端账号与隐私 交付与验收证据（验收证据） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-21/APP-13/README.md](../../planning/progress/2026-12-21/APP-13/README.md) | APP-13 · 晨记和回顾服务验证证据（验收证据） | 2026-12-24 16:52:56 |
-| [planning/progress/README.md](../../planning/progress/README.md) | planning/progress — 真实验收证据归档目录（验收证据） | 2026-12-24 16:52:56 |
+| [planning/progress/2026-12-18/APP-01/verification.md](../../planning/progress/2026-12-18/APP-01/verification.md) | APP-01 验证记录 · 双端最小工程（方案 A · Docker 容器构建）（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/APP-02/verification.md](../../planning/progress/2026-12-18/APP-02/verification.md) | APP-02 验证记录 · 服务端最小工程（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/APP-03/verification.md](../../planning/progress/2026-12-18/APP-03/verification.md) | 在 F:\chongwu\wt-app-03 执行（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/APP-04/verification.md](../../planning/progress/2026-12-18/APP-04/verification.md) | 在 F:\chongwu\wt-app-04 执行（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/APP-07/verification.md](../../planning/progress/2026-12-18/APP-07/verification.md) | APP-07 验证记录 · 游客首页与运动计时（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/E2E-REPORT.md](../../planning/progress/2026-12-18/app-concept/E2E-REPORT.md) | 煤球 App 概念稿 · 离线浏览器验证记录（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/VIS-OVERLAY.md](../../planning/progress/2026-12-18/app-concept/VIS-OVERLAY.md) | 双端 App 图集与视觉复核（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/night/E2E-REPORT.md](../../planning/progress/2026-12-18/app-concept/night/E2E-REPORT.md) | 煤球 App 夜间模式设计图 · 2026-12-18（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/canvas-sync/verification.md](../../planning/progress/2026-12-18/canvas-sync/verification.md) | 研发画布自动同步验证（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/p1-app/README.md](../../planning/progress/2026-12-18/p1-app/README.md) | P1 · 双端 App 研发准备（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/p1-app/verification.md](../../planning/progress/2026-12-18/p1-app/verification.md) | P1 复核记录（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/wave1/README.md](../../planning/progress/2026-12-18/wave1/README.md) | 第一批研发排期与基线复核（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-19/APP-08/verification.md](../../planning/progress/2026-12-19/APP-08/verification.md) | APP-08 验证记录 · 并发音频与锁屏验证（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-20/APP-08/device-test-sheet.md](../../planning/progress/2026-12-20/APP-08/device-test-sheet.md) | APP-08 真机实测记录表（Q01 / C09 / C10，附 APP-07 E07 顺带复核（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-20/APP-09/README.md](../../planning/progress/2026-12-20/APP-09/README.md) | APP-09 · 登录与授权服务实施与验证记录（2026-12-20）（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-20/APP-11/README.md](../../planning/progress/2026-12-20/APP-11/README.md) | APP-11 · 活动保存与衣橱权益验证证据（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-20/gh/signoff-checklist.md](../../planning/progress/2026-12-20/gh/signoff-checklist.md) | GH 门禁人工签核表（APP-05 / APP-06 手环验证前置）（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-21/APP-10/README.md](../../planning/progress/2026-12-21/APP-10/README.md) | APP-10 · 客户端账号与隐私 交付与验收证据（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-21/APP-13/README.md](../../planning/progress/2026-12-21/APP-13/README.md) | APP-13 · 晨记和回顾服务验证证据（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-24/APP-12/README.md](../../planning/progress/2026-12-24/APP-12/README.md) | APP-12 · 记录同步与结果展示 交付与验收证据（验收证据） | 2026-12-24 19:20:48 |
+| [planning/progress/README.md](../../planning/progress/README.md) | planning/progress — 真实验收证据归档目录（验收证据） | 2026-12-24 19:20:48 |
 
 ### 12 过程资料与演示
 
@@ -512,46 +520,46 @@ GitHub Actions / iOS 预览
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [docs/README.md](../../docs/README.md) | 文档目录与权威层级（文档） | 2026-12-24 16:52:55 |
-| [frontend/.metadata](../../frontend/.metadata) | .metadata（文件） | 2026-12-24 16:52:55 |
-| [planning/DAILY_STATUS_PROMPT.md](../../planning/DAILY_STATUS_PROMPT.md) | DAILY_STATUS_PROMPT（文档） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/app-concept/.gitignore](../../planning/progress/2026-12-18/app-concept/.gitignore) | .gitignore（过程资料） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/app-concept/night/screenshots/Android_A_夜间登录与手环.png](../../planning/progress/2026-12-18/app-concept/night/screenshots/Android_A_%E5%A4%9C%E9%97%B4%E7%99%BB%E5%BD%95%E4%B8%8E%E6%89%8B%E7%8E%AF.png) | Android_A_夜间登录与手环.png（截图） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/app-concept/night/screenshots/Android_B_夜间运动与生活.png](../../planning/progress/2026-12-18/app-concept/night/screenshots/Android_B_%E5%A4%9C%E9%97%B4%E8%BF%90%E5%8A%A8%E4%B8%8E%E7%94%9F%E6%B4%BB.png) | Android_B_夜间运动与生活.png（截图） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/app-concept/night/screenshots/iOS_A_夜间登录与手环.png](../../planning/progress/2026-12-18/app-concept/night/screenshots/iOS_A_%E5%A4%9C%E9%97%B4%E7%99%BB%E5%BD%95%E4%B8%8E%E6%89%8B%E7%8E%AF.png) | iOS_A_夜间登录与手环.png（截图） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/app-concept/night/screenshots/iOS_B_夜间运动与生活.png](../../planning/progress/2026-12-18/app-concept/night/screenshots/iOS_B_%E5%A4%9C%E9%97%B4%E8%BF%90%E5%8A%A8%E4%B8%8E%E7%94%9F%E6%B4%BB.png) | iOS_B_夜间运动与生活.png（截图） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/app-concept/night/source/build.py](../../planning/progress/2026-12-18/app-concept/night/source/build.py) | Layer a night review onto the approved offline A（过程资料） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/app-concept/night/source/manifest.json](../../planning/progress/2026-12-18/app-concept/night/source/manifest.json) | manifest.json（过程资料） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/app-concept/night/source/night.css](../../planning/progress/2026-12-18/app-concept/night/source/night.css) | night.css（过程资料） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/app-concept/night/source/night.js](../../planning/progress/2026-12-18/app-concept/night/source/night.js) | nightPage（过程资料） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/app-concept/night/source/render.py](../../planning/progress/2026-12-18/app-concept/night/source/render.py) | Export the two feature strips, four contact shee（过程资料） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/app-concept/night/source/test_night.py](../../planning/progress/2026-12-18/app-concept/night/source/test_night.py) | Offline concept checks. Only use a desktop brows（过程资料） | 2026-12-24 16:52:55 |
-| [planning/progress/2026-12-18/app-concept/night/夜间模式_四大主页.png](../../planning/progress/2026-12-18/app-concept/night/%E5%A4%9C%E9%97%B4%E6%A8%A1%E5%BC%8F_%E5%9B%9B%E5%A4%A7%E4%B8%BB%E9%A1%B5.png) | 夜间模式_四大主页.png（截图） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/night/夜间模式_核心界面.png](../../planning/progress/2026-12-18/app-concept/night/%E5%A4%9C%E9%97%B4%E6%A8%A1%E5%BC%8F_%E6%A0%B8%E5%BF%83%E7%95%8C%E9%9D%A2.png) | 夜间模式_核心界面.png（截图） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/night/煤球App_夜间模式.html](../../planning/progress/2026-12-18/app-concept/night/%E7%85%A4%E7%90%83App_%E5%A4%9C%E9%97%B4%E6%A8%A1%E5%BC%8F.html) | 煤球App_夜间模式.html（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/screenshots/Android_A_登录与手环.png](../../planning/progress/2026-12-18/app-concept/screenshots/Android_A_%E7%99%BB%E5%BD%95%E4%B8%8E%E6%89%8B%E7%8E%AF.png) | Android_A_登录与手环.png（截图） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/screenshots/Android_B_运动与生活.png](../../planning/progress/2026-12-18/app-concept/screenshots/Android_B_%E8%BF%90%E5%8A%A8%E4%B8%8E%E7%94%9F%E6%B4%BB.png) | Android_B_运动与生活.png（截图） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/screenshots/iOS_A_登录与手环.png](../../planning/progress/2026-12-18/app-concept/screenshots/iOS_A_%E7%99%BB%E5%BD%95%E4%B8%8E%E6%89%8B%E7%8E%AF.png) | iOS_A_登录与手环.png（截图） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/screenshots/iOS_B_运动与生活.png](../../planning/progress/2026-12-18/app-concept/screenshots/iOS_B_%E8%BF%90%E5%8A%A8%E4%B8%8E%E7%94%9F%E6%B4%BB.png) | iOS_B_运动与生活.png（截图） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/source/asset-map.json](../../planning/progress/2026-12-18/app-concept/source/asset-map.json) | asset-map.json（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/source/band.png](../../planning/progress/2026-12-18/app-concept/source/band.png) | band.png（截图） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/source/build.py](../../planning/progress/2026-12-18/app-concept/source/build.py) | Assemble the offline design gallery. Only read V（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/source/export.py](../../planning/progress/2026-12-18/app-concept/source/export.py) | Capture design boards and lossless 3x artwork fr（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/source/manifest.json](../../planning/progress/2026-12-18/app-concept/source/manifest.json) | manifest.json（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/source/pages.css](../../planning/progress/2026-12-18/app-concept/source/pages.css) | pages.css（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/source/screens.js](../../planning/progress/2026-12-18/app-concept/source/screens.js) | today（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/source/shell.html](../../planning/progress/2026-12-18/app-concept/source/shell.html) | shell.html（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/source/ui.css](../../planning/progress/2026-12-18/app-concept/source/ui.css) | ui.css（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/source/ui.js](../../planning/progress/2026-12-18/app-concept/source/ui.js) | ico（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/source/verify.py](../../planning/progress/2026-12-18/app-concept/source/verify.py) | Checks the static offline design gallery only. N（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/source/viewer.css](../../planning/progress/2026-12-18/app-concept/source/viewer.css) | viewer.css（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/source/viewer.js](../../planning/progress/2026-12-18/app-concept/source/viewer.js) | board（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/功能建议与接入条件.md](../../planning/progress/2026-12-18/app-concept/%E5%8A%9F%E8%83%BD%E5%BB%BA%E8%AE%AE%E4%B8%8E%E6%8E%A5%E5%85%A5%E6%9D%A1%E4%BB%B6.md) | 煤球运动睡眠助手 · App 功能建议与接入条件（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/煤球App_双端交互图集.html](../../planning/progress/2026-12-18/app-concept/%E7%85%A4%E7%90%83App_%E5%8F%8C%E7%AB%AF%E4%BA%A4%E4%BA%92%E5%9B%BE%E9%9B%86.html) | 煤球App_双端交互图集.html（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/app-concept/煤球App_核心界面.png](../../planning/progress/2026-12-18/app-concept/%E7%85%A4%E7%90%83App_%E6%A0%B8%E5%BF%83%E7%95%8C%E9%9D%A2.png) | 煤球App_核心界面.png（截图） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/p1-app/ISSUE_CATALOG.csv](../../planning/progress/2026-12-18/p1-app/ISSUE_CATALOG.csv) | 16 项候选台账（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/p1-app/architecture.md](../../planning/progress/2026-12-18/p1-app/architecture.md) | D00 技术选型 · App 主技术栈已确认（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/p1-app/device-matrix.csv](../../planning/progress/2026-12-18/p1-app/device-matrix.csv) | device-matrix.csv（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/p1-app/issues.md](../../planning/progress/2026-12-18/p1-app/issues.md) | App 候选任务卡（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/p1-app/verify.py](../../planning/progress/2026-12-18/p1-app/verify.py) | Offline planning checks and synthetic HRS exampl（过程资料） | 2026-12-24 16:52:56 |
-| [planning/progress/2026-12-18/p1-app/wearables.md](../../planning/progress/2026-12-18/p1-app/wearables.md) | 手环接入可行性与真机验证单（过程资料） | 2026-12-24 16:52:56 |
+| [docs/README.md](../../docs/README.md) | 文档目录与权威层级（文档） | 2026-12-24 19:20:48 |
+| [frontend/.metadata](../../frontend/.metadata) | .metadata（文件） | 2026-12-24 19:20:48 |
+| [planning/DAILY_STATUS_PROMPT.md](../../planning/DAILY_STATUS_PROMPT.md) | DAILY_STATUS_PROMPT（文档） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/.gitignore](../../planning/progress/2026-12-18/app-concept/.gitignore) | .gitignore（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/night/screenshots/Android_A_夜间登录与手环.png](../../planning/progress/2026-12-18/app-concept/night/screenshots/Android_A_%E5%A4%9C%E9%97%B4%E7%99%BB%E5%BD%95%E4%B8%8E%E6%89%8B%E7%8E%AF.png) | Android_A_夜间登录与手环.png（截图） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/night/screenshots/Android_B_夜间运动与生活.png](../../planning/progress/2026-12-18/app-concept/night/screenshots/Android_B_%E5%A4%9C%E9%97%B4%E8%BF%90%E5%8A%A8%E4%B8%8E%E7%94%9F%E6%B4%BB.png) | Android_B_夜间运动与生活.png（截图） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/night/screenshots/iOS_A_夜间登录与手环.png](../../planning/progress/2026-12-18/app-concept/night/screenshots/iOS_A_%E5%A4%9C%E9%97%B4%E7%99%BB%E5%BD%95%E4%B8%8E%E6%89%8B%E7%8E%AF.png) | iOS_A_夜间登录与手环.png（截图） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/night/screenshots/iOS_B_夜间运动与生活.png](../../planning/progress/2026-12-18/app-concept/night/screenshots/iOS_B_%E5%A4%9C%E9%97%B4%E8%BF%90%E5%8A%A8%E4%B8%8E%E7%94%9F%E6%B4%BB.png) | iOS_B_夜间运动与生活.png（截图） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/night/source/build.py](../../planning/progress/2026-12-18/app-concept/night/source/build.py) | Layer a night review onto the approved offline A（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/night/source/manifest.json](../../planning/progress/2026-12-18/app-concept/night/source/manifest.json) | manifest.json（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/night/source/night.css](../../planning/progress/2026-12-18/app-concept/night/source/night.css) | night.css（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/night/source/night.js](../../planning/progress/2026-12-18/app-concept/night/source/night.js) | nightPage（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/night/source/render.py](../../planning/progress/2026-12-18/app-concept/night/source/render.py) | Export the two feature strips, four contact shee（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/night/source/test_night.py](../../planning/progress/2026-12-18/app-concept/night/source/test_night.py) | Offline concept checks. Only use a desktop brows（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/night/夜间模式_四大主页.png](../../planning/progress/2026-12-18/app-concept/night/%E5%A4%9C%E9%97%B4%E6%A8%A1%E5%BC%8F_%E5%9B%9B%E5%A4%A7%E4%B8%BB%E9%A1%B5.png) | 夜间模式_四大主页.png（截图） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/night/夜间模式_核心界面.png](../../planning/progress/2026-12-18/app-concept/night/%E5%A4%9C%E9%97%B4%E6%A8%A1%E5%BC%8F_%E6%A0%B8%E5%BF%83%E7%95%8C%E9%9D%A2.png) | 夜间模式_核心界面.png（截图） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/night/煤球App_夜间模式.html](../../planning/progress/2026-12-18/app-concept/night/%E7%85%A4%E7%90%83App_%E5%A4%9C%E9%97%B4%E6%A8%A1%E5%BC%8F.html) | 煤球App_夜间模式.html（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/screenshots/Android_A_登录与手环.png](../../planning/progress/2026-12-18/app-concept/screenshots/Android_A_%E7%99%BB%E5%BD%95%E4%B8%8E%E6%89%8B%E7%8E%AF.png) | Android_A_登录与手环.png（截图） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/screenshots/Android_B_运动与生活.png](../../planning/progress/2026-12-18/app-concept/screenshots/Android_B_%E8%BF%90%E5%8A%A8%E4%B8%8E%E7%94%9F%E6%B4%BB.png) | Android_B_运动与生活.png（截图） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/screenshots/iOS_A_登录与手环.png](../../planning/progress/2026-12-18/app-concept/screenshots/iOS_A_%E7%99%BB%E5%BD%95%E4%B8%8E%E6%89%8B%E7%8E%AF.png) | iOS_A_登录与手环.png（截图） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/screenshots/iOS_B_运动与生活.png](../../planning/progress/2026-12-18/app-concept/screenshots/iOS_B_%E8%BF%90%E5%8A%A8%E4%B8%8E%E7%94%9F%E6%B4%BB.png) | iOS_B_运动与生活.png（截图） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/source/asset-map.json](../../planning/progress/2026-12-18/app-concept/source/asset-map.json) | asset-map.json（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/source/band.png](../../planning/progress/2026-12-18/app-concept/source/band.png) | band.png（截图） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/source/build.py](../../planning/progress/2026-12-18/app-concept/source/build.py) | Assemble the offline design gallery. Only read V（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/source/export.py](../../planning/progress/2026-12-18/app-concept/source/export.py) | Capture design boards and lossless 3x artwork fr（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/source/manifest.json](../../planning/progress/2026-12-18/app-concept/source/manifest.json) | manifest.json（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/source/pages.css](../../planning/progress/2026-12-18/app-concept/source/pages.css) | pages.css（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/source/screens.js](../../planning/progress/2026-12-18/app-concept/source/screens.js) | today（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/source/shell.html](../../planning/progress/2026-12-18/app-concept/source/shell.html) | shell.html（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/source/ui.css](../../planning/progress/2026-12-18/app-concept/source/ui.css) | ui.css（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/source/ui.js](../../planning/progress/2026-12-18/app-concept/source/ui.js) | ico（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/source/verify.py](../../planning/progress/2026-12-18/app-concept/source/verify.py) | Checks the static offline design gallery only. N（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/source/viewer.css](../../planning/progress/2026-12-18/app-concept/source/viewer.css) | viewer.css（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/source/viewer.js](../../planning/progress/2026-12-18/app-concept/source/viewer.js) | board（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/功能建议与接入条件.md](../../planning/progress/2026-12-18/app-concept/%E5%8A%9F%E8%83%BD%E5%BB%BA%E8%AE%AE%E4%B8%8E%E6%8E%A5%E5%85%A5%E6%9D%A1%E4%BB%B6.md) | 煤球运动睡眠助手 · App 功能建议与接入条件（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/煤球App_双端交互图集.html](../../planning/progress/2026-12-18/app-concept/%E7%85%A4%E7%90%83App_%E5%8F%8C%E7%AB%AF%E4%BA%A4%E4%BA%92%E5%9B%BE%E9%9B%86.html) | 煤球App_双端交互图集.html（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/app-concept/煤球App_核心界面.png](../../planning/progress/2026-12-18/app-concept/%E7%85%A4%E7%90%83App_%E6%A0%B8%E5%BF%83%E7%95%8C%E9%9D%A2.png) | 煤球App_核心界面.png（截图） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/p1-app/ISSUE_CATALOG.csv](../../planning/progress/2026-12-18/p1-app/ISSUE_CATALOG.csv) | 16 项候选台账（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/p1-app/architecture.md](../../planning/progress/2026-12-18/p1-app/architecture.md) | D00 技术选型 · App 主技术栈已确认（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/p1-app/device-matrix.csv](../../planning/progress/2026-12-18/p1-app/device-matrix.csv) | device-matrix.csv（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/p1-app/issues.md](../../planning/progress/2026-12-18/p1-app/issues.md) | App 候选任务卡（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/p1-app/verify.py](../../planning/progress/2026-12-18/p1-app/verify.py) | Offline planning checks and synthetic HRS exampl（过程资料） | 2026-12-24 19:20:48 |
+| [planning/progress/2026-12-18/p1-app/wearables.md](../../planning/progress/2026-12-18/p1-app/wearables.md) | 手环接入可行性与真机验证单（过程资料） | 2026-12-24 19:20:48 |
