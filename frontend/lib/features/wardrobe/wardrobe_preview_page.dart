@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/auth_controller.dart';
 import '../../core/theme/mochi_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/widgets/mochi_asset_image.dart';
@@ -77,10 +78,14 @@ class WardrobePreviewPage extends StatefulWidget {
     super.key,
     required this.themeController,
     required this.onBack,
+    this.authController,
+    this.onRequestLogin,
   });
 
   final ThemeController themeController;
   final VoidCallback onBack;
+  final AuthController? authController;
+  final VoidCallback? onRequestLogin;
 
   @override
   State<WardrobePreviewPage> createState() => _WardrobePreviewPageState();
@@ -290,11 +295,21 @@ class _WardrobePreviewPageState extends State<WardrobePreviewPage> {
                     expand: true,
                     height: 50,
                     fontSize: 15,
-                    onTap: () => showHonestBoundaryNotice(
-                      context,
-                      title: '游客试穿预览',
-                      message: '游客可单选试穿已解锁装扮；保存当前穿戴需在后续版本登录后校验归属权。',
-                    ),
+                    onTap: () {
+                      final isLoggedIn =
+                          widget.authController?.state.isLoggedIn ?? false;
+                      if (!isLoggedIn && widget.onRequestLogin != null) {
+                        widget.onRequestLogin!();
+                        return;
+                      }
+                      showHonestBoundaryNotice(
+                        context,
+                        title: isLoggedIn ? '装扮保存待同步接线' : '游客试穿预览',
+                        message: isLoggedIn
+                            ? '当前已登录；装扮穿戴保存接口（独立于记录保存开关校验归属权）将在 APP-12 接入。'
+                            : '游客可单选试穿已解锁装扮；保存当前穿戴需登录后校验归属权。',
+                      );
+                    },
                   ),
                 ],
               ),

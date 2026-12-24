@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/auth_controller.dart';
 import '../../core/theme/mochi_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../core/time/beijing_clock.dart';
@@ -15,19 +16,30 @@ class SleepReportPreviewPage extends StatelessWidget {
     required this.clock,
     required this.themeController,
     required this.onBack,
+    this.authController,
+    this.onRequestLogin,
     this.forceNightSurface = true,
   });
 
   final AppClock clock;
   final ThemeController themeController;
   final VoidCallback onBack;
+  final AuthController? authController;
+  final VoidCallback? onRequestLogin;
   final bool forceNightSurface;
 
   Future<void> _onGuestMoodTap(BuildContext context, String label) {
+    final isLoggedIn = authController?.state.isLoggedIn ?? false;
+    if (!isLoggedIn && onRequestLogin != null) {
+      onRequestLogin!();
+      return Future<void>.value();
+    }
     return showHonestBoundaryNotice(
       context,
-      title: '需要登录保存晨记',
-      message: '当前为游客体验模式，暂不支持保存「$label」感受；完整七日晨记与夜间回顾联动将在后续任务接入。',
+      title: isLoggedIn ? '晨记编辑将在 APP-14 接入' : '需要登录保存晨记',
+      message: isLoggedIn
+          ? '当前已登录，七日晨记编辑与趋势联动将在 APP-14 接入；不会伪造保存「$label」感受。'
+          : '当前为游客体验模式，暂不支持保存「$label」感受；完整七日晨记与夜间回顾联动将在后续任务接入。',
     );
   }
 

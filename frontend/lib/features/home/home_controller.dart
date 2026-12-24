@@ -84,6 +84,15 @@ class HomeController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Clears account-scoped display state upon logout, account switch, or deletion (E06).
+  void resetAccountScopedState() {
+    if (_skippedDayKey == null) {
+      return;
+    }
+    _skippedDayKey = null;
+    notifyListeners();
+  }
+
   void refreshForClockChange() {
     notifyListeners();
   }
