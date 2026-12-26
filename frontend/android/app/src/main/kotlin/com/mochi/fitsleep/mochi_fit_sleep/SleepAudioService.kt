@@ -146,6 +146,7 @@ class SleepAudioService : Service() {
 
     fun currentPlayedMs(): Long {
         synchronized(stateLock) {
+            if (isPlaying) updateFramesLocked()
             return framesToMs(currentSessionFrames.coerceIn(0L, targetFrames))
         }
     }
@@ -363,18 +364,12 @@ class SleepAudioService : Service() {
 
                     val written = track.write(chunk, 0, count)
                     if (written < 0) {
-                        if (!stopWorkerFlag && generation == activeGeneration) {
-                            emitEvent(
-                                mapOf(
-                                    "type" to "failed",
-                                    "generation" to generation,
-                                    "playedMs" to currentPlayedMs().toInt(),
-                                    "kind" to "device",
-                                    "message" to "音频输出异常，点播放重试"
-                                )
-                            )
-                        }
+                        reportPlaybackFailure(generation, track)
                         return@Thread
+                    }
+                    // A short write leaves the remainder for the next chunk.
+                    if (written < count) {
+                        loopCursor = ((writtenFrames + written) % loopLen).toInt()
                     }
                     if (written == 0) {
                         Thread.sleep(10L)
@@ -413,18 +408,19 @@ class SleepAudioService : Service() {
                             updateFramesLocked(track, writtenFrames)
                             playedFramesNow = currentSessionFrames
                         }
-                        if (playedFramesNow >= goalFrames - (SAMPLE_RATE / 4)) {
+                        if (playedFramesNow >= goalFrames) {
                             break
                         }
                         Thread.sleep(60L)
                     }
                     if (!stopWorkerFlag && generation == activeGeneration) {
-                        synchronized(stateLock) {
-                            currentSessionFrames = goalFrames
-                            lastReportedMs = goalMs
+                        // Draining timed out? Written PCM is not proof of playback.
+                        if (currentPlayedMs() < goalMs) {
+                            reportPlaybackFailure(generation, track)
+                            return@Thread
                         }
                         mainHandler.post {
-                            if (generation == activeGeneration) {
+                            if (generation == activeGeneration && isPlaying && audioTrack === track) {
                                 stopPlaybackInternal(releaseService = true)
                                 updateMediaSession(isPlayingNow = false)
                                 emitEvent(
@@ -441,17 +437,7 @@ class SleepAudioService : Service() {
             } catch (_: InterruptedException) {
                 // Expected on pause/stop.
             } catch (_: Exception) {
-                if (!stopWorkerFlag && generation == activeGeneration) {
-                    emitEvent(
-                        mapOf(
-                            "type" to "failed",
-                            "generation" to generation,
-                            "playedMs" to currentPlayedMs().toInt(),
-                            "kind" to "device",
-                            "message" to "音频播放中断，点播放重试"
-                        )
-                    )
-                }
+                reportPlaybackFailure(generation, track)
             }
         }, "mochi-sleep-audio-$generation")
         thread.isDaemon = true
@@ -461,8 +447,26 @@ class SleepAudioService : Service() {
         thread.start()
     }
 
+    private fun reportPlaybackFailure(generation: Int, track: AudioTrack) {
+        mainHandler.post {
+            if (generation != activeGeneration || !isPlaying || audioTrack !== track) return@post
+            val confirmedMs = synchronized(stateLock) { framesToMs(currentSessionFrames) }
+            stopPlaybackInternal(releaseService = true)
+            updateMediaSession(isPlayingNow = false)
+            emitEvent(
+                mapOf(
+                    "type" to "failed",
+                    "generation" to generation,
+                    "playedMs" to confirmedMs.toInt(),
+                    "kind" to "device",
+                    "message" to "音频播放中断，点播放重试"
+                )
+            )
+        }
+    }
+
     private fun updateFramesLocked(track: AudioTrack? = audioTrack, writtenCap: Long? = null) {
-        if (track == null) {
+        if (track == null || track !== audioTrack) {
             return
         }
         val headUnsigned = track.playbackHeadPosition.toLong() and 0xFFFFFFFFL
@@ -483,6 +487,12 @@ class SleepAudioService : Service() {
             audioTrack = null
         }
 
+        // Silence immediately on route loss and unblock any ongoing write.
+        try {
+            trackToRelease?.pause()
+        } catch (_: IllegalStateException) {
+            // Already stopped.
+        }
         threadToJoin?.interrupt()
         if (threadToJoin != null && threadToJoin != Thread.currentThread()) {
             try {
@@ -494,7 +504,6 @@ class SleepAudioService : Service() {
 
         if (trackToRelease != null) {
             try {
-                trackToRelease.pause()
                 trackToRelease.flush()
                 trackToRelease.stop()
             } catch (_: IllegalStateException) {

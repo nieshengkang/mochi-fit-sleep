@@ -32,6 +32,7 @@ class MainActivity : FlutterActivity(), SleepAudioService.EventListener {
     private var pendingInitialAuthLink: String? = null
     private val secureStore by lazy { AndroidSecureStoreHelper(applicationContext) }
     private val pendingBindCallbacks = mutableListOf<(SleepAudioService?) -> Unit>()
+    private var pendingStartGeneration: Int? = null
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
@@ -172,7 +173,15 @@ class MainActivity : FlutterActivity(), SleepAudioService.EventListener {
                 val fadeOutMs = call.argument<Number>("fadeOutMs")?.toLong() ?: 15000L
                 val isResume = call.argument<Boolean>("isResume") ?: false
 
+                pendingStartGeneration = generation
                 withService { svc ->
+                    // Binding is asynchronous. Cancelled or replaced requests
+                    // must never start sound when the service finally connects.
+                    if (pendingStartGeneration != generation) {
+                        result.success(mapOf("accepted" to false, "kind" to "device"))
+                        return@withService
+                    }
+                    pendingStartGeneration = null
                     if (svc == null) {
                         result.success(
                             mapOf(
@@ -202,6 +211,9 @@ class MainActivity : FlutterActivity(), SleepAudioService.EventListener {
             }
             "stop" -> {
                 val generation = (call.argument<Number>("generation")?.toInt()) ?: 0
+                if (generation >= (pendingStartGeneration ?: 0)) {
+                    pendingStartGeneration = null
+                }
                 audioService?.stop(generation)
                 result.success(null)
             }
@@ -235,6 +247,7 @@ class MainActivity : FlutterActivity(), SleepAudioService.EventListener {
     }
 
     override fun onDestroy() {
+        pendingStartGeneration = null
         audioService?.setEventListener(null)
         if (serviceBound) {
             try {

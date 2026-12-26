@@ -35,6 +35,7 @@ class RecordsSyncController extends ChangeNotifier {
   final MochiRecordsGateway _gateway;
 
   int _epoch = 0;
+  Future<void> _storageTail = Future<void>.value();
   bool _disposed = false;
   String? _activeAccountId;
 
@@ -146,7 +147,11 @@ class RecordsSyncController extends ChangeNotifier {
   Future<void> handleAuthTransition(AuthTransitionEvent event) async {
     if (_disposed) return;
 
-    switch (event.reason) {
+    // A switch dispatches A -> guest (purge), then guest -> B (hydrate).
+    final installingAccount =
+        event.reason == AuthTransitionReason.switchedAccount &&
+        event.nextState.isActiveAccount;
+    switch (installingAccount ? AuthTransitionReason.loggedIn : event.reason) {
       case AuthTransitionReason.restored:
       case AuthTransitionReason.loggedIn:
         final nextAccountId = event.nextState.accountId;
@@ -158,10 +163,7 @@ class RecordsSyncController extends ChangeNotifier {
             _hydrateAccountState(nextAccountId);
           }
           notifyListeners();
-          if (event.reason == AuthTransitionReason.restored ||
-              event.reason == AuthTransitionReason.loggedIn) {
             unawaited(refreshAllConfirmed());
-          }
         }
         break;
       case AuthTransitionReason.switchedAccount:
@@ -222,13 +224,18 @@ class RecordsSyncController extends ChangeNotifier {
       return const AuthActionOutcome.failure('请先登录后再调整保存授权。');
     }
 
+    final epoch = _epoch;
+    final accountId = _activeAccountId!;
     _revocationFrozen = true;
     _revocationErrorMessage = null;
     await _persistQueueState();
+    if (_isStale(epoch, accountId)) {
+      return const AuthActionOutcome.failure('账号已切换，本次操作已停止。');
+    }
     notifyListeners();
 
     final outcome = await _authController.updateSaveConsent(saveEnabled: false);
-    if (_disposed) {
+    if (_isStale(epoch, accountId)) {
       return outcome;
     }
     if (outcome.ok) {
@@ -339,7 +346,7 @@ class RecordsSyncController extends ChangeNotifier {
       );
       _pendingWorkouts.insert(0, item);
       await _persistQueueState();
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
 
     return _uploadPendingWorkout(item);
@@ -411,7 +418,7 @@ class RecordsSyncController extends ChangeNotifier {
     );
     _pendingSessions.insert(0, item);
     await _persistQueueState();
-    notifyListeners();
+    if (!_disposed) notifyListeners();
     return _uploadPendingSleepSession(item);
   }
 
@@ -517,6 +524,16 @@ class RecordsSyncController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // A queue snapshot can outlive its login or consent during a disk write,
+  // a preceding upload or a retry. Validate ownership just before HTTP.
+  bool _canSend(String accountId, int consentVersion) {
+    final auth = _authController.state;
+    return !_disposed &&
+        _activeAccountId == accountId &&
+        auth.canPersistRecovery &&
+        auth.consentVersion == consentVersion;
+  }
+
   Future<SyncActionOutcome> _uploadPendingWorkout(
     PendingWorkoutSyncItem item,
   ) async {
@@ -534,6 +551,16 @@ class RecordsSyncController extends ChangeNotifier {
         errorCode: 'CONSENT_DISABLED',
         status: RecordSyncStatus.rejected,
       );
+    }
+    if (_deletedWorkoutIds.contains(item.workoutId) ||
+        _inFlightDeleteWorkoutIds.contains(item.workoutId)) {
+      return const SyncActionOutcome.failure('记录已删除或正在删除。',
+          errorCode: 'RECORD_ALREADY_DELETED', status: RecordSyncStatus.rejected);
+    }
+    if (!_canSend(accountId, item.consentVersion) ||
+        !_pendingWorkouts.contains(item)) {
+      return const SyncActionOutcome.failure('保存条件已变更，已停止上传。',
+          status: RecordSyncStatus.notSaved);
     }
     final capturedEpoch = _epoch;
     final capturedAccountId = accountId;
@@ -571,6 +598,9 @@ class RecordsSyncController extends ChangeNotifier {
       _pendingWorkouts.removeWhere((e) => e.workoutId == item.workoutId);
       _confirmedWorkoutIds.add(item.workoutId);
       await _persistQueueState();
+      if (_isStale(capturedEpoch, capturedAccountId)) {
+        return const SyncActionOutcome.failure('账号已切换，旧回包已丢弃。');
+      }
 
       if (res.newlyGrantedTrophy) {
         _applyTrophyUnlockedOptimistic(
@@ -715,6 +745,16 @@ class RecordsSyncController extends ChangeNotifier {
         status: RecordSyncStatus.rejected,
       );
     }
+    if (_deletedSessionIds.contains(item.sessionId) ||
+        _inFlightDeleteSessionIds.contains(item.sessionId)) {
+      return const SyncActionOutcome.failure('记录已删除或正在删除。',
+          errorCode: 'RECORD_ALREADY_DELETED', status: RecordSyncStatus.rejected);
+    }
+    if (!_canSend(accountId, item.consentVersion) ||
+        !_pendingSessions.contains(item)) {
+      return const SyncActionOutcome.failure('保存条件已变更，已停止上传。',
+          status: RecordSyncStatus.notSaved);
+    }
     final capturedEpoch = _epoch;
     final capturedAccountId = accountId;
 
@@ -750,6 +790,9 @@ class RecordsSyncController extends ChangeNotifier {
       _pendingSessions.removeWhere((e) => e.sessionId == item.sessionId);
       await _persistQueueState();
 
+      if (_isStale(capturedEpoch, capturedAccountId)) {
+        return const SyncActionOutcome.failure('账号已切换，旧回包已丢弃。');
+      }
       if (res.newlyGrantedTrophy) {
         _applyTrophyUnlockedOptimistic(
           sourceKind: 'sleep_session',
@@ -1368,6 +1411,13 @@ class RecordsSyncController extends ChangeNotifier {
     }
   }
 
+  // Purge must run after any in-flight write, including writes from a previous
+  // account. A failed operation cannot prevent subsequent cleanup.
+  Future<void> _storeInOrder(Future<void> Function() operation) {
+    _storageTail = _storageTail.then((_) => operation()).catchError((Object _) {});
+    return _storageTail;
+  }
+
   Future<void> _persistQueueState() async {
     final accountId = _activeAccountId;
     if (accountId == null || accountId.isEmpty) return;
@@ -1381,14 +1431,10 @@ class RecordsSyncController extends ChangeNotifier {
       'deletedWorkoutIds': _deletedWorkoutIds.toList(growable: false),
       'deletedSessionIds': _deletedSessionIds.toList(growable: false),
     };
-    try {
-      await _store.writeString(
-        queueKeyForAccount(accountId),
-        jsonEncode(payload),
-      );
-    } catch (_) {
-      // Storage failure must never crash foreground controls.
-    }
+    final encoded = jsonEncode(payload);
+    await _storeInOrder(
+      () => _store.writeString(queueKeyForAccount(accountId), encoded),
+    );
   }
 
   Future<void> _persistCacheState() async {
@@ -1400,23 +1446,15 @@ class RecordsSyncController extends ChangeNotifier {
       'workoutCountSummary': _workoutCountSummary?.toJson(),
       'recentSevenDayJournalCount': _recentSevenDayJournalCount,
     };
-    try {
-      await _store.writeString(
-        cacheKeyForAccount(accountId),
-        jsonEncode(payload),
-      );
-    } catch (_) {
-      // Storage failure must never crash foreground controls.
-    }
+    final encoded = jsonEncode(payload);
+    await _storeInOrder(
+      () => _store.writeString(cacheKeyForAccount(accountId), encoded),
+    );
   }
 
   Future<void> _clearPersistedAccountState(String accountId) async {
-    try {
-      await _store.remove(queueKeyForAccount(accountId));
-      await _store.remove(cacheKeyForAccount(accountId));
-    } catch (_) {
-      // Ignore cleanup failures.
-    }
+    await _storeInOrder(() => _store.remove(queueKeyForAccount(accountId)));
+    await _storeInOrder(() => _store.remove(cacheKeyForAccount(accountId)));
   }
 
   @override

@@ -29,7 +29,6 @@ class SportTimerPage extends StatefulWidget {
     this.authController,
     this.syncController,
     this.onRequestLoginForResult,
-    this.onWorkoutFinished,
     this.tickInterval = const Duration(milliseconds: 250),
   });
 
@@ -41,7 +40,6 @@ class SportTimerPage extends StatefulWidget {
   final AuthController? authController;
   final RecordsSyncController? syncController;
   final Future<bool> Function()? onRequestLoginForResult;
-  final ValueChanged<WorkoutResult>? onWorkoutFinished;
   final Duration tickInterval;
 
   @override
@@ -130,6 +128,11 @@ class _SportTimerPageState extends State<SportTimerPage>
     final wasRunning = !recovering && session.running;
     if (session.running) {
       widget.workoutController.pause();
+      // A pause racing the last timer tick may already have settled it.
+      if (!widget.workoutController.hasActiveWorkout) {
+        _dialogOpen = false;
+        return;
+      }
     }
 
     final action = await showDialog<String>(
@@ -171,13 +174,13 @@ class _SportTimerPageState extends State<SportTimerPage>
     );
 
     _dialogOpen = false;
-    if (!mounted) return;
+    if (!mounted ||
+        widget.workoutController.activeSession?.sessionId != session.sessionId) {
+      return;
+    }
 
     if (action == 'end') {
-      final finished = widget.workoutController.finish();
-      if (finished != null) {
-        widget.onWorkoutFinished?.call(finished);
-      }
+      widget.workoutController.finish();
     } else if (action == 'continue') {
       widget.workoutController.resume();
     } else {
@@ -212,6 +215,7 @@ class _SportTimerPageState extends State<SportTimerPage>
   }
 
   Future<void> _handleResultSaveAction(WorkoutResult result) async {
+    if (_resultSaveBusy || !widget.workoutController.canSaveResult(result)) return;
     final auth = widget.authController;
     final sync = widget.syncController;
     if (auth == null || sync == null) {
@@ -236,9 +240,8 @@ class _SportTimerPageState extends State<SportTimerPage>
       isLoggedIn = auth.state.isLoggedIn;
       cameFromLogin = true;
     }
-    if (!isLoggedIn) {
-      return;
-    }
+    if (!isLoggedIn || !widget.workoutController.canSaveResult(result)) return;
+    final accountId = auth.state.accountId;
 
     // D2: If user logged in (or already logged in) with saveEnabled == false,
     // ask explicitly before enabling save and uploading ONLY this single workout.
@@ -263,7 +266,9 @@ class _SportTimerPageState extends State<SportTimerPage>
           ],
         ),
       );
-      if (confirmEnable != true || !mounted) {
+      if (confirmEnable != true || !mounted ||
+          auth.state.accountId != accountId ||
+          !widget.workoutController.canSaveResult(result)) {
         return;
       }
       final consentOut = await auth.updateSaveConsent(saveEnabled: true);
@@ -278,6 +283,10 @@ class _SportTimerPageState extends State<SportTimerPage>
       }
     }
 
+    if (auth.state.accountId != accountId ||
+        !widget.workoutController.canSaveResult(result)) {
+      return;
+    }
     final useA03 = cameFromLogin || !result.saveEligibleAtStart;
     setState(() {
       _resultSaveBusy = true;
@@ -398,12 +407,7 @@ class _SportTimerPageState extends State<SportTimerPage>
                             widget.workoutController.resume();
                           }
                         },
-                        onHoldEnded: () {
-                          final finished = widget.workoutController.finish();
-                          if (finished != null) {
-                            widget.onWorkoutFinished?.call(finished);
-                          }
-                        },
+                        onHoldEnded: widget.workoutController.finish,
                         onShortTapHint: _handleShortTapHint,
                         onAccessibleEndConfirm: () =>
                             _openLeaveConfirmDialog(recovering: false),
@@ -411,6 +415,7 @@ class _SportTimerPageState extends State<SportTimerPage>
                     : result != null
                         ? _WorkoutResultBody(
                             result: result,
+                            canSave: widget.workoutController.canSaveResult(result),
                             isLoggedIn:
                                 widget.authController?.state.isLoggedIn ?? false,
                             saveEnabled:
@@ -1070,6 +1075,7 @@ class _HoldToEndButtonState extends State<HoldToEndButton>
 class _WorkoutResultBody extends StatelessWidget {
   const _WorkoutResultBody({
     required this.result,
+    required this.canSave,
     required this.isLoggedIn,
     required this.saveEnabled,
     required this.confirmed,
@@ -1084,6 +1090,7 @@ class _WorkoutResultBody extends StatelessWidget {
   });
 
   final WorkoutResult result;
+  final bool canSave;
   final bool isLoggedIn;
   final bool saveEnabled;
   final bool confirmed;
@@ -1102,6 +1109,9 @@ class _WorkoutResultBody extends StatelessWidget {
     }
     if (confirmed) {
       return '已确认保存 · 已计入统计';
+    }
+    if (!canSave) {
+      return '本次仅显示在本机，不再上传';
     }
     if (a03Blocked) {
       return '本会话补存额度已用完 · 未保存';
@@ -1255,7 +1265,7 @@ class _WorkoutResultBody extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 18),
-          if (result.isQualified && !a03Blocked) ...[
+          if (canSave && !a03Blocked) ...[
             MochiGoldPillButton(
               key: const Key('workout_result_save_btn'),
               label: _primarySaveButtonLabel(),

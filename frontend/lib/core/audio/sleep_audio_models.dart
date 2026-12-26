@@ -184,6 +184,7 @@ class SleepRecoverySnapshot {
     required this.startedAtUtcIso,
     required this.confirmedPlayedMs,
     required this.canSaveAtStart,
+    this.consentVersion,
   });
 
   final String accountId;
@@ -193,6 +194,8 @@ class SleepRecoverySnapshot {
   final String startedAtUtcIso;
   final int confirmedPlayedMs;
   final bool canSaveAtStart;
+  // Legacy APP-08 snapshots predate versioned account consent.
+  final int? consentVersion;
 
   Map<String, Object?> toJson() => <String, Object?>{
         'accountId': accountId,
@@ -202,6 +205,7 @@ class SleepRecoverySnapshot {
         'startedAtUtcIso': startedAtUtcIso,
         'confirmedPlayedMs': confirmedPlayedMs,
         'canSaveAtStart': canSaveAtStart,
+        if (consentVersion != null) 'consentVersion': consentVersion,
       };
 
   static SleepRecoverySnapshot? tryParse(Object? raw) {
@@ -215,6 +219,7 @@ class SleepRecoverySnapshot {
     final startedAtUtcIso = raw['startedAtUtcIso'];
     final confirmedPlayedMs = raw['confirmedPlayedMs'];
     final canSaveAtStart = raw['canSaveAtStart'];
+    final consentVersion = raw['consentVersion'];
 
     if (accountId is! String ||
         accountId.isEmpty ||
@@ -229,6 +234,8 @@ class SleepRecoverySnapshot {
         confirmedPlayedMs is! int ||
         confirmedPlayedMs < 0 ||
         confirmedPlayedMs > totalSec * 1000 ||
+        (raw.containsKey('consentVersion') &&
+            (consentVersion is! int || consentVersion < 1)) ||
         canSaveAtStart is! bool) {
       return null;
     }
@@ -241,6 +248,7 @@ class SleepRecoverySnapshot {
       startedAtUtcIso: startedAtUtcIso,
       confirmedPlayedMs: confirmedPlayedMs,
       canSaveAtStart: canSaveAtStart,
+      consentVersion: consentVersion as int?,
     );
   }
 }

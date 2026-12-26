@@ -15,6 +15,8 @@ class WorkoutController extends ChangeNotifier {
     required this._clock,
     required this._store,
     this._authState = const SessionAuthState.guest(),
+    this.readAuthState,
+    this.onQualifiedWorkout,
   });
 
   static const String recoveryStorageKey = 'mochi_workout_recovery_v1';
@@ -22,6 +24,9 @@ class WorkoutController extends ChangeNotifier {
   final AppClock _clock;
   final LocalKeyValueStore _store;
   SessionAuthState _authState;
+  final SessionAuthState Function()? readAuthState;
+  final ValueChanged<WorkoutResult>? onQualifiedWorkout;
+  bool _saveBlocked = false;
 
   ActiveWorkoutSession? _activeSession;
   WorkoutResult? _lastResult;
@@ -38,22 +43,50 @@ class WorkoutController extends ChangeNotifier {
   bool get lastCheckpointWriteSucceeded => _lastCheckpointWriteSucceeded;
   SessionAuthState get authState => _authState;
 
+  bool get _hasLiveConsent {
+    final live = readAuthState?.call() ?? _authState;
+    final expiry = live.sessionExpiresAtMs;
+    return live.canPersistRecovery &&
+        _authState.canPersistRecovery &&
+        live.accountId == _authState.accountId &&
+        live.consentVersion == _authState.consentVersion &&
+        (expiry == null || expiry > _clock.nowUtc().millisecondsSinceEpoch);
+  }
+
+  // A03 is available only on the current result, never for a revoked segment.
+  bool canSaveResult(WorkoutResult result) {
+    final live = readAuthState?.call() ?? _authState;
+    return identical(result, _lastResult) &&
+        result.isQualified &&
+        !_saveBlocked &&
+        live.accountId == _authState.accountId &&
+        (!result.saveEligibleAtStart || _hasLiveConsent);
+  }
+
   /// Updates auth state; revoking login/save immediately purges persisted recovery.
   Future<void> updateAuthState(SessionAuthState next) async {
     final prev = _authState;
     _authState = next;
     final switchedOrLoggedOut = (prev.isLoggedIn && !next.isLoggedIn) ||
         (prev.isLoggedIn && next.isLoggedIn && prev.accountId != next.accountId);
-    if (!next.canPersistRecovery || switchedOrLoggedOut) {
-      await _clearPersistedSnapshot();
-      // Revoking consent mid-workout disqualifies automatic upload (E04).
-      if (_activeSession != null && !next.canPersistRecovery) {
-        _activeSession = _activeSession!.copyWith(saveEligibleAtStart: false);
-      }
-    }
+    final lostConsent = prev.canPersistRecovery &&
+        (!next.canPersistRecovery || prev.consentVersion != next.consentVersion);
+    // Invalidate before yielding to storage. A switch is delivered in two
+    // steps (A -> guest -> B), unlike a guest signing in for the current result.
     if (switchedOrLoggedOut) {
+      _activeSession = null;
+      _lastResult = null;
+      _segmentStartMonotonic = null;
+      _lastCheckpointMonotonic = null;
       _pendingRecoveryPrompt = false;
+    }
+    if (switchedOrLoggedOut || lostConsent) {
+      _saveBlocked = true;
+      _activeSession = _activeSession?.copyWith(saveEligibleAtStart: false);
       notifyListeners();
+    }
+    if (switchedOrLoggedOut || lostConsent || !next.canPersistRecovery) {
+      await _clearPersistedSnapshot();
     }
   }
 
@@ -125,6 +158,7 @@ class WorkoutController extends ChangeNotifier {
     final nowMono = _clock.monotonicElapsed();
     final spec = specForWorkout(type);
     _lastResult = null;
+    _saveBlocked = _authState.canPersistRecovery && !_hasLiveConsent;
     _pendingRecoveryPrompt = false;
     _segmentStartMonotonic = nowMono;
     _lastCheckpointMonotonic = nowMono;
@@ -135,7 +169,7 @@ class WorkoutController extends ChangeNotifier {
       startedAtUtc: nowUtc,
       accumulatedMs: 0,
       running: true,
-      saveEligibleAtStart: _authState.canPersistRecovery,
+      saveEligibleAtStart: _hasLiveConsent,
     );
     checkpoint();
     notifyListeners();
@@ -218,7 +252,7 @@ class WorkoutController extends ChangeNotifier {
   /// Storage failures never interrupt foreground timing (PRD §06.3).
   Future<void> checkpoint() async {
     final session = _activeSession;
-    if (session == null || !_authState.canPersistRecovery) {
+    if (session == null || !session.saveEligibleAtStart || !_hasLiveConsent) {
       return;
     }
     final snapshot = WorkoutRecoverySnapshot(
@@ -228,6 +262,7 @@ class WorkoutController extends ChangeNotifier {
       startedAtUtcIso: session.startedAtUtc.toUtc().toIso8601String(),
       accumulatedMs: currentElapsedMs(),
       accountId: _authState.accountId!,
+      consentVersion: _authState.consentVersion,
     );
     try {
       await _store.writeString(recoveryStorageKey, jsonEncode(snapshot.toJson()));
@@ -264,6 +299,8 @@ class WorkoutController extends ChangeNotifier {
     final endedAtUtc = rawEnded.millisecondsSinceEpoch < minEndedMs
         ? DateTime.fromMillisecondsSinceEpoch(minEndedMs, isUtc: true)
         : rawEnded;
+    final eligible = session.saveEligibleAtStart && _hasLiveConsent;
+    if (session.saveEligibleAtStart && !eligible) _saveBlocked = true;
     final result = WorkoutResult(
       sessionId: session.sessionId,
       spec: session.spec,
@@ -272,8 +309,7 @@ class WorkoutController extends ChangeNotifier {
       endedAtUtc: endedAtUtc,
       elapsedSeconds: elapsedSeconds,
       endReason: endReason,
-      saveEligibleAtStart:
-          session.saveEligibleAtStart && _authState.canPersistRecovery,
+      saveEligibleAtStart: eligible,
     );
     _activeSession = null;
     _segmentStartMonotonic = null;
@@ -281,6 +317,10 @@ class WorkoutController extends ChangeNotifier {
     _pendingRecoveryPrompt = false;
     _lastResult = result;
     _clearPersistedSnapshot();
+    // One settlement point for ticker, foreground resume, pause and manual end.
+    if (eligible && result.isQualified) {
+      onQualifiedWorkout?.call(result);
+    }
     notifyListeners();
     return result;
   }
@@ -312,7 +352,7 @@ class WorkoutController extends ChangeNotifier {
     if (raw == null || raw.trim().isEmpty) {
       return false;
     }
-    if (!_authState.canPersistRecovery) {
+    if (!_hasLiveConsent) {
       await _clearPersistedSnapshot();
       return false;
     }
@@ -322,7 +362,10 @@ class WorkoutController extends ChangeNotifier {
     } catch (_) {
       snapshot = null;
     }
-    if (snapshot == null || snapshot.accountId != _authState.accountId) {
+    if (snapshot == null ||
+        snapshot.accountId != _authState.accountId ||
+        (snapshot.consentVersion != null &&
+            snapshot.consentVersion != _authState.consentVersion)) {
       await _clearPersistedSnapshot();
       return false;
     }
@@ -345,6 +388,9 @@ class WorkoutController extends ChangeNotifier {
       return false;
     }
 
+    // Same-account legacy progress remains visible but cannot be uploaded or
+    // re-checkpointed under a new consent version.
+    _saveBlocked = snapshot.consentVersion == null;
     _activeSession = ActiveWorkoutSession(
       sessionId: snapshot.sessionId,
       spec: spec,
@@ -352,7 +398,7 @@ class WorkoutController extends ChangeNotifier {
       startedAtUtc: startedAt,
       accumulatedMs: snapshot.accumulatedMs,
       running: false,
-      saveEligibleAtStart: _authState.canPersistRecovery,
+      saveEligibleAtStart: !_saveBlocked,
       wasRecovered: true,
     );
     _segmentStartMonotonic = null;

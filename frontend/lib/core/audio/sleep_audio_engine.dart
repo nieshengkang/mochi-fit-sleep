@@ -330,6 +330,9 @@ class MethodChannelSleepAudioEngine implements SleepAudioEngine {
         message: '当前环境暂不支持音频播放',
       );
     } on TimeoutException {
+      // The platform may still be binding its service. Cancel that exact start
+      // before reporting failure, otherwise it could begin playing much later.
+      unawaited(stop(generation: generation));
       return SleepEngineStartAck(
         accepted: false,
         playedMs: offsetMs,
@@ -386,7 +389,10 @@ class MethodChannelSleepAudioEngine implements SleepAudioEngine {
       return null;
     }
     try {
-      return await _methodChannel.invokeMethod<int>('currentPlayedMs');
+      // Manual stop must not wait indefinitely for a missing hardware reading.
+      return await _methodChannel
+          .invokeMethod<int>('currentPlayedMs')
+          .timeout(const Duration(milliseconds: 250), onTimeout: () => null);
     } on MissingPluginException {
       return null;
     } on PlatformException {

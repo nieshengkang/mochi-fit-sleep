@@ -229,6 +229,7 @@ class WorkoutRecoverySnapshot {
     required this.startedAtUtcIso,
     required this.accumulatedMs,
     required this.accountId,
+    this.consentVersion,
   });
 
   final String sessionId;
@@ -237,6 +238,8 @@ class WorkoutRecoverySnapshot {
   final String startedAtUtcIso;
   final int accumulatedMs;
   final String accountId;
+  // Legacy snapshots have no evidence of uninterrupted consent.
+  final int? consentVersion;
 
   Map<String, Object?> toJson() => <String, Object?>{
         'sessionId': sessionId,
@@ -245,6 +248,7 @@ class WorkoutRecoverySnapshot {
         'startedAtUtcIso': startedAtUtcIso,
         'accumulatedMs': accumulatedMs,
         'accountId': accountId,
+        if (consentVersion != null) 'consentVersion': consentVersion,
       };
 
   static WorkoutRecoverySnapshot? tryParse(Object? raw) {
@@ -257,12 +261,14 @@ class WorkoutRecoverySnapshot {
     final startedAtUtcIso = raw['startedAtUtcIso'];
     final accumulatedMs = raw['accumulatedMs'];
     final accountId = raw['accountId'];
+    final version = raw['consentVersion'];
     if (sessionId is! String ||
         sessionId.isEmpty ||
         typeId is! String ||
         plannedSeconds is! int ||
         startedAtUtcIso is! String ||
         accumulatedMs is! int ||
+        (raw.containsKey('consentVersion') && (version is! int || version < 1)) ||
         accountId is! String ||
         accountId.isEmpty) {
       return null;
@@ -274,6 +280,7 @@ class WorkoutRecoverySnapshot {
       startedAtUtcIso: startedAtUtcIso,
       accumulatedMs: accumulatedMs,
       accountId: accountId,
+      consentVersion: version as int?,
     );
   }
 }
