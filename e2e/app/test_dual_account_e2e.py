@@ -162,7 +162,7 @@ def _bjt_ms(y: int, m: int, d: int, hh: int, mm: int = 0) -> int:
     return int(dt.timestamp() * 1000)
 
 
-def _run_e2e_scenarios(base_url: str, now_ms: int) -> list[dict[str, Any]]:
+def _run_e2e_scenarios(base_url: str, now_ms: int, *, load_probe: bool = False) -> list[dict[str, Any]]:
     report: list[dict[str, Any]] = []
     # Fixed Beijing clock: 2026-12-24 10:00:00+08:00
     today = "2026-12-24"
@@ -450,6 +450,9 @@ def _run_e2e_scenarios(base_url: str, now_ms: int) -> list[dict[str, Any]]:
         assert summary_a["nightStretchSeconds"] == 420
         assert summary_a["nightSleepSeconds"] == 1800
         assert summary_a["todayWorkoutCount"] == 0
+        if load_probe:
+            from recovery_drill import benchmark
+            report.append(benchmark(client, today, hdr(tok_a), summary_a))
         report.append({"case": "E2E-06_nightly_review_window_accuracy", "ok": True})
 
         # E2E-07: Morning journals (preserve times, clearTimes, >16h, conflicts, move, delete with saveEnabled=false)
@@ -822,7 +825,7 @@ def _local_mysql() -> Iterator[tuple[int, str]]:
 
 
 @contextmanager
-def _docker_mysql() -> Iterator[tuple[int, str]]:
+def _docker_mysql() -> Iterator[tuple[int, str, str]]:
     """Only use the new container's random loopback port. Never take a caller-supplied DSN."""
     container_id = subprocess.check_output(
         [
@@ -856,7 +859,7 @@ def _docker_mysql() -> Iterator[tuple[int, str]]:
                 if time.monotonic() >= deadline:
                     raise RuntimeError("Timed out waiting for the isolated MySQL container") from None
                 time.sleep(0.5)
-        yield port, version
+        yield port, version, container_id
     finally:
         subprocess.run(
             ["docker", "rm", "--force", container_id],
@@ -871,19 +874,23 @@ def main() -> None:
     parser.add_argument("--queue", action="store_true", help="Run Flutter queue regression with --dart")
     parser.add_argument("--mysql-docker", action="store_true",
                         help="Create a disposable MySQL 8.4 container using the local mysql:8.4 image")
+    parser.add_argument("--operations", action="store_true",
+                        help="Run a bounded load probe and restore a dump on a second disposable MySQL instance")
     args = parser.parse_args()
+    if args.operations and not args.mysql_docker:
+        parser.error("--operations requires --mysql-docker")
     if args.queue and not args.dart:
         parser.error("--queue requires --dart local or --dart docker")
     if not __debug__:
         raise RuntimeError("E2E checks require Python assertions enabled")
     database = _docker_mysql if args.mysql_docker else _local_mysql
-    with database() as (port, version):
+    with database() as (port, version, *ids):
         if not version.startswith("8.4.") or _list_tables(port):
             raise RuntimeError("APP-16 requires a fresh, empty MySQL 8.4 database")
-        _run_suite(args, port, version)
+        _run_suite(args, port, version, ids[0] if ids else None)
 
 
-def _run_suite(args: argparse.Namespace, mysql_port: int, mysql_version: str) -> None:
+def _run_suite(args: argparse.Namespace, mysql_port: int, mysql_version: str, source_id: str | None) -> None:
     api_port = _find_free_port()
     server = None
     server_thread = None
@@ -920,11 +927,16 @@ def _run_suite(args: argparse.Namespace, mysql_port: int, mysql_version: str) ->
             time.sleep(0.1)
         assert server.started, "uvicorn server failed to start"
 
-        e2e_cases = _run_e2e_scenarios(f"http://127.0.0.1:{api_port}", fixed_now_ms)
+        e2e_cases = _run_e2e_scenarios(f"http://127.0.0.1:{api_port}", fixed_now_ms, load_probe=args.operations)
         if args.dart:
             e2e_cases.extend(_run_gateway_client(args.dart, api_port))
         if args.queue:
             e2e_cases.append(_run_flutter_queue(args.dart, api_port))
+        if args.operations:
+            from recovery_drill import restore
+            assert source_id and app.state.engine.pool.checkedout() == 0
+            with _docker_mysql() as (other_port, _, target_id):
+                e2e_cases.append(restore(source_id, target_id, mysql_port, other_port, APP_DB, APP_USER, APP_PASS))
         output = {
             "flutter_queue": args.dart if args.queue else "NOT_RUN",
             "dart_gateways": args.dart or "NOT_RUN",

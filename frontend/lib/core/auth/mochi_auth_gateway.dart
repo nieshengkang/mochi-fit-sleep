@@ -142,6 +142,7 @@ class HttpMochiAuthGateway implements MochiAuthGateway {
       final request = await _httpClient
           .openUrl(method, uri)
           .timeout(_config.requestTimeout);
+      request.followRedirects = false;
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       if (bearerToken != null && bearerToken.isNotEmpty) {
         request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $bearerToken');

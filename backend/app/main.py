@@ -25,6 +25,7 @@ from app.ports import (
     UnconfiguredWechatCodeVerifier,
     WechatCodeVerifier,
 )
+from app.providers import AppleVerifier, SmtpSender, WechatMiniappVerifier
 from app.routes_activity import router as activity_router
 from app.routes_auth import router as auth_router
 from app.routes_journals import router as journals_router
@@ -54,6 +55,22 @@ def create_app(
         memory_cost_kib=resolved_settings.argon2_memory_cost_kib,
         parallelism=resolved_settings.argon2_parallelism,
     )
+    # Missing settings disable the entire channel, including challenge creation.
+    cfg = resolved_settings
+    if wechat_verifier is None and cfg.auth_wechat_enabled:
+        if cfg.wechat_app_id.strip() and cfg.wechat_app_secret and cfg.wechat_app_secret.get_secret_value().strip():
+            wechat_verifier = WechatMiniappVerifier(cfg.wechat_app_id.strip(), cfg.wechat_app_secret)
+    if apple_verifier is None and cfg.auth_apple_enabled and cfg.apple_client_id.strip():
+        apple_verifier = AppleVerifier(cfg.apple_client_id.strip())
+    if email_sender is None and cfg.auth_password_enabled and cfg.email_delivery_enabled:
+        if (cfg.smtp_host.strip() and cfg.smtp_username.strip() and cfg.smtp_sender.strip()
+                and cfg.smtp_password and cfg.smtp_password.get_secret_value().strip()):
+            email_sender = SmtpSender(cfg)
+    resolved_settings = cfg.model_copy(update={
+        "auth_wechat_enabled": cfg.auth_wechat_enabled and wechat_verifier is not None,
+        "auth_apple_enabled": cfg.auth_apple_enabled and apple_verifier is not None,
+        "email_delivery_enabled": cfg.email_delivery_enabled and email_sender is not None,
+    })
     auth_service = AuthConsentService(
         resolved_settings,
         password_service,

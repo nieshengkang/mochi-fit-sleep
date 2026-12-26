@@ -12,7 +12,7 @@ services:
     volumes:
       - mochi_isolated_mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
       interval: 5s
       timeout: 5s
       retries: 15
@@ -37,6 +37,12 @@ services:
       MOCHI_DB_POOL_RECYCLE: ${MOCHI_DB_POOL_RECYCLE:-1800}
       MOCHI_DB_CONNECT_TIMEOUT: ${MOCHI_DB_CONNECT_TIMEOUT:-5}
       MOCHI_LOG_LEVEL: ${MOCHI_LOG_LEVEL:-INFO}
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
     ports:
       - "127.0.0.1:18000:8000"
 

@@ -1,0 +1,113 @@
+{
+  "flutter_queue": "docker",
+  "dart_gateways": "docker",
+  "suite": "APP-16 migration rollback drill + live dual-account HTTP E2E",
+  "mysql_version": "8.4.13",
+  "all_ok": true,
+  "total_cases": 18,
+  "cases": [
+    {
+      "case": "MIGRATION_ROLLBACK_DRILL",
+      "ok": true,
+      "tables_after_upgrade": 14,
+      "tables_after_downgrade_base": 0,
+      "tables_after_reupgrade": 14
+    },
+    {
+      "case": "E2E-01_probes_and_fail_closed_channels",
+      "ok": true
+    },
+    {
+      "case": "E2E-02_dual_account_register_defaults",
+      "ok": true
+    },
+    {
+      "case": "E2E-03_consent_gate_and_independent_wardrobe",
+      "ok": true
+    },
+    {
+      "case": "E2E-04_a03_single_quota_and_trophy_once",
+      "ok": true
+    },
+    {
+      "case": "E2E-05_idempotency_tombstone_trophy_retained",
+      "ok": true
+    },
+    {
+      "case": "OPS-read-summary",
+      "ok": true,
+      "samples": [
+        {
+          "parallel": 1,
+          "count": 32,
+          "rps": 48.5,
+          "p50_ms": 20.1,
+          "p95_ms": 23.1,
+          "max_ms": 25.7
+        },
+        {
+          "parallel": 4,
+          "count": 32,
+          "rps": 48.6,
+          "p50_ms": 67.8,
+          "p95_ms": 151.7,
+          "max_ms": 197.8
+        },
+        {
+          "parallel": 8,
+          "count": 32,
+          "rps": 57.2,
+          "p50_ms": 122.1,
+          "p95_ms": 192.2,
+          "max_ms": 199.1
+        }
+      ]
+    },
+    {
+      "case": "E2E-06_nightly_review_window_accuracy",
+      "ok": true
+    },
+    {
+      "case": "E2E-07_journals_lifecycle_conflicts_move",
+      "ok": true
+    },
+    {
+      "case": "E2E-08_cross_account_isolation",
+      "ok": true
+    },
+    {
+      "case": "E2E-09_account_deletion_and_session_revocation",
+      "ok": true
+    },
+    {
+      "case": "E2E-10_no_secret_echo_in_errors",
+      "ok": true
+    },
+    {
+      "case": "DART-account",
+      "ok": true
+    },
+    {
+      "case": "DART-activity",
+      "ok": true
+    },
+    {
+      "case": "DART-journal",
+      "ok": true
+    },
+    {
+      "case": "DART-revocation",
+      "ok": true
+    },
+    {
+      "case": "FLUTTER-queue-restart",
+      "ok": true
+    },
+    {
+      "case": "OPS-restore",
+      "ok": true,
+      "tables_including_alembic": 15,
+      "rows": 77
+    }
+  ]
+}
