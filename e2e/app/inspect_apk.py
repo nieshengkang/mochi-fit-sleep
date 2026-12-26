@@ -186,14 +186,19 @@ def check_payload(apk: Path, variant: str) -> None:
                     tail = data[-overlap:]
 
 
-def inspect(apk: Path, variant: str, image: str | None = None) -> dict:
+def inspect(apk: Path, variant: str, image: str | None = None, *, certificate: str | None = None) -> dict:
     if variant not in ("debug", "release"):
         raise ValueError("expected debug or release")
     if not apk.is_file():
         raise ValueError("expected an existing APK file")
     signature = run_tool(apk, image, "apksigner", "verify", "--print-certs", "{}")
     signers = re.findall(r"^Signer #\d+ certificate DN: (.+)$", signature, re.MULTILINE)
-    if len(signers) != 1 or not re.search(r"(?:^|,\s*)CN=Android Debug(?:,|$)", signers[0]):
+    if certificate is not None:
+        digests = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})\s*$", signature, re.MULTILINE)
+        if (variant != "release" or len(signers) != 1 or "android debug" in signers[0].lower()
+                or len(digests) != 1 or digests[0].lower() != certificate.lower()):
+            raise ValueError("Distribution certificate mismatch")
+    elif len(signers) != 1 or not re.search(r"(?:^|,\s*)CN=Android Debug(?:,|$)", signers[0]):
         raise ValueError("expected a single Android Debug test signer; distribution identity unverified")
     tree = run_tool(apk, image, "aapt", "dump", "xmltree", "{}", "AndroidManifest.xml")
     info = manifest_info(tree)
@@ -204,8 +209,8 @@ def inspect(apk: Path, variant: str, image: str | None = None) -> dict:
         sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
     return {
         **info, "variant": variant, "apk_sha256": sha256,
-        "signer": "Android Debug", "signature_valid": True,
-        "test_package_only": True, "production_ready": False, "ok": True,
+        "signer": "Pinned distribution certificate" if certificate else "Android Debug", "signature_valid": True,
+        "test_package_only": certificate is None, "production_ready": False, "ok": True,
     }
 
 
@@ -214,9 +219,10 @@ def main() -> int:
     parser.add_argument("apk", type=Path)
     parser.add_argument("--variant", required=True, choices=("debug", "release"))
     parser.add_argument("--docker-image", help="Local Flutter builder image containing SDK 35.0.0")
+    parser.add_argument("--certificate-sha256", help="Expected release signer SHA-256, 64 hex digits")
     args = parser.parse_args()
     try:
-        result = inspect(args.apk, args.variant, args.docker_image)
+        result = inspect(args.apk, args.variant, args.docker_image, certificate=args.certificate_sha256)
     except (OSError, ValueError, BadZipFile, KeyError, subprocess.SubprocessError) as exc:
         print(json.dumps({"ok": False, "production_ready": False, "error": str(exc)}), file=sys.stderr)
         return 1

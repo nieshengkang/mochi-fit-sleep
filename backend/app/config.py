@@ -45,6 +45,16 @@ class Settings(BaseSettings):
     auth_apple_enabled: bool = Field(default=False)
     email_delivery_enabled: bool = Field(default=False)
 
+    # Optional provider configuration; channel flags still control all access.
+    wechat_app_id: str = ""
+    wechat_app_secret: SecretStr | None = None
+    apple_client_id: str = ""
+    smtp_host: str = ""
+    smtp_port: int = Field(default=465, ge=1, le=65535)
+    smtp_username: str = ""
+    smtp_password: SecretStr | None = None
+    smtp_sender: str = ""
+
     # Q02 configurable policy version and deletion SLA (business days in Asia/Shanghai).
     current_policy_version: str = Field(default="draft-v0.1-isolated", min_length=1, max_length=32)
     deletion_sla_business_days: int = Field(default=15, ge=1, le=90)
@@ -146,7 +156,11 @@ class Settings(BaseSettings):
 
     def secret_values(self) -> tuple[str, ...]:
         """Return sensitive credential strings for log redaction."""
-        values: list[str] = []
+        values = [
+            secret.get_secret_value()
+            for secret in (self.wechat_app_secret, self.smtp_password)
+            if secret is not None
+        ]
         if self.db_password is not None:
             values.append(self.db_password.get_secret_value())
         if self.database_url is not None:

@@ -28,6 +28,7 @@ from app.models import (
 from app.ports import (
     AppleIdentityTokenVerifier,
     EmailSender,
+    ProviderUnavailable,
     WechatCodeVerifier,
 )
 from app.security import (
@@ -824,8 +825,6 @@ class AuthConsentService:
         email_norm = normalize_email(email)
         payload_hash = canonical_payload_sha256({"email": email_norm})
 
-        raw_verify_token: str | None = None
-        expires_at_ms = 0
         with db.begin():
             _, locked_account = self._lock_consent_and_account(db, account_id)
             fresh_session = db.execute(
@@ -877,46 +876,62 @@ class AuthConsentService:
             self._save_idempotency(
                 db, account_id, "me.email.bind", request_id, payload_hash, 202, body, now_ms
             )
-
-        assert raw_verify_token is not None
-        self._email_sender.send_email_verification(email_norm, raw_verify_token, expires_at_ms)
+            # Flush first so a failed constraint cannot send an unusable token.
+            # Only publish the replayable 202 after the sender accepts the message.
+            db.flush()
+            try:
+                self._email_sender.send_email_verification(email_norm, raw_verify_token, expires_at_ms)
+            except Exception:
+                # Roll back the token, old-token revocation and idempotency record together.
+                raise ApiError(
+                    503, "SERVICE_UNAVAILABLE", "Mail delivery unavailable.", retryable=True
+                ) from None
         return 202, {"accepted": True}
+
+    def _lock_mail_owner(self, db: Session, account_id: str) -> AccountCredential | None:
+        # Current reads, in the same order as deletion. Never re-create personal
+        # data if a cleanup committed between the initial lookup and these locks.
+        consent = db.scalar(select(AccountConsent.account_id).where(
+            AccountConsent.account_id == account_id
+        ).with_for_update())
+        state = db.scalar(select(Account.status).where(
+            Account.account_id == account_id
+        ).with_for_update())
+        if consent is None or state != "active":
+            return None
+        return db.scalar(select(AccountCredential).where(
+            AccountCredential.account_id == account_id
+        ).with_for_update())
+
+    def _lock_mail_token(
+        self, db: Session, token_hash: str, purpose: str
+    ) -> tuple[OneTimeAuthToken, AccountCredential]:
+        match = (OneTimeAuthToken.token_hash == token_hash, OneTimeAuthToken.purpose == purpose)
+        owner = db.scalar(select(OneTimeAuthToken.account_id).where(*match))
+        cred = self._lock_mail_owner(db, owner) if owner is not None else None
+        token = db.scalar(
+            select(OneTimeAuthToken).where(*match).with_for_update()
+        ) if cred is not None else None
+        if (
+            token is None or cred is None or token.account_id != owner
+            or token.used_at_ms is not None or token.revoked_at_ms is not None
+            or int(token.expires_at_ms) <= utc_now_ms()
+            or (purpose == "password_reset" and token.target_email_norm != cred.active_verified_email)
+        ):
+            raise ApiError(400, "TOKEN_INVALID_OR_EXPIRED", "Token is invalid or expired.")
+        return token, cred
 
     def verify_email_token(self, db: Session, *, verify_token: str) -> dict[str, Any]:
         self._require_password_enabled()
         token_hash = sha256_hex(verify_token)
         try:
             with db.begin():
+                token_row, cred = self._lock_mail_token(db, token_hash, "email_verify")
                 now_ms = utc_now_ms()
-                token_row = db.execute(
-                    select(OneTimeAuthToken)
-                    .where(
-                        OneTimeAuthToken.token_hash == token_hash,
-                        OneTimeAuthToken.purpose == "email_verify",
+                if cred.active_verified_email != token_row.target_email_norm:
+                    self._revoke_one_time_tokens(
+                        db, str(cred.account_id), now_ms, purpose="password_reset"
                     )
-                    .with_for_update()
-                ).scalar_one_or_none()
-                if (
-                    token_row is None
-                    or token_row.used_at_ms is not None
-                    or token_row.revoked_at_ms is not None
-                    or int(token_row.expires_at_ms) <= now_ms
-                ):
-                    raise ApiError(400, "TOKEN_INVALID_OR_EXPIRED", "Verification token is invalid or expired.")
-
-                account = db.execute(
-                    select(Account)
-                    .where(Account.account_id == token_row.account_id)
-                    .with_for_update()
-                ).scalar_one()
-                if str(account.status) != "active":
-                    raise ApiError(409, "ACCOUNT_DELETING", "Account is deleting or deleted.")
-
-                cred = db.execute(
-                    select(AccountCredential)
-                    .where(AccountCredential.account_id == token_row.account_id)
-                    .with_for_update()
-                ).scalar_one()
                 cred.email_norm = str(token_row.target_email_norm)
                 cred.email_verified_at_ms = now_ms
                 cred.updated_at_ms = now_ms
@@ -931,19 +946,12 @@ class AuthConsentService:
         self._require_email_enabled()
         email_norm = normalize_email(email)
 
-        raw_reset_token: str | None = None
-        expires_at_ms = 0
         with db.begin():
-            row = db.execute(
-                select(AccountCredential, Account)
-                .join(Account, Account.account_id == AccountCredential.account_id)
-                .where(
-                    AccountCredential.active_verified_email == email_norm,
-                    Account.status == "active",
-                )
-            ).first()
-            if row is not None:
-                cred, _ = row
+            owner = db.scalar(select(AccountCredential.account_id).where(
+                AccountCredential.active_verified_email == email_norm
+            ))
+            cred = self._lock_mail_owner(db, owner) if owner is not None else None
+            if cred is not None and cred.active_verified_email == email_norm:
                 now_ms = utc_now_ms()
                 expires_at_ms = now_ms + self._settings.reset_token_ttl_seconds * 1000
                 self._revoke_one_time_tokens(db, str(cred.account_id), now_ms, purpose="password_reset")
@@ -960,9 +968,13 @@ class AuthConsentService:
                         created_at_ms=now_ms,
                     )
                 )
-
-        if raw_reset_token is not None:
-            self._email_sender.send_password_reset(email_norm, raw_reset_token, expires_at_ms)
+                db.flush()
+                try:
+                    self._email_sender.send_password_reset(email_norm, raw_reset_token, expires_at_ms)
+                except Exception:
+                    # Don't invalidate an earlier working token or disclose account existence.
+                    db.rollback()
+                    logger.warning("Password reset email unavailable")
         # Always non-enumerating 202.
         return {"accepted": True}
 
@@ -978,35 +990,9 @@ class AuthConsentService:
         token_hash = sha256_hex(reset_token)
         new_hash = self._passwords.hash_password(new_password)
         with db.begin():
+            token_row, cred = self._lock_mail_token(db, token_hash, "password_reset")
             now_ms = utc_now_ms()
-            token_row = db.execute(
-                select(OneTimeAuthToken)
-                .where(
-                    OneTimeAuthToken.token_hash == token_hash,
-                    OneTimeAuthToken.purpose == "password_reset",
-                )
-                .with_for_update()
-            ).scalar_one_or_none()
-            if (
-                token_row is None
-                or token_row.used_at_ms is not None
-                or token_row.revoked_at_ms is not None
-                or int(token_row.expires_at_ms) <= now_ms
-            ):
-                raise ApiError(400, "TOKEN_INVALID_OR_EXPIRED", "Reset token is invalid or expired.")
-
-            account_id = str(token_row.account_id)
-            account = db.execute(
-                select(Account).where(Account.account_id == account_id).with_for_update()
-            ).scalar_one()
-            if str(account.status) != "active":
-                raise ApiError(409, "ACCOUNT_DELETING", "Account is deleting or deleted.")
-
-            cred = db.execute(
-                select(AccountCredential)
-                .where(AccountCredential.account_id == account_id)
-                .with_for_update()
-            ).scalar_one()
+            account_id = str(cred.account_id)
             cred.password_hash = new_hash
             cred.password_updated_at_ms = now_ms
             cred.failed_login_count = 0
@@ -1056,6 +1042,8 @@ class AuthConsentService:
         # Verify external code BEFORE acquiring InnoDB row lock.
         try:
             identity = self._wechat.verify_code(wechat_code)
+        except ProviderUnavailable:
+            raise ApiError(503, "SERVICE_UNAVAILABLE", "WeChat unavailable.", retryable=True) from None
         except Exception:
             raise ApiError(
                 401, "AUTH_INVALID_CREDENTIALS", "WeChat login code verification failed."
@@ -1198,6 +1186,8 @@ class AuthConsentService:
         policy_version = self._require_policy_version(accepted_policy_version)
         try:
             verified = self._apple.verify_identity_token(identity_token, nonce)
+        except ProviderUnavailable:
+            raise ApiError(503, "SERVICE_UNAVAILABLE", "Apple unavailable.", retryable=True) from None
         except Exception:
             raise ApiError(401, "AUTH_INVALID_CREDENTIALS", "Apple identity token verification failed.") from None
         with db.begin():

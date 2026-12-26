@@ -7,6 +7,33 @@ import 'package:mochi_fit_sleep/core/auth/mochi_auth_gateway.dart';
 import 'package:mochi_fit_sleep/core/auth/mochi_sha256.dart';
 
 void main() {
+  test('Reject ambiguous endpoints before sending any credentials', () {
+    for (final base in ['ftp://api.test', 'https://user:pw@api.test',
+      'https://api.test?key=v', 'https://api.test/#part', 'https://api.test:99999',
+      'missing-host', '']) {
+      expect(MochiApiConfig(apiBaseUrl: base, policyVersion: 'test').isConfigured, isFalse);
+    }
+    expect(const MochiApiConfig(apiBaseUrl: 'https://api.test', policyVersion: 'test').isConfigured, isTrue);
+  });
+
+  test('An authenticated GET never follows a redirect', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    final paths = <String>[];
+    server.listen((request) async {
+      paths.add(request.uri.path);
+      request.response.statusCode = 302;
+      request.response.headers.set(HttpHeaders.locationHeader, '/unexpected');
+      await request.response.close();
+    });
+    final gateway = HttpMochiAuthGateway(config: MochiApiConfig(
+      apiBaseUrl: 'http://127.0.0.1:${server.port}', policyVersion: 'test',
+    ));
+    addTearDown(gateway.close);
+    await expectLater(gateway.getMe(sessionToken: 'test'), throwsA(isA<MochiApiError>()));
+    expect(paths, hasLength(1));
+  });
+
   test('MochiAuthCrypto.sha256Hex matches standard SHA-256 test vectors', () {
     expect(
       MochiAuthCrypto.sha256Hex(''),

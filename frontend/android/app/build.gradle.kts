@@ -29,11 +29,27 @@ android {
         versionName = flutter.versionName
     }
 
+    // An explicit signing request must never fall back to the test certificate.
+    val channel = providers.gradleProperty("mochiSigning").orElse("test").get()
+    require(channel in setOf("test", "distribution")) { "Invalid mochiSigning" }
+    if (channel == "distribution") {
+        fun required(name: String) = System.getenv(name)?.takeIf { it.isNotBlank() }
+            ?: error("Missing signing variable $name")
+        signingConfigs.create("distribution") {
+            val key = file(required("MOCHI_KEYSTORE")).canonicalFile
+            require(key.isFile && !key.toPath().startsWith(rootProject.projectDir.parentFile.canonicalFile.parentFile.toPath())) {
+                "Use a keystore outside the source tree"
+            }
+            storeFile = key
+            storePassword = required("MOCHI_STORE_PASSWORD")
+            keyAlias = required("MOCHI_KEY_ALIAS")
+            keyPassword = required("MOCHI_KEY_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (channel == "distribution") channel else "debug")
         }
     }
 }

@@ -84,6 +84,7 @@ class HttpMochiJournalGateway implements MochiJournalGateway {
       final request = await _httpClient
           .openUrl(method, uri)
           .timeout(_config.requestTimeout);
+      request.followRedirects = false;
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       if (bearerToken.isNotEmpty) {
         request.headers.set(
