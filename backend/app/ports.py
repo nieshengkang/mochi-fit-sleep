@@ -6,6 +6,10 @@ from dataclasses import dataclass
 from typing import Protocol
 
 
+class ProviderUnavailable(Exception):
+    """A sanitized transient transport or provider error."""
+
+
 @dataclass(frozen=True)
 class VerifiedWechatIdentity:
     open_id: str
