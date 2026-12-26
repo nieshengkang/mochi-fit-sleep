@@ -689,13 +689,23 @@ def _run_gateway_client(mode: str, port: int) -> list[dict[str, Any]]:
     return [{"case": case, "ok": True} for case in cases]
 
 
+def _stage_flutter_manifest(frontend: Path, stage: Path, mode: str) -> None:
+    shutil.copyfile(frontend / "pubspec.yaml", stage / "pubspec.yaml")
+    lock = (frontend / "pubspec.lock").read_bytes()
+    # Pub treats the mirror and pub.dev as distinct package sources. Keep
+    # all locked versions and digests, changing only the temporary SDK input.
+    hosted_url = os.environ.get("PUB_HOSTED_URL", "https://pub.dev").rstrip("/")
+    if mode == "local" and hosted_url == "https://pub.dev":
+        lock = lock.replace(b'url: "https://pub.flutter-io.cn"', b'url: "https://pub.dev"')
+    (stage / "pubspec.lock").write_bytes(lock)
+
+
 def _run_flutter_queue(mode: str, port: int) -> dict[str, Any]:
     # Stage outside the source tree: this script never enters a normal App build.
     frontend = REPO_ROOT / "frontend"
     with tempfile.TemporaryDirectory(prefix="mochi_queue_") as work:
         stage = Path(work)
-        for name in ("pubspec.yaml", "pubspec.lock"):
-            shutil.copyfile(frontend / name, stage / name)
+        _stage_flutter_manifest(frontend, stage, mode)
         for name in ("lib", "assets"):
             shutil.copytree(frontend / name, stage / name)
         (stage / "test").mkdir()

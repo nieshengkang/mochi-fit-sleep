@@ -24,8 +24,9 @@
 
 - [HTTP 实测](http.json) 使用全新 MySQL 8.4 容器、真实 Uvicorn 与 FastAPI、生产 Dart 网关及 Flutter 控制器。数据库只映射到本机回环随机端口，结束后移除本次容器。升级、清空回退、再次升级分别为 14、0、14 张业务表。Flutter 队列读写真实临时文件，固定时钟与内存安全存储仅用于测试。
 - [源码和契约检查](contracts.json) 共 5 项，覆盖 28 个业务操作、默认关闭配置、演示隔离、未批统计及最小权限。
-- CI 的 `app-integration` 在 Linux 上直接使用 Flutter SDK。Android 构建 Debug 与 Release 配置测试包，当前均使用 Android Debug 签名。macOS 构建 iOS 无签名包。实际构建和检查结果以本分支对应提交的 GitHub Actions 作业为准。
+- 代码提交 `7ff41dc` 的[Android 作业](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/51957548426/job/160643283428)完成 Debug 和 Release 配置包扫描，均为 Android Debug 签名。[macOS 作业](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/51957548426/job/160643283453)完成 iPhoneOS Runner.app 无签名编译和扫描，Swift 合成回放 9/9。两个构建作业通过，首次工作流因独立联调作业失败。最终结果以 PR 的最新提交为准。
 - 本地运行 Flutter 3.50.3，使用仓库锁文件和预热缓存。在 GitHub Actions 中通过 `--dart local` 执行同一套 HTTP 测试。本地 Docker Desktop 使用 `--dart docker`，需先准备 `mochi-flutter-builder:3.50.3` 和 `mochi_swarm_pub` 缓存。
+- [首次 CI 联调](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/51957548426/job/160643283450) 因仓库镜像地址与 GitHub 的默认包源不同而拒绝解析。仅当本机 SDK 使用 `pub.dev` 时，在临时测试副本中转换 28 个镜像地址。逐字节比对确认除地址外内容相同，保留版本、SHA-256 和 `--enforce-lockfile`，仓库锁文件未变更。
 
 ```powershell
 python -B -X utf8 e2e/gates/check_architecture_and_isolation.py
