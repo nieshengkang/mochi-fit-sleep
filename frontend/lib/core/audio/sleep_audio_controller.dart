@@ -66,6 +66,7 @@ class SleepAudioController extends ChangeNotifier {
 
   int _generation = 0;
   int _consentEpoch = 0;
+  Future<void>? _pauseConfirmation;
   Future<void> _snapshotQueue = Future<void>.value();
   int _sessionCounter = 0;
   final Set<String> _settledSessionIds = <String>{};
@@ -91,7 +92,7 @@ class SleepAudioController extends ChangeNotifier {
   bool get isEnded => _state == SleepPlaybackState.ended;
   bool get isFailed => _state == SleepPlaybackState.failed;
   bool get canSaveAtStart => _canSaveAtStart;
-  bool get saveEligible => _saveEligible;
+  bool get saveEligible => _saveEligible && _hasLiveConsent;
   bool get lastCheckpointWriteSucceeded => _lastCheckpointWriteSucceeded;
   bool get notificationsDenied => _notificationsDenied;
   bool get engineSupported => _engineSupported;
@@ -106,10 +107,12 @@ class SleepAudioController extends ChangeNotifier {
 
   bool get _hasLiveConsent {
     final live = readAuthState?.call() ?? _authState;
+    final expiry = live.sessionExpiresAtMs;
     return _authState.canPersistRecovery &&
         live.canPersistRecovery &&
         live.accountId == _authState.accountId &&
-        live.consentVersion == _authState.consentVersion;
+        live.consentVersion == _authState.consentVersion &&
+        (expiry == null || expiry > _clock.nowUtc().millisecondsSinceEpoch);
   }
 
   /// Linear fade-out gain in the last 15 seconds (mirrors native audio ramp).
@@ -167,13 +170,12 @@ class SleepAudioController extends ChangeNotifier {
     if (_state == SleepPlaybackState.ended && _lastResult != null) {
       return _lastResult!.feedbackText;
     }
-    if (_sessionId != null && !_saveEligible) {
-      return '仅本次体验，不保存播放记录';
+    if (_sessionId != null) {
+      return saveEligible
+          ? '当前会话满 5 分钟后将同步至云端（失败保留在待同步队列）'
+          : '仅本次体验，不保存播放记录';
     }
-    if (_sessionId != null && _saveEligible) {
-      return '当前会话满 5 分钟后将同步至云端（失败保留在待同步队列）';
-    }
-    if (!_authState.canPersistRecovery) {
+    if (!_hasLiveConsent) {
       return '仅本次体验，不保存播放记录';
     }
     return '播放满 5 分钟后可计入夜间回顾';
@@ -234,11 +236,15 @@ class SleepAudioController extends ChangeNotifier {
       return null;
     }
     SleepSessionResult? settled;
-    if (_sessionId != null) {
+    final activeId = _sessionId;
+    if (activeId != null) {
       settled = await stop();
-      if (_disposed || !isEnded || settled != _lastResult) {
+      // The timer can finish while stop() is asking for the final position.
+      // Honor the change only if this exact segment has just ended.
+      if (_disposed || !isEnded || _lastResult?.sessionId != activeId) {
         return settled;
       }
+      settled ??= _lastResult;
     }
     _selectedMinutes = minutes;
     _sessionId = null;
@@ -263,6 +269,14 @@ class SleepAudioController extends ChangeNotifier {
   Future<bool> playOrResume() async {
     if (_disposed || _state == SleepPlaybackState.loading || _state == SleepPlaybackState.playing) {
       return false;
+    }
+    final pending = _pauseConfirmation;
+    if (isPaused && pending != null) {
+      final activeGen = _generation;
+      await pending;
+      if (_disposed || activeGen != _generation || !isPaused) {
+        return false;
+      }
     }
 
     final isResume = _sessionId != null &&
@@ -389,18 +403,43 @@ class SleepAudioController extends ChangeNotifier {
     _buffering = false;
     _pauseReason = SleepPauseReason.user;
     _state = SleepPlaybackState.paused;
+    // Rapid stop/resume commands must use the frame confirmed at pause, not
+    // the earlier periodic progress sample (which may be just below 300 s).
+    final confirmation = _confirmPausePosition(activeGen, wasBuffering);
+    _pauseConfirmation = confirmation;
+    try {
+      await confirmation;
+    } finally {
+      if (identical(_pauseConfirmation, confirmation)) {
+        _pauseConfirmation = null;
+      }
+    }
+    if (_disposed || activeGen != _generation || !isPaused) {
+      return;
+    }
+    await _checkpoint();
+    if (!_disposed && activeGen == _generation) {
+      notifyListeners();
+    }
+  }
+
+  Future<void> _confirmPausePosition(int activeGen, bool wasBuffering) async {
     await _engine.pause(generation: activeGen);
-    // The last periodic event can precede the exact pause position by 500 ms.
-    final confirmed = wasBuffering ? null : await _engine.currentPlayedMs();
+    if (_disposed || activeGen != _generation || wasBuffering) {
+      return;
+    }
+    final confirmed = await _engine.currentPlayedMs();
     if (_disposed || activeGen != _generation || !isPaused) {
       return;
     }
     if (confirmed != null) {
       _playedMs = confirmed.clamp(_playedMs, totalMs);
     }
-    await _checkpoint();
-    if (!_disposed && activeGen == _generation) {
-      notifyListeners();
+    if (_playedMs == totalMs) {
+      await _settleSession(
+        endReason: SleepEndReason.timerEnded,
+        settledMs: totalMs,
+      );
     }
   }
 
@@ -433,6 +472,14 @@ class SleepAudioController extends ChangeNotifier {
       }
       if (confirmed != null && isPlaying && !_buffering) {
         _playedMs = confirmed.clamp(_playedMs, totalMs);
+      }
+    }
+    final pending = _pauseConfirmation;
+    if (isPaused && pending != null) {
+      final activeGen = _generation;
+      await pending;
+      if (_disposed || activeGen != _generation || !isPaused) {
+        return null;
       }
     }
     return _settleSession(
@@ -471,6 +518,7 @@ class SleepAudioController extends ChangeNotifier {
     }
     if (switchedOrLoggedOut) {
       final nextGen = ++_generation;
+      _pauseConfirmation = null;
       // Drop account-scoped state before yielding to the platform or storage.
       _sessionId = null;
       _startedAtUtc = null;
@@ -629,6 +677,20 @@ class SleepAudioController extends ChangeNotifier {
       return;
     }
 
+    // A route change or a system pause can arrive before the completion
+    // callback even though the final frame has already played.
+    if (isPlaying &&
+        !_buffering &&
+        (event.type == SleepEngineEventType.paused ||
+            event.type == SleepEngineEventType.interrupted) &&
+        (event.playedMs ?? 0) >= totalMs) {
+      unawaited(_settleSession(
+        endReason: SleepEndReason.timerEnded,
+        settledMs: totalMs,
+      ));
+      return;
+    }
+
     switch (event.type) {
       case SleepEngineEventType.started:
         if (isPlaying && !_buffering && event.playedMs != null) {
@@ -753,7 +815,7 @@ class SleepAudioController extends ChangeNotifier {
     final clampedMs = settledMs.clamp(_playedMs, totalMs);
     final seconds = (clampedMs ~/ 1000).clamp(0, totalSeconds);
     final settleEpoch = _consentEpoch;
-    final eligible = _saveEligible && _hasLiveConsent;
+    final eligible = saveEligible;
     final SleepSaveOutcome outcome;
     if (seconds < kMinValidSleepSeconds) {
       outcome = SleepSaveOutcome.notQualified;

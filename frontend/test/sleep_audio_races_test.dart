@@ -46,6 +46,7 @@ void main() {
   late _DelayedEngine engine;
   late _DelayedStore store;
   late SleepAudioController audio;
+  late FakeAppClock clock;
   late SessionAuthState live;
   late List<SleepSessionResult> results;
 
@@ -54,8 +55,9 @@ void main() {
     store = _DelayedStore();
     live = _authorized;
     results = [];
+    clock = FakeAppClock.fromBeijing(2026, 12, 26, 21);
     audio = SleepAudioController(
-      clock: FakeAppClock.fromBeijing(2026, 12, 26, 21),
+      clock: clock,
       store: store,
       engine: engine,
       authState: live,
@@ -139,6 +141,50 @@ void main() {
   }
 
   test(
+    'C03: timer finishing during the stop query keeps the new tier',
+    () async {
+      await audio.playOrResume();
+      final gen = audio.currentGeneration;
+      final end = audio.totalMs;
+      final position = Completer<int?>();
+      engine.position = position;
+      final changing = audio.confirmChangeTimerMinutes(15);
+      await emit(
+        SleepEngineEventType.completed,
+        generation: gen,
+        playedMs: end,
+      );
+      position.complete(end);
+      await changing;
+      expect(results.single.endReason, SleepEndReason.timerEnded);
+      expect(results.single.seconds, 1800);
+      expect(audio.selectedMinutes, 15);
+      expect(audio.state, SleepPlaybackState.idle);
+      expect(engine.startCallCount, 1);
+    },
+  );
+
+  test(
+    'C03: an old change request cannot reset a replacement session',
+    () async {
+      await audio.playOrResume();
+      final end = audio.totalMs;
+      final position = Completer<int?>();
+      engine.position = position;
+      final changing = audio.confirmChangeTimerMinutes(15);
+      await emit(SleepEngineEventType.completed, playedMs: end);
+      await audio.playOrResume();
+      final replacement = audio.sessionId;
+      position.complete(end);
+      await changing;
+      expect(audio.sessionId, replacement);
+      expect(audio.selectedMinutes, 30);
+      expect(audio.isPlaying, isTrue);
+      expect(results, hasLength(1));
+    },
+  );
+
+  test(
     'C04: a late start ack and remote stop cannot stop a newer session',
     () async {
       final ack = Completer<SleepEngineStartAck>();
@@ -187,6 +233,160 @@ void main() {
       expect((await audio.stop())!.isQualified, isTrue);
     },
   );
+
+  for (final resume in [false, true]) {
+    test('C05: rapid pause then ${resume ? "resume" : "stop"} keeps the exact '
+        'confirmed position', () async {
+      await audio.playOrResume();
+      await progress(299900);
+      final id = audio.sessionId;
+      final position = Completer<int?>();
+      engine.position = position;
+      final pausing = audio.pause();
+      final action = resume ? audio.playOrResume() : audio.stop();
+      await Future<void>.delayed(Duration.zero);
+      position.complete(300012);
+      await pausing;
+      await action;
+      if (resume) {
+        expect(audio.isPlaying, isTrue);
+        expect(engine.lastStartOffsetMs, 300012);
+        expect(audio.sessionId, id);
+        await audio.stop();
+      }
+      expect(results.single.sessionId, id);
+      expect(results.single.seconds, 300);
+      expect(results.single.isQualified, isTrue);
+    });
+  }
+
+  test(
+    'C05: reaching the timer at pause cannot restart the finished audio',
+    () async {
+      await audio.playOrResume();
+      final position = Completer<int?>();
+      engine.position = position;
+      final pausing = audio.pause();
+      final resuming = audio.playOrResume();
+      position.complete(audio.totalMs);
+      await pausing;
+      expect(await resuming, isFalse);
+      expect(audio.isEnded, isTrue);
+      expect(results.single.endReason, SleepEndReason.timerEnded);
+      expect(engine.startCallCount, 1);
+    },
+  );
+
+  for (final type in [
+    SleepEngineEventType.paused,
+    SleepEngineEventType.interrupted,
+  ]) {
+    test('C10: ${type.name} on the last frame ends the timer once', () async {
+      await audio.playOrResume();
+      final gen = audio.currentGeneration;
+      await progress(audio.totalMs - 20);
+      await emit(type, playedMs: audio.totalMs);
+      await emit(
+        SleepEngineEventType.completed,
+        generation: gen,
+        playedMs: audio.totalMs,
+      );
+      expect(audio.isEnded, isTrue);
+      expect(results.single.endReason, SleepEndReason.timerEnded);
+      expect(results.single.seconds, 1800);
+      expect(engine.startCallCount, 1);
+    });
+  }
+
+  test('C06: pending pause cannot resume after sign-out', () async {
+    await audio.playOrResume();
+    final position = Completer<int?>();
+    engine.position = position;
+    final pausing = audio.pause();
+    final resuming = audio.playOrResume();
+    await transition(const SessionAuthState.guest());
+    position.complete(301000);
+    await pausing;
+    expect(await resuming, isFalse);
+    expect(audio.state, SleepPlaybackState.idle);
+    expect(engine.startCallCount, 1);
+    expect(results, isEmpty);
+    expect(store.readString(kSleepRecoveryStorageKey), isNull);
+  });
+
+  test(
+    'C06: expiry exactly at 300s blocks the next checkpoint and save',
+    () async {
+      await transition(
+        _authorized.copyWith(
+          sessionExpiresAtMs: clock.nowUtc().millisecondsSinceEpoch + 300000,
+        ),
+      );
+      await audio.playOrResume();
+      clock.advance(const Duration(milliseconds: 299999));
+      await progress(299999);
+      expect(audio.saveEligible, isTrue);
+      final key = kSleepRecoveryStorageKey;
+      final previous = store.readString(key);
+      expect(previous, isNotNull);
+      clock.advance(const Duration(milliseconds: 1));
+      await progress(300000);
+      await audio.handleAppLifecycleState(AppLifecycleState.paused);
+      expect(store.readString(key), previous);
+      expect(audio.saveEligible, isFalse);
+      expect(audio.saveNoticeText, contains('不保存播放记录'));
+      final result = (await audio.stop())!;
+      expect(result.isQualified, isTrue);
+      expect(result.saveOutcome, SleepSaveOutcome.ineligibleGuestOrRevoked);
+      expect(results.single.saveEligible, isFalse);
+      expect(store.readString(key), isNull);
+    },
+  );
+
+  test(
+    'C06: expiry during load cannot bind a late start to a new login',
+    () async {
+      await transition(
+        _authorized.copyWith(
+          sessionExpiresAtMs: clock.nowUtc().millisecondsSinceEpoch + 100,
+        ),
+      );
+      final ack = Completer<SleepEngineStartAck>();
+      engine.pendingStartCompleter = ack;
+      final starting = audio.playOrResume();
+      clock.advance(const Duration(milliseconds: 100));
+      ack.complete(const SleepEngineStartAck(accepted: true, playedMs: 0));
+      expect(await starting, isTrue);
+      expect(audio.saveEligible, isFalse);
+      await transition(_authorized);
+      await progress(300000);
+      expect(store.readString(kSleepRecoveryStorageKey), isNull);
+      expect((await audio.stop())!.saveEligible, isFalse);
+    },
+  );
+
+  test('C08: an expired cold start discards recovery without replay', () async {
+    await audio.playOrResume();
+    await progress(300000);
+    final saved = store.readString(kSleepRecoveryStorageKey)!;
+    await audio.stop();
+    await store.writeString(kSleepRecoveryStorageKey, saved);
+    final restarted = SleepAudioController(
+      clock: clock,
+      store: store,
+      engine: engine,
+      authState: _authorized.copyWith(
+        sessionExpiresAtMs: clock.nowUtc().millisecondsSinceEpoch,
+      ),
+      onSessionSettled: results.add,
+    );
+    addTearDown(restarted.dispose);
+    expect(await restarted.restoreFromStorageIfAuthorized(), isFalse);
+    expect(restarted.state, SleepPlaybackState.idle);
+    expect(engine.startCallCount, 1);
+    expect(results, hasLength(1));
+    expect(store.readString(kSleepRecoveryStorageKey), isNull);
+  });
 
   test(
     'C06: revocation during first load sticks after reauthorization',
