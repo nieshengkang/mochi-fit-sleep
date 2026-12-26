@@ -6,10 +6,13 @@ External auth channels (WeChat / Apple / SMTP) remain strictly fail-closed.
 
 Usage:
     cd backend && uv run python -B -X utf8 ../e2e/app/test_dual_account_e2e.py
+    Append --dart local or --dart docker for HTTP gateways, and --queue
+    to also exercise the Flutter queue with a real interrupted response.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import shutil
@@ -198,7 +201,7 @@ def _run_e2e_scenarios(base_url: str, now_ms: int) -> list[dict[str, Any]]:
                 "acceptedPolicyVersion": "draft-v0.1-isolated",
             },
         )
-        assert reg_a.status_code == 201, reg_a.text
+        assert reg_a.status_code == 201, reg_a.status_code
         a = reg_a.json()
         assert a["consent"]["saveEnabled"] is False
         assert a["wardrobe"]["trophy"]["unlocked"] is False
@@ -215,7 +218,7 @@ def _run_e2e_scenarios(base_url: str, now_ms: int) -> list[dict[str, Any]]:
                 "acceptedPolicyVersion": "draft-v0.1-isolated",
             },
         )
-        assert reg_b.status_code == 201, reg_b.text
+        assert reg_b.status_code == 201, reg_b.status_code
         b = reg_b.json()
         assert b["consent"]["saveEnabled"] is False
         tok_b = b["sessionToken"]
@@ -622,8 +625,14 @@ def _run_e2e_scenarios(base_url: str, now_ms: int) -> list[dict[str, Any]]:
             },
         )
         assert bad_del.status_code == 400
-        # Leak check: bad validation response must not echo raw confirmText or password
-        assert "AlicePassword#2026" not in bad_del.text
+        # Exercise validation with an actual sensitive field in this request.
+        sentinel = "isolated-private-canary"
+        invalid = client.post(
+            "/api/v1/auth/password/register",
+            json={"password": sentinel, "username": "!!"},
+        )
+        assert invalid.status_code == 400 and invalid.json()["error"]["code"] == "VALIDATION_ERROR"
+        assert sentinel not in invalid.text and tok_a not in bad_del.text
 
         ok_del = client.post(
             "/api/v1/account/deletion-requests",
@@ -634,7 +643,7 @@ def _run_e2e_scenarios(base_url: str, now_ms: int) -> list[dict[str, Any]]:
                 "policyVersion": "draft-v0.1-isolated",
             },
         )
-        assert ok_del.status_code == 202, ok_del.text
+        assert ok_del.status_code == 202, ok_del.status_code
         del_id = ok_del.json()["deletionRequestId"]
         status_tok = ok_del.json()["statusToken"]
 
@@ -656,7 +665,70 @@ def _run_e2e_scenarios(base_url: str, now_ms: int) -> list[dict[str, Any]]:
     return report
 
 
+def _run_gateway_client(mode: str, port: int) -> list[dict[str, Any]]:
+    # Only ever connect to the isolated server just created by this process.
+    script = "e2e/app/live_gateways.dart"
+    if mode == "docker":
+        cmd = [
+            "docker", "run", "--rm", "--pull=never",
+            "-v", f"{REPO_ROOT / 'frontend' / 'lib'}:/repo/frontend/lib:ro",
+            "-v", f"{REPO_ROOT / 'e2e' / 'app'}:/repo/e2e/app:ro",
+            "-w", "/repo", "mochi-flutter-builder:3.50.3",
+            "dart", script, "host.docker.internal", str(port),
+        ]
+    else:
+        cmd = ["dart", script, "127.0.0.1", str(port)]
+    proc = subprocess.run(cmd, cwd=REPO_ROOT, text=True, stdout=subprocess.PIPE,
+                          encoding="utf-8", timeout=120, check=True)
+    cases = json.loads(proc.stdout)
+    expected = ["DART-account", "DART-activity", "DART-journal", "DART-revocation"]
+    if cases != expected:
+        raise RuntimeError("Dart client returned an incomplete result")
+    return [{"case": case, "ok": True} for case in cases]
+
+
+def _run_flutter_queue(mode: str, port: int) -> dict[str, Any]:
+    # Stage outside the source tree: this script never enters a normal App build.
+    frontend = REPO_ROOT / "frontend"
+    with tempfile.TemporaryDirectory(prefix="mochi_queue_") as work:
+        stage = Path(work)
+        for name in ("pubspec.yaml", "pubspec.lock"):
+            shutil.copyfile(frontend / name, stage / name)
+        for name in ("lib", "assets"):
+            shutil.copytree(frontend / name, stage / name)
+        (stage / "test").mkdir()
+        script = "test/live_queue_test.dart"
+        shutil.copyfile(Path(__file__).with_name("live_queue_test.dart"), stage / script)
+        host = "host.docker.internal" if mode == "docker" else "127.0.0.1"
+        endpoint = f"--dart-define=MOCHI_API_BASE_URL=http://{host}:{port}"
+        if mode == "docker":
+            commands = [[
+                "docker", "run", "--rm", "--pull=never",
+                "-v", f"{stage}:/src:ro", "-v", "mochi_swarm_pub:/root/.pub-cache",
+                "-w", "/workspace", "mochi-flutter-builder:3.50.3", "sh", "-ec",
+                "cp -r /src/. . && flutter pub get --offline --enforce-lockfile && "
+                f"flutter test --no-pub --reporter expanded {endpoint} {script}",
+            ]]
+        else:
+            commands = [
+                ["flutter", "pub", "get", "--enforce-lockfile"],
+                ["flutter", "test", "--no-pub", "--reporter", "expanded", endpoint, script],
+            ]
+        for cmd in commands:
+            subprocess.run(cmd, cwd=stage, timeout=360, stdout=sys.stderr, check=True)
+    return {"case": "FLUTTER-queue-restart", "ok": True}
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dart", choices=["local", "docker"],
+                        help="Also exercise the production Dart HTTP gateways (local SDK or Docker Desktop)")
+    parser.add_argument("--queue", action="store_true", help="Run Flutter queue regression with --dart")
+    args = parser.parse_args()
+    if args.queue and not args.dart:
+        parser.error("--queue requires --dart local or --dart docker")
+    if not __debug__:
+        raise RuntimeError("E2E checks require Python assertions enabled")
     mysqld = _find_mysqld()
     tmpdir = Path(tempfile.mkdtemp(prefix="mochi_app16_mysql_"))
     datadir = tmpdir / "data"
@@ -669,7 +741,7 @@ def main() -> None:
     server_thread = None
     try:
         init_res = subprocess.run(
-            [str(mysqld), "--initialize-insecure", f"--datadir={datadir}", "--console"],
+            [str(mysqld), "--no-defaults", "--initialize-insecure", f"--datadir={datadir}", "--console"],
             capture_output=True,
             text=True,
             check=False,
@@ -687,6 +759,7 @@ def main() -> None:
         proc = subprocess.Popen(
             [
                 str(mysqld),
+                "--no-defaults",
                 f"--datadir={datadir}",
                 f"--port={mysql_port}",
                 "--bind-address=127.0.0.1",
@@ -756,7 +829,13 @@ def main() -> None:
         assert server.started, "uvicorn server failed to start"
 
         e2e_cases = _run_e2e_scenarios(f"http://127.0.0.1:{api_port}", fixed_now_ms)
+        if args.dart:
+            e2e_cases.extend(_run_gateway_client(args.dart, api_port))
+        if args.queue:
+            e2e_cases.append(_run_flutter_queue(args.dart, api_port))
         output = {
+            "flutter_queue": args.dart if args.queue else "NOT_RUN",
+            "dart_gateways": args.dart or "NOT_RUN",
             "suite": "APP-16 migration rollback drill + live dual-account HTTP E2E",
             "mysql_version": mysql_version,
             "all_ok": True,
