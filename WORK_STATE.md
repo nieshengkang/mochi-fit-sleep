@@ -4,15 +4,17 @@
 
 - **PROJECT**: `mochi-fit-sleep`
 - **MODE**: `FULL`（2026-12-18 `GD` 已确认保留完整治理模式）
-- **STATE_VERSION**: `3.2`
-- **UPDATED_AT**: `2026-12-26`
+- **STATE_VERSION**: `3.3`
+- **UPDATED_AT**: `2026-12-27`
 - **CURRENT_PHASE**: `W2_WAVE_IN_PROGRESS`（分工开发）
 - **CURRENT_STATUS**: `IN_PROGRESS`（APP-01～04、APP-07、APP-09～14 已 DONE，`11/16` 完成 68.8%；APP-08 与 APP-16 均处于 REVIEW 待物理真机/外部审批；APP-05/06 仍卡 GH，APP-15 暂未晋升）
-- **VERIFIED_BASELINE**: `origin/develop` 已合入 PR `#1`～`#23`。[#22](https://github.com/nieshengkang/mochi-fit-sleep/pull/22)（`d5906e9`）归档 #21，[合并后 CI](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/51953986258) 通过。[#23](https://github.com/nieshengkang/mochi-fit-sleep/pull/23)（`0ad9cca`）合入暂停结算、撤回重试、真实联调和双端包扫描。[合并后全量 CI](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/51962061178) 7 个执行作业全部成功，只有 PR 专用的路径筛选按设计跳过。`main` 仍为 `257d60b`。
-- **CURRENT_AUTHORIZATION**: 已批准 D00 主栈、G0 产品边界、GD=FULL、GW 首组、GC 基础会话与记录契约、`GI + GC` 登录契约扩展（`CCR-20261220-APP-09` `D1`～`D8`）、`APP-11`/`APP-13` 各 5 项契约细则、`APP-10` 并行开工、`APP-12`/`APP-14` 各 `D1`～`D5` 方案、PR `#1`～`#23` 合入 `origin/develop`，以及合并后全量 CI、任务台账、全景画布与交接提示词同步。仍无 `APP-08`/`APP-16 -> DONE`（待真机与外部项）、真实微信/Apple 线上凭据、真实 SMTP、`Q02` 法务定稿、`Q05` 埋点批准、`Q06` 兼容下限核定、手环/健康平台数据（`GH`）、合并 `main` 或生产部署授权。
-- **NEXT_PHASE**: 推进物理真机阶段（`APP-08` `Q01/C09/C10`、蓝牙关闭真机回归、双端 Keychain/KeyStore、读屏与 Release 签名包扫描）；同步等待 `Q02` 法务定稿、微信/Apple/SMTP 真实适配器接入与外部联调、`Q05`/`Q06` 决议与 `GH` 解阻（`APP-05`/`06` → `APP-15`）；所有未测项闭环后方可评审合并 `main` 与发布。
+- **VERIFIED_BASELINE**: `origin/develop` 已合入 #1～[#24](https://github.com/nieshengkang/mochi-fit-sleep/pull/24)（`05002af`，归档 #23）。[合并后全量 CI](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/51968078558) 7 个执行作业全部成功，PR 专用路径筛选按设计跳过。`main` 保持 `257d60b`。
+- **CURRENT_AUTHORIZATION**: 已批准 D00 主栈、G0 产品边界、GD=FULL、GW 首组、GC 基础会话与记录契约、`GI + GC` 登录契约扩展（`CCR-20261220-APP-09` `D1`～`D8`）、`APP-11`/`APP-13` 各 5 项契约细则、`APP-10` 并行开工、`APP-12`/`APP-14` 各 `D1`～`D5` 方案、四批次隔离开发与复核、PR `#1`～`#24` 合入 `origin/develop`，以及合并后全量 CI、任务台账、全景画布与交接提示词同步。仍无 `APP-08`/`APP-16 -> DONE`（待真机与外部项）、真实微信/Apple 线上凭据、真实 SMTP、`Q02` 法务定稿、`Q05` 埋点批准、`Q06` 兼容下限核定、手环/健康平台数据（`GH`）、合并 `main` 或生产部署授权。
+- **NEXT_PHASE**: 复核 [PR #25](https://github.com/nieshengkang/mochi-fit-sleep/pull/25) 的最新提交与检查，合并需另行批准。APP-08/16 待物理设备与外部验收。真实微信拉起、Apple 资质、邮件、授权音源、正式签名、Q02/Q05/Q06 及 GH 保持待办。
 
 ## 进度与证据
+
+- **2026-12-26 · 四批次** [工作记录](planning/progress/2026-12-26/PR-24/README.md) · [交接提示词](planning/progress/2026-12-26/PR-24/AGENT_HANDOFF.md)。隔离验证覆盖微信换码、Apple 验签、回环 SMTP、注销清理和重试、双库备份恢复、有限并发、断库恢复、访客界面与签名检查。新增配置与限制见[通道说明](https://github.com/nieshengkang/mochi-fit-sleep/blob/1e9edb0360a5d51c3c394c78bacfbbfd07a42ff5/backend/PROVIDERS.md)。仅计入分支证据，未开通真实渠道或变更验收状态。
 
 - **2026-12-26 · PR #23** 见[合并与 CI 记录](planning/progress/2026-12-26/PR-23/README.md)及[接续提示词](planning/progress/2026-12-26/PR-23/AGENT_HANDOFF.md)。[暂停和撤回回归](planning/progress/2026-12-26/APP-16-recovery/README.md)覆盖 300 秒边界、跨账号迟到响应和撤回丢回执后复用原操作号。隔离 HTTP 16/16 通过。本地新增可选字段 `revocationAttempt` 与 `pendingRevocation`，不涉及 API、Schema、事件或生产开关变更。
 - **2026-12-26 · PR #21** 详见[合并与 CI 记录](planning/progress/2026-12-26/PR-21/README.md)。[隔离联调](planning/progress/2026-12-26/APP-16/README.md) 通过 16/16 项，覆盖真实 FastAPI、MySQL、Dart 网关和 Flutter 队列丢响应后的落盘恢复。Android Debug 与 Release 配置包均为调试签名。运动与助眠本地恢复快照新增可选 `consentVersion`，未变更 API、Schema、事件或生产开关。

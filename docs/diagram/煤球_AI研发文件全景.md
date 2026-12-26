@@ -1,16 +1,16 @@
 # 煤球运动睡眠助手 · AI 研发全景中心
 
-自动生成于 2026-12-26 22:44:39（北京时间） · `docs/pr23-integration-evidence` · `0ad9cca` · W2 分工开发
+自动生成于 2026-12-27 00:34:24（北京时间） · `docs/pr24-swarm-handoff` · `05002af` · W2 分工开发
 
-[打开交互画布](./%E7%85%A4%E7%90%83_AI%E7%A0%94%E5%8F%91%E6%96%87%E4%BB%B6%E5%85%A8%E6%99%AF.html) · [PR #23](https://github.com/nieshengkang/mochi-fit-sleep/pull/23) · [合并后全量 CI 通过（7/7）](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/51962061178) · [合并记录与验收边界](../../planning/progress/2026-12-26/PR-23/README.md) · [交接提示词](../../planning/progress/2026-12-26/PR-23/AGENT_HANDOFF.md)
+[打开交互画布](./%E7%85%A4%E7%90%83_AI%E7%A0%94%E5%8F%91%E6%96%87%E4%BB%B6%E5%85%A8%E6%99%AF.html) · [PR #24](https://github.com/nieshengkang/mochi-fit-sleep/pull/24) · [PR #25 分支验证](https://github.com/nieshengkang/mochi-fit-sleep/pull/25) · [合并后全量 CI 通过（7/7）](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/51968078558) · [合并记录与验收边界](../../planning/progress/2026-12-26/PR-24/README.md) · [交接提示词](../../planning/progress/2026-12-26/PR-24/AGENT_HANDOFF.md)
 
 **W2 分工开发** · 已完成 11 · 评审中 2 · 受阻 2 · 候选待排 1
 
 ## 远端分支状态
 
-- **develop**：`0ad9cca` · CI `success` · 主台账完成 11 / 15
+- **develop**：`05002af` · CI `success` · 主台账完成 11 / 15
 - **main**：`257d60b` · CI `success` · 标签 `—` · 主台账完成 0 / 0
-- 分支差异：develop 独有 `79` 提交，main 独有 `0` 提交
+- 分支差异：develop 独有 `81` 提交，main 独有 `0` 提交
 
 正式任务 15 项，含候选共 16 项，完成 11/16（68.8%）。APP-08 和 APP-16 仍待真机与外部验收。APP-05/06 受 GH 阻断，APP-15 保留候选。
 
@@ -21,7 +21,7 @@
 | 运动计时与今日首页 | 已定稿 | 已合入 | 已合入 | 不适用 | 隔离通过 | 待验收 | 弱网、系统重启、小屏大字和读屏仍待双端真机验收。 |
 | 助眠播放与锁屏音频 | 已定稿 | 待验收 | 已合入 | 测试音源 | 隔离通过 | 待验收 | 保留合成测试音源。正式音源、锁屏连续播放和中断仍待双端真机验收。 |
 | 晨记与七日回顾 | 已定稿 | 已合入 | 已合入 | 不适用 | 隔离通过 | 待验收 | 双端跨午夜编辑、长卧床提醒及七日均值仍待真机验收。 |
-| 账号登录与隐私授权 | 已定稿 | 已合入 | 已合入 | 待接入 | 隔离通过 | 待验收 | 微信、Apple 和 SMTP 待真实接入。Q02 法务与设备安全存储仍待确认。 |
+| 账号登录与隐私授权 | 已定稿 | 已合入 | 已合入 | 待联调 | 隔离通过 | 待验收 | 微信拉起、真实回跳、Apple 资质、邮件投递、法务和设备安全存储仍待验证。 |
 | 煤球装扮与奖杯权益 | 已定稿 | 已合入 | 已合入 | 不适用 | 隔离通过 | 待验收 | 穿戴保存、切号隔离和唯一授奖反馈仍待双端真机验收。 |
 | 手环心率与能耗通道 | 已定稿 | 离线验证 | 未定范围 | 缺设备签核 | 实测 0/6 | 待签核 | GH 未签核。六组设备均为 NOT_RUN，实测 0/6，开放 0/6。 |
 | 双端工程、CI 与质量门禁 | 已批准 | 已合入 | 已合入 | 门禁已通 | 隔离通过 | 待验收 | APP-16 待真机、正式签名包与外部审批。双端测试构建未用于发行。 |
@@ -31,7 +31,7 @@
 - D00 · PARTIAL · 已确认 Flutter、FastAPI、MySQL 与 FULL 治理。生产容量仍待验证。
 - Q01 · OPEN · 双端真机待验收 15/30/60 分钟锁屏、末段渐弱、来电与拔耳机中断。
 - Q02 · OPEN · 法务仍需定稿运营主体、协议、隐私条款与注销时限。
-- Q03 · OPEN · 撤回丢回执后复用原请求已通过隔离联调。真实登录、设备重启和跨端回归仍待验收。
+- Q03 · OPEN · #25 已验证隔离发信和注销重试。真实登录、设备重启和跨端回归仍待验收。
 - Q04 · PARTIAL · 已实现晨记编辑起床日锁定、超过 16 小时非阻断提醒和七日趋势，待真机复核。
 - Q05 · OPEN · 周双用率、次晨记录率及离线回补和删除重算口径待批准。
 - Q06 · OPEN · 双端测试包已扫描。系统下限、读屏、安全存储和正式签名仍待验收。
@@ -76,7 +76,7 @@
 
 ## 文件索引
 
-共收录 461 份文件（已排除敏感配置、密钥、构建产物与安装包）。
+共收录 463 份文件（已排除敏感配置、密钥、构建产物与安装包）。
 
 ### 1 产品需求与基线
 
@@ -254,11 +254,11 @@ WORK_STATE / 台账 / 阻断
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [WORK_STATE.md](../../WORK_STATE.md) | Work State · 煤球运动睡眠助手（文档） | 2026-12-26 22:44:24 |
+| [WORK_STATE.md](../../WORK_STATE.md) | Work State · 煤球运动睡眠助手（文档） | 2026-12-27 00:33:47 |
 | [planning/AI_TEAM_OPERATING_MODEL.md](../../planning/AI_TEAM_OPERATING_MODEL.md) | AI Team Operating Model（文档） | 2026-12-24 21:41:45 |
 | [planning/BLOCKED_QUEUE.md](../../planning/BLOCKED_QUEUE.md) | 阻断队列（文档） | 2026-12-26 22:44:24 |
-| [planning/ISSUE_CATALOG.csv](../../planning/ISSUE_CATALOG.csv) | 任务主台账（台账/表格） | 2026-12-26 22:44:24 |
-| [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) | 待决事项（文档） | 2026-12-26 22:44:24 |
+| [planning/ISSUE_CATALOG.csv](../../planning/ISSUE_CATALOG.csv) | 任务主台账（台账/表格） | 2026-12-27 00:33:47 |
+| [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) | 待决事项（文档） | 2026-12-27 00:33:47 |
 | [planning/history/.gitkeep](../../planning/history/.gitkeep) | .gitkeep（文件） | 2026-12-24 21:41:45 |
 | [planning/history/WORK_STATE-2026-12-17-v1.0.md](../../planning/history/WORK_STATE-2026-12-17-v1.0.md) | Work State（文档） | 2026-12-24 21:41:45 |
 | [planning/issues/.gitkeep](../../planning/issues/.gitkeep) | .gitkeep（文件） | 2026-12-24 21:41:45 |
@@ -562,6 +562,7 @@ GitHub Actions / iOS 预览
 | [planning/progress/2026-12-26/APP-16/README.md](../../planning/progress/2026-12-26/APP-16/README.md) | 运动、助眠与记录同步联合回归（验收证据） | 2026-12-26 20:09:06 |
 | [planning/progress/2026-12-26/PR-21/README.md](../../planning/progress/2026-12-26/PR-21/README.md) | PR #21 合并与全量 CI 记录（验收证据） | 2026-12-26 22:35:53 |
 | [planning/progress/2026-12-26/PR-23/README.md](../../planning/progress/2026-12-26/PR-23/README.md) | PR #23 合并与全量 CI 记录（验收证据） | 2026-12-26 22:44:22 |
+| [planning/progress/2026-12-26/PR-24/README.md](../../planning/progress/2026-12-26/PR-24/README.md) | PR #24 合并与四批次验证记录（验收证据） | 2026-12-27 00:34:17 |
 | [planning/progress/README.md](../../planning/progress/README.md) | planning/progress — 真实验收证据归档目录（验收证据） | 2026-12-24 21:41:45 |
 
 ### 12 过程资料与演示
@@ -622,3 +623,4 @@ GitHub Actions / iOS 预览
 | [planning/progress/2026-12-26/APP-16/contracts.json](../../planning/progress/2026-12-26/APP-16/contracts.json) | contracts.json（过程资料） | 2026-12-26 20:06:38 |
 | [planning/progress/2026-12-26/APP-16/http.json](../../planning/progress/2026-12-26/APP-16/http.json) | http.json（过程资料） | 2026-12-26 20:06:38 |
 | [planning/progress/2026-12-26/PR-23/AGENT_HANDOFF.md](../../planning/progress/2026-12-26/PR-23/AGENT_HANDOFF.md) | 煤球运动睡眠助手 · PR #23 合入后的接续提示词（过程资料） | 2026-12-26 22:44:23 |
+| [planning/progress/2026-12-26/PR-24/AGENT_HANDOFF.md](../../planning/progress/2026-12-26/PR-24/AGENT_HANDOFF.md) | 煤球运动睡眠助手 · 四批次后接续提示词（过程资料） | 2026-12-27 00:33:46 |
