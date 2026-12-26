@@ -59,6 +59,21 @@ class ApkTests(unittest.TestCase):
         with patch.object(scan, "run_tool", side_effect=[signer, manifest]):
             return scan.inspect(self.apk, variant)
 
+    def test_release_signer_pinning(self):
+        self.fixture()
+        digest = "ab" * 32
+        for name, expected, valid in [("Team", digest, True), ("Team", "00"*32, False),
+                                      ("Android Debug", digest, False)]:
+            output = (f"Signer #1 certificate DN: CN={name}\n"
+                      f"Signer #1 certificate SHA-256 digest: {digest}\n")
+            with patch.object(scan, "run_tool", side_effect=[output, tree()]):
+                if valid:
+                    result = scan.inspect(self.apk, "release", certificate=expected)
+                    self.assertFalse(result["production_ready"])
+                else:
+                    with self.assertRaises(ValueError):
+                        scan.inspect(self.apk, "release", certificate=expected)
+
     def test_debug_and_release_are_test_only(self):
         for variant in ["release", "debug"]:
             debug = variant == "debug"
