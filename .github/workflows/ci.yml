@@ -37,8 +37,12 @@ jobs:
               - 'docs/03-database/**'
             frontend:
               - 'frontend/**'
+              - 'e2e/app/inspect_*.py'
+              - 'e2e/app/test_inspect_*.py'
+              - 'e2e/ble/**'
             contract:
               - 'e2e/**'
+              - 'planning/progress/2026-12-26/APP-15/*.py'
               - 'docs/00-ssot/**'
               - 'docs/04-api/**'
               - 'planning/ccr/**'
@@ -113,6 +117,46 @@ jobs:
         run: python -B -X utf8 e2e/gates/check_architecture_and_isolation.py
       - name: Run independent positive and negative gate tests
         run: python -B -X utf8 -m unittest discover -s e2e/gates -v
+      - name: Check mobile scanner fixtures and offline evidence rules
+        run: |
+          python -B -X utf8 -m unittest e2e.app.test_inspect_apk e2e.app.test_inspect_ios -v
+          python -B -X utf8 -m unittest discover -s planning/progress/2026-12-26/APP-15 -v
+
+  app-integration:
+    needs: changes
+    if: >-
+      ${{ !cancelled() && (
+      needs.changes.result == 'skipped' ||
+      needs.changes.outputs.backend == 'true' ||
+      needs.changes.outputs.frontend == 'true' ||
+      needs.changes.outputs.contract == 'true' ||
+      needs.changes.outputs.ci == 'true' ||
+      needs.changes.outputs.other == 'true' ) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: 'stable'
+          cache: true
+      - name: Verify API parity and disabled release capabilities
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          uv run --frozen python -B -X utf8 ../e2e/app/verify_contracts_and_release.py
+      - name: Run migrations, dual-account HTTP, Dart gateways and Flutter queue recovery
+        working-directory: backend
+        run: |
+          docker pull mysql:8.4
+          uv run --frozen python -B -X utf8 ../e2e/app/test_dual_account_e2e.py --mysql-docker --dart local --queue
 
   backend:
     needs: changes
@@ -197,6 +241,16 @@ jobs:
       - name: Build Android debug APK
         working-directory: frontend
         run: flutter build apk --debug
+      - name: Build Android AOT test APK with the existing debug signing configuration
+        working-directory: frontend
+        run: flutter build apk --release --no-pub
+      - name: Inspect both Android test packages and replay synthetic Android frames
+        run: |
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          for variant in debug release; do
+            python3 -B -X utf8 e2e/app/inspect_apk.py "frontend/build/app/outputs/flutter-apk/app-$variant.apk" --variant "$variant"
+          done
+          python3 -B -X utf8 e2e/ble/android/verify.py
 
   frontend-ios-unsigned:
     needs: changes
@@ -224,12 +278,17 @@ jobs:
       - name: Build unsigned iOS runner
         working-directory: frontend
         run: flutter build ios --no-codesign
+      - name: Inspect unsigned iPhoneOS application and replay synthetic Swift frames
+        run: |
+          python3 -B -X utf8 e2e/app/inspect_ios.py frontend/build/ios/iphoneos/Runner.app --unsigned-ci
+          swift test --package-path e2e/ble/ios --scratch-path "$RUNNER_TEMP/hrs-swift"
 
   ci-summary:
     needs:
       - changes
       - governance-check
       - architecture-and-isolation-gates
+      - app-integration
       - backend
       - frontend-android
       - frontend-ios-unsigned
@@ -244,6 +303,7 @@ jobs:
           RES_CHANGES: ${{ needs.changes.result }}
           RES_GOV: ${{ needs.governance-check.result }}
           RES_GATES: ${{ needs.architecture-and-isolation-gates.result }}
+          RES_APP: ${{ needs.app-integration.result }}
           RES_BACKEND: ${{ needs.backend.result }}
           RES_ANDROID: ${{ needs.frontend-android.result }}
           RES_IOS: ${{ needs.frontend-ios-unsigned.result }}
@@ -256,6 +316,7 @@ jobs:
             echo "| changes | ${RES_CHANGES} |"
             echo "| governance-check | ${RES_GOV} |"
             echo "| architecture-and-isolation-gates | ${RES_GATES} |"
+            echo "| app-integration (isolated HTTP and local queue) | ${RES_APP} |"
             echo "| backend (MySQL 8.4) | ${RES_BACKEND} |"
             echo "| frontend-android | ${RES_ANDROID} |"
             echo "| frontend-ios-unsigned (macos-latest) | ${RES_IOS} |"
@@ -265,10 +326,19 @@ jobs:
             echo "- 15/30/60 min lockscreen audio & interruption verification (Q01 / APP-08)"
             echo "- Real WeChat / Password / Apple login and account deletion SLA (GI / Q02)"
             echo "- Production database migration or host capacity load testing"
+            echo "- Distribution signing, physical secure storage, accessibility and OS restart checks"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          for r in "$RES_GOV" "$RES_GATES" "$RES_BACKEND" "$RES_ANDROID" "$RES_IOS"; do
-            if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then
+          if [ "$EVENT_NAME" = pull_request ] && [ "$RES_CHANGES" != success ]; then
+            echo "PR path filtering did not succeed"
+            exit 1
+          fi
+          if [ "$RES_GOV" != success ]; then
+            echo "Governance checks did not succeed"
+            exit 1
+          fi
+          for r in "$RES_GATES" "$RES_APP" "$RES_BACKEND" "$RES_ANDROID" "$RES_IOS"; do
+            if [ "$r" != success ] && { [ "$EVENT_NAME" = push ] || [ "$r" != skipped ]; }; then
               echo "CI summary failed because a required job had status: $r"
               exit 1
             fi

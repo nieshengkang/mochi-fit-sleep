@@ -6,6 +6,7 @@ External auth channels (WeChat / Apple / SMTP) remain strictly fail-closed.
 
 Usage:
     cd backend && uv run python -B -X utf8 ../e2e/app/test_dual_account_e2e.py
+    Add --mysql-docker to use a fresh loopback-only mysql:8.4 container.
     Append --dart local or --dart docker for HTTP gateways, and --queue
     to also exercise the Flutter queue with a real interrupted response.
 """
@@ -22,9 +23,10 @@ import sys
 import tempfile
 import threading
 import time
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 import httpx
 import pymysql
@@ -719,26 +721,15 @@ def _run_flutter_queue(mode: str, port: int) -> dict[str, Any]:
     return {"case": "FLUTTER-queue-restart", "ok": True}
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--dart", choices=["local", "docker"],
-                        help="Also exercise the production Dart HTTP gateways (local SDK or Docker Desktop)")
-    parser.add_argument("--queue", action="store_true", help="Run Flutter queue regression with --dart")
-    args = parser.parse_args()
-    if args.queue and not args.dart:
-        parser.error("--queue requires --dart local or --dart docker")
-    if not __debug__:
-        raise RuntimeError("E2E checks require Python assertions enabled")
+@contextmanager
+def _local_mysql() -> Iterator[tuple[int, str]]:
     mysqld = _find_mysqld()
     tmpdir = Path(tempfile.mkdtemp(prefix="mochi_app16_mysql_"))
     datadir = tmpdir / "data"
     datadir.mkdir(parents=True, exist_ok=True)
     mysql_port = _find_free_port()
-    api_port = _find_free_port()
 
     proc = None
-    server = None
-    server_thread = None
     try:
         init_res = subprocess.run(
             [str(mysqld), "--no-defaults", "--initialize-insecure", f"--datadir={datadir}", "--console"],
@@ -796,6 +787,97 @@ def main() -> None:
                 )
                 cur.execute("FLUSH PRIVILEGES")
 
+        yield mysql_port, mysql_version
+    finally:
+        if proc is not None:
+            try:
+                with pymysql.connect(
+                    host="127.0.0.1",
+                    port=mysql_port,
+                    user="root",
+                    password="",
+                    connect_timeout=2,
+                    autocommit=True,
+                ) as conn:
+                    with conn.cursor() as cur:
+                        cur.execute("SHUTDOWN")
+            except Exception:
+                pass
+            try:
+                proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                proc.terminate()
+                proc.wait(timeout=10)
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+@contextmanager
+def _docker_mysql() -> Iterator[tuple[int, str]]:
+    """Only use the new container's random loopback port. Never take a caller-supplied DSN."""
+    container_id = subprocess.check_output(
+        [
+            "docker", "run", "--detach", "--rm", "--pull=never",
+            "--publish", "127.0.0.1::3306",
+            "-e", "MYSQL_RANDOM_ROOT_PASSWORD=yes",
+            "-e", f"MYSQL_DATABASE={APP_DB}", "-e", f"MYSQL_USER={APP_USER}",
+            "-e", f"MYSQL_PASSWORD={APP_PASS}", "mysql:8.4",
+        ],
+        text=True,
+    ).strip()
+    try:
+        address = subprocess.check_output(
+            ["docker", "port", container_id, "3306/tcp"], text=True, timeout=15,
+        ).strip()
+        host, _, port_text = address.rpartition(":")
+        if host != "127.0.0.1" or not port_text.isdecimal():
+            raise RuntimeError("Expected one loopback-only MySQL port")
+        port = int(port_text)
+        deadline = time.monotonic() + 90
+        while True:
+            try:
+                with pymysql.connect(
+                    host=host, port=port, user=APP_USER, password=APP_PASS,
+                    database=APP_DB, connect_timeout=2, read_timeout=5,
+                ) as conn, conn.cursor() as cur:
+                    cur.execute("SELECT VERSION()")
+                    version = str(cur.fetchone()[0])
+                break
+            except pymysql.MySQLError:
+                if time.monotonic() >= deadline:
+                    raise RuntimeError("Timed out waiting for the isolated MySQL container") from None
+                time.sleep(0.5)
+        yield port, version
+    finally:
+        subprocess.run(
+            ["docker", "rm", "--force", container_id],
+            check=True, timeout=30, stdout=subprocess.DEVNULL,
+        )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dart", choices=["local", "docker"],
+                        help="Also exercise the production Dart HTTP gateways (local SDK or Docker Desktop)")
+    parser.add_argument("--queue", action="store_true", help="Run Flutter queue regression with --dart")
+    parser.add_argument("--mysql-docker", action="store_true",
+                        help="Create a disposable MySQL 8.4 container using the local mysql:8.4 image")
+    args = parser.parse_args()
+    if args.queue and not args.dart:
+        parser.error("--queue requires --dart local or --dart docker")
+    if not __debug__:
+        raise RuntimeError("E2E checks require Python assertions enabled")
+    database = _docker_mysql if args.mysql_docker else _local_mysql
+    with database() as (port, version):
+        if not version.startswith("8.4.") or _list_tables(port):
+            raise RuntimeError("APP-16 requires a fresh, empty MySQL 8.4 database")
+        _run_suite(args, port, version)
+
+
+def _run_suite(args: argparse.Namespace, mysql_port: int, mysql_version: str) -> None:
+    api_port = _find_free_port()
+    server = None
+    server_thread = None
+    try:
         dsn = f"mysql+pymysql://{APP_USER}:{APP_PASS}@127.0.0.1:{mysql_port}/{APP_DB}?charset=utf8mb4"
         drill_result = _run_migration_rollback_drill(dsn, mysql_port)
 
@@ -848,26 +930,6 @@ def main() -> None:
             server.should_exit = True
         if server_thread is not None:
             server_thread.join(timeout=5.0)
-        if proc is not None:
-            try:
-                with pymysql.connect(
-                    host="127.0.0.1",
-                    port=mysql_port,
-                    user="root",
-                    password="",
-                    connect_timeout=2,
-                    autocommit=True,
-                ) as conn:
-                    with conn.cursor() as cur:
-                        cur.execute("SHUTDOWN")
-            except Exception:
-                pass
-            try:
-                proc.wait(timeout=15)
-            except subprocess.TimeoutExpired:
-                proc.terminate()
-                proc.wait(timeout=10)
-        shutil.rmtree(tmpdir, ignore_errors=True)
 
 
 if __name__ == "__main__":
