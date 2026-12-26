@@ -1,0 +1,58 @@
+{
+  "suite": "APP-16 contracts & release scan",
+  "passed": 5,
+  "total": 5,
+  "all_ok": true,
+  "results": [
+    {
+      "check": "openapi_route_parity",
+      "ok": true,
+      "openapi_operation_count": 28,
+      "fastapi_route_count": 30,
+      "missing_in_server": [],
+      "extra_in_server": [],
+      "docs_disabled": true
+    },
+    {
+      "check": "fail_closed_backend_defaults",
+      "ok": true,
+      "default_switches": {
+        "auth_password_enabled": false,
+        "auth_wechat_enabled": false,
+        "auth_apple_enabled": false,
+        "email_delivery_enabled": false
+      },
+      "prod_db_rejected": true,
+      "production_env_rejected": true,
+      "max_future_clock_skew_ms": 300000,
+      "allowed_sleep_track_ids": [
+        "rain_purr_v1"
+      ]
+    },
+    {
+      "check": "frontend_demo_isolation",
+      "ok": true,
+      "scanned_dart_files": 45,
+      "findings": []
+    },
+    {
+      "check": "no_unapproved_analytics_events",
+      "ok": true,
+      "scanned_files": 64,
+      "findings": []
+    },
+    {
+      "check": "permissions_and_wearable_gate",
+      "ok": true,
+      "android_permissions": [
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.INTERNET",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.WAKE_LOCK"
+      ],
+      "unexpected_android_permissions": [],
+      "findings": []
+    }
+  ]
+}
