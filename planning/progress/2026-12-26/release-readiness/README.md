@@ -2,6 +2,13 @@
 
 基于 [PR #24](https://github.com/nieshengkang/mochi-fit-sleep/pull/24) 合并提交 `05002af`。[该提交的全量 CI](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/51968078558) 与本分支 PR 检查分别取证。所有命令均针对隔离环境。真实通道、生产清理、正式签名、采集、埋点和发布均未开启。
 
+## 运行记录
+
+- [PR #25 的首轮 CI](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/51969306738)在 `f0e6cef` 执行 8/8 通过，含 Flutter 108 项、iOS 无签名构建、Android 双调试签名包和第三个临时证书签名包。该临时证书仅用于验证签名配置和摘要绑定流程。最终头提交结果以 [PR 检查](https://github.com/nieshengkang/mochi-fit-sleep/pull/25/checks) 为准。
+- 本地后端 67/67（Starlette、Pydantic 各一条依赖提示）。本地以临时项目和回环随机端口执行 Compose 部署，迁移完成后就绪返回 200，停 MySQL 后存活返回 200、就绪返回 503，重启 MySQL 后就绪恢复 200。已清理本轮临时容器和卷。
+- `ab01f3c` 将发行客户端 API 限定为 HTTPS，拒绝携带用户信息、查询串或片段的基础地址，禁止账号、同步和晨记网关自动重定向。开发测试保留本地 HTTP。新增配置和真实本地 HTTP 重定向回归。Flutter 全量 110/110 通过，静态分析无问题。移动包与音源测试 27/27，架构 5/5、单测 6/6、契约 5/5、规划 5/5。
+- 微信服务端适配器实现小程序换码。现有 App 的原生微信拉起仍关闭，需通过资质确认后对接开放平台 SDK、确认页和真机回跳，不能只填凭据即视为已接通。
+
 ## 1 · 账号与外部服务
 
 - [三种适配器和测试边界](../../../../backend/PROVIDERS.md)。使用受信库校验本地签发的 Apple 测试令牌，模拟官方公钥和微信换码响应，回环 TLS SMTP 验证真实协议。发信失败回滚，保留前一有效令牌。真实通道、回跳与账号资质待联调。
