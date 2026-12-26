@@ -31,7 +31,22 @@ class MochiApiConfig {
   final String policyVersion;
   final Duration requestTimeout;
 
-  bool get isConfigured => apiBaseUrl.isNotEmpty;
+  bool get isConfigured {
+    final uri = Uri.tryParse(apiBaseUrl);
+    if (uri == null ||
+        !uri.hasAuthority ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        uri.port < 1 ||
+        uri.port > 65535) {
+      return false;
+    }
+    // Plain HTTP is for non-release isolated tests only.
+    return uri.scheme == 'https' ||
+        (uri.scheme == 'http' && !const bool.fromEnvironment('dart.vm.product'));
+  }
 
   Uri resolveApiUri(String apiPath) {
     final normalizedBase = apiBaseUrl.endsWith('/')
