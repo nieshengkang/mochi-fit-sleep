@@ -132,6 +132,44 @@ class ApkTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 scan.check_payload(self.apk, "release")
 
+    def test_analytics_sdk_descriptors_and_plugin_ids_in_both_builds(self):
+        for variant in ("debug", "release"):
+            debug = variant == "debug"
+            dart = scan.KERNEL if debug else "lib/arm64-v8a/libapp.so"
+            for name, data in [
+                ("classes2.dex", b"Lcom/google/firebase/analytics/FirebaseAnalytics;"),
+                ("classes.dex", b"Lcom/umeng/analytics/MobclickAgent;"),
+                ("classes.dex", b"com.sensorsdata.analytics.android.sdk.SensorsDataAPI"),
+                ("classes.dex", b"Lcom/amplitude/api/AmplitudeClient;"),
+                (dart, b"package:firebase_analytics/src/analytics.dart"),
+                (dart, b"package:umeng_common_sdk/umeng_common_sdk.dart"),
+                ("firebase-analytics.properties", b"test"),
+            ]:
+                with self.subTest(variant=variant, entry=name, data=data):
+                    self.fixture(debug=debug, extra={name: data})
+                    with self.assertRaisesRegex(ValueError, "analytics SDK"):
+                        scan.check_payload(self.apk, variant)
+
+    def test_utf16_and_dex_sdk_markers_straddling_chunks(self):
+        for variant in ("debug", "release"):
+            for entry, token in [
+                ("AndroidManifest.xml", "com.google.android.gms.measurement.AppMeasurementService".encode("utf-16-le")),
+                ("classes2.dex", b"Lcom/umeng/analytics/MobclickAgent;"),
+            ]:
+                with self.subTest(variant=variant, entry=entry):
+                    data = b"x" * (1024 * 1024 - 3) + token
+                    self.fixture(debug=variant == "debug", extra={entry: data})
+                    with self.assertRaisesRegex(ValueError, "analytics SDK"):
+                        scan.check_payload(self.apk, variant)
+
+    def test_generic_audio_and_measurement_terms_are_not_sdk_evidence(self):
+        for variant in ("debug", "release"):
+            self.fixture(debug=variant == "debug", extra={
+                "classes.dex": b"Amplitude Measurement Analytics FirebaseCore MediaAnalytics",
+                "lib/arm64-v8a/libflutter.so": b"tapAmplitude com.example.analytics.Player",
+            })
+            scan.check_payload(self.apk, variant)
+
     def test_unsigned_and_unknown_signers_are_not_distribution_proof(self):
         self.fixture()
         with patch.object(scan, "run_tool", return_value="Signer #1 certificate DN: CN=Other"):

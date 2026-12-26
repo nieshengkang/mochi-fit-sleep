@@ -64,6 +64,40 @@ class AuthActionOutcome {
   final String? errorCode;
 }
 
+/// Exact operation metadata required to retry a lost consent response.
+class PendingRevocation {
+  const PendingRevocation({
+    required this.requestId,
+    required this.consentVersion,
+    required this.policyVersion,
+  });
+
+  final String requestId;
+  final int consentVersion;
+  final String policyVersion;
+
+  Map<String, Object> toJson() => {
+    'requestId': requestId,
+    'consentVersion': consentVersion,
+    'policyVersion': policyVersion,
+  };
+
+  static PendingRevocation? tryParse(Object? value) {
+    if (value case {
+      'requestId': String id,
+      'consentVersion': int version,
+      'policyVersion': String policy,
+    } when id.isNotEmpty && policy.isNotEmpty) {
+      return PendingRevocation(
+        requestId: id,
+        consentVersion: version,
+        policyVersion: policy,
+      );
+    }
+    return null;
+  }
+}
+
 /// Central authentication, consent, WeChat challenge callback, Apple exchange,
 /// and deletion-status controller (APP-10, G0 §2.2/§2.4, CCR-20261220-APP-09).
 class AuthController extends ChangeNotifier {
@@ -102,6 +136,7 @@ class AuthController extends ChangeNotifier {
   StreamSubscription<Uri>? _linkSub;
   SessionAuthState _state;
   String? _sessionToken;
+  PendingRevocation? _pendingRevocation;
   String _activePolicyVersion;
   PendingWechatChallenge? _pendingWechatChallenge;
   DeletionRequestRecord? _deletionRecord;
@@ -115,6 +150,7 @@ class AuthController extends ChangeNotifier {
 
   SessionAuthState get state => _state;
   String? get sessionToken => _sessionToken;
+  PendingRevocation? get pendingRevocation => _pendingRevocation;
   String get activePolicyVersion => _activePolicyVersion;
   PendingWechatChallenge? get pendingWechatChallenge => _pendingWechatChallenge;
   DeletionRequestRecord? get deletionRecord => _deletionRecord;
@@ -187,14 +223,37 @@ class AuthController extends ChangeNotifier {
     return MochiAuthCrypto.sha256Hex('mochi-device:$seed');
   }
 
+  bool _currentConsent(String token, String? accountId, int version) =>
+      !_disposed &&
+      token == _sessionToken &&
+      accountId == _state.accountId &&
+      version == _state.consentVersion;
+
+  static const _superseded =
+      AuthActionOutcome.failure('登录或授权状态已变更，请刷新后重试。');
+
   /// Refreshes confirmed identity, consent, and wardrobe snapshot via `GET /api/v1/me`.
   Future<AuthActionOutcome> refreshMe() async {
     final token = _sessionToken;
     if (!_state.isLoggedIn || token == null || token.isEmpty) {
       return const AuthActionOutcome.failure('当前未登录');
     }
+    final accountId = _state.accountId;
+    final version = _state.consentVersion;
     return _runGuarded(() async {
-      final me = await _gateway.getMe(sessionToken: token);
+      late final MeResponseModel me;
+      try {
+        me = await _gateway.getMe(sessionToken: token);
+      } on MochiApiError {
+        if (!_currentConsent(token, accountId, version)) return _superseded;
+        rethrow;
+      }
+      // A stale GET must never undo a newer grant or purge its offline queue.
+      if (!_currentConsent(token, accountId, version) ||
+          me.accountId != accountId ||
+          me.consent.consentVersion < version) {
+        return _superseded;
+      }
       final prev = _state;
       _state = _state.copyWith(
         isLoggedIn: true,
@@ -207,8 +266,12 @@ class AuthController extends ChangeNotifier {
         wardrobe: me.wardrobe,
       );
       _activePolicyVersion = me.consent.policyVersion;
+      final next = _state;
       await _persistSessionSnapshot();
-      await _dispatchTransition(AuthTransitionReason.profileRefreshed, prev, _state);
+      if (!_currentConsent(token, accountId, next.consentVersion)) {
+        return _superseded;
+      }
+      await _dispatchTransition(AuthTransitionReason.profileRefreshed, prev, next);
       return const AuthActionOutcome.success();
     }, convergeOnSessionInvalid: true);
   }
@@ -613,29 +676,62 @@ class AuthController extends ChangeNotifier {
     });
   }
 
+  /// Emergency fallback when the local queue cannot persist its freeze.
+  /// Never store health data or a second account identifier in the fallback.
+  Future<bool> backUpRevocation(PendingRevocation attempt) async {
+    if (_disposed ||
+        !_state.canPersistRecovery ||
+        attempt.consentVersion != _state.consentVersion) {
+      return false;
+    }
+    _pendingRevocation = attempt;
+    try {
+      await _persistSessionSnapshot();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Updates personal record save consent (`PUT /api/v1/me/consent`).
   /// On ANY failure, local confirmed `saveEnabled` is NEVER mutated (A04 / E04).
   Future<AuthActionOutcome> updateSaveConsent({
     required bool saveEnabled,
     String? policyVersion,
+    String? requestId,
   }) async {
     final token = _sessionToken;
     if (!_state.isLoggedIn || token == null || token.isEmpty) {
       return const AuthActionOutcome.failure('请先登录后再调整个人记录保存授权。');
     }
+    final accountId = _state.accountId;
+    final expectedVersion = _state.consentVersion;
     return _runGuarded(() async {
-      final reqId = MochiAuthCrypto.generateRequestId(
-        'consent',
-        timestampMs: _clock.nowUtc().millisecondsSinceEpoch,
-      );
+      final reqId = requestId ??
+          MochiAuthCrypto.generateRequestId(
+            'consent',
+            timestampMs: _clock.nowUtc().millisecondsSinceEpoch,
+          );
       final targetPolicy = (policyVersion ?? _activePolicyVersion).trim();
-      final updated = await _gateway.updateConsent(
-        sessionToken: token,
-        requestId: reqId,
-        saveEnabled: saveEnabled,
-        policyVersion: targetPolicy,
-        expectedConsentVersion: _state.consentVersion,
-      );
+      late final ConsentSnapshotModel updated;
+      try {
+        updated = await _gateway.updateConsent(
+          sessionToken: token,
+          requestId: reqId,
+          saveEnabled: saveEnabled,
+          policyVersion: targetPolicy,
+          expectedConsentVersion: expectedVersion,
+        );
+      } on MochiApiError {
+        // An expired prior session must never sign out the replacement account.
+        if (!_currentConsent(token, accountId, expectedVersion)) {
+          return _superseded;
+        }
+        rethrow;
+      }
+      if (!_currentConsent(token, accountId, expectedVersion)) {
+        return _superseded;
+      }
       final prev = _state;
       _state = _state.copyWith(
         saveEnabled: updated.saveEnabled,
@@ -644,8 +740,12 @@ class AuthController extends ChangeNotifier {
         consentUpdatedAtMs: updated.updatedAtMs,
       );
       _activePolicyVersion = updated.policyVersion;
+      final next = _state;
       await _persistSessionSnapshot();
-      await _dispatchTransition(AuthTransitionReason.consentUpdated, prev, _state);
+      if (!_currentConsent(token, accountId, updated.consentVersion)) {
+        return _superseded;
+      }
+      await _dispatchTransition(AuthTransitionReason.consentUpdated, prev, next);
       return AuthActionOutcome.success(
         updated.saveEnabled
             ? '已开启个人记录保存（仅作用于之后的新记录，不追传历史游客体验）。'
@@ -911,8 +1011,11 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> _persistSessionSnapshot() async {
+    if (!_state.saveEnabled) _pendingRevocation = null;
     final payload = <String, Object?>{
       'accountId': _state.accountId,
+      if (_pendingRevocation != null)
+        'pendingRevocation': _pendingRevocation!.toJson(),
       'accountStatus': _state.accountStatus,
       'saveEnabled': _state.saveEnabled,
       'consentVersion': _state.consentVersion,
@@ -928,6 +1031,7 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> _clearPersistedSessionOnly() async {
+    _pendingRevocation = null;
     await _secureStore.delete(kSessionTokenKey);
     await _secureStore.delete(kSessionSnapshotKey);
   }
@@ -983,6 +1087,9 @@ class AuthController extends ChangeNotifier {
         return null;
       }
       final rawWardrobe = decoded['wardrobe'];
+      _pendingRevocation = decoded['saveEnabled'] == true
+          ? PendingRevocation.tryParse(decoded['pendingRevocation'])
+          : null;
       return SessionAuthState(
         isLoggedIn: true,
         saveEnabled: decoded['saveEnabled'] == true,

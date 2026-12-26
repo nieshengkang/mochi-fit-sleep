@@ -26,7 +26,7 @@ class _Clock implements AppClock {
 
 void main() {
   test(
-    'APP-16: dropped POST acknowledgement, disk restart and account isolation',
+    'APP-16: lost workout and revocation replies, disk restart and isolation',
     () async {
       final config = MochiApiConfig.fromEnvironment();
       final base = Uri.parse(config.apiBaseUrl);
@@ -41,17 +41,25 @@ void main() {
       final direct = HttpClient()..findProxy = (_) => 'DIRECT';
       addTearDown(() => direct.close(force: true));
       final client = HttpClient()
-        ..findProxy = (uri) => uri.path == '/api/v1/workouts'
+        ..findProxy = (uri) =>
+            (uri.path == '/api/v1/workouts' ||
+                uri.path == '/api/v1/me/consent')
             ? 'PROXY 127.0.0.1:${proxy.port}'
             : 'DIRECT';
       addTearDown(() => client.close(force: true));
       final ids = <String>[];
       final committed = <int>[];
+      final withdrawals = <Map<String, dynamic>>[];
+      final consentReplies = <int>[];
       var offline = false;
       proxy.listen((request) async {
-        expect(request.method, 'POST');
+        final consent = request.uri.path == '/api/v1/me/consent';
+        expect(request.method, consent ? 'PUT' : 'POST');
         final body = await utf8.decoder.bind(request).join();
-        ids.add(jsonDecode(body)['requestId'] as String);
+        final payload = jsonDecode(body) as Map<String, dynamic>;
+        final revoke = consent && payload['saveEnabled'] == false;
+        if (revoke) withdrawals.add(payload);
+        if (!consent) ids.add(payload['requestId'] as String);
         Future<void> disconnect() async {
           final socket = await request.response.detachSocket(
             writeHeaders: false,
@@ -59,8 +67,11 @@ void main() {
           socket.destroy();
         }
 
-        if (offline) return disconnect();
-        final forward = await direct.postUrl(base.resolve('/api/v1/workouts'));
+        if (offline && !consent) return disconnect();
+        final forward = await direct.openUrl(
+          request.method,
+          base.resolve(request.uri.path),
+        );
         forward.headers.contentType = ContentType.json;
         forward.headers.set(
           HttpHeaders.authorizationHeader,
@@ -69,9 +80,14 @@ void main() {
         forward.add(utf8.encode(body));
         final upstream = await forward.close();
         final reply = await utf8.decoder.bind(upstream).join();
-        committed.add(upstream.statusCode);
         // Simulate a connection lost *after* the server committed the write.
-        if (committed.length == 1) return disconnect();
+        if (revoke) {
+          consentReplies.add(upstream.statusCode);
+          if (consentReplies.length == 1) return disconnect();
+        } else if (!consent) {
+          committed.add(upstream.statusCode);
+          if (committed.length == 1) return disconnect();
+        }
         request.response
           ..statusCode = upstream.statusCode
           ..headers.contentType = ContentType.json
@@ -83,7 +99,7 @@ void main() {
       final secure = InMemoryAuthSecureStore();
       final bridge = MethodChannelAuthPlatformBridge(isMobileHost: false);
       addTearDown(bridge.dispose);
-      final accounts = HttpMochiAuthGateway(config: config, httpClient: direct);
+      final accounts = HttpMochiAuthGateway(config: config, httpClient: client);
       final records = HttpMochiRecordsGateway(
         config: config,
         httpClient: client,
@@ -173,9 +189,33 @@ void main() {
       final unsent = await queue.enqueueAuthorizedWorkout(walk('queue-unsent'));
       expect(unsent.status, RecordSyncStatus.pending);
       expect(queue.totalPendingCount, 1);
-      expect((await queue.revokeSaveConsentWithFreeze()).ok, isTrue);
+      final beforeWithdrawal = auth.state.consentVersion;
+      expect((await queue.revokeSaveConsentWithFreeze()).ok, isFalse);
+      expect(consentReplies, [200]);
+      expect(queue.revocationFrozen, isTrue);
+      expect(auth.state.saveEnabled, isTrue);
+      expect(withdrawals.single['expectedConsentVersion'], beforeWithdrawal);
+      expect(withdrawals.single['requestId'], isNotEmpty);
+      final attempts = ids.length;
+      shutdown();
+      await boot();
+      await settled();
       offline = false;
+      expect(queue.revocationFrozen, isTrue);
+      await queue.flushPendingQueue();
+      expect(ids, hasLength(attempts));
+      expect(withdrawals, hasLength(1));
+      expect((await queue.revokeSaveConsentWithFreeze()).ok, isTrue);
+      expect(consentReplies, [200, 200]);
+      expect(withdrawals.last, equals(withdrawals.first));
+      expect(queue.revocationFrozen, isFalse);
       expect(queue.totalPendingCount, 0);
+      expect(auth.state.saveEnabled, isFalse);
+      expect(auth.state.consentVersion, beforeWithdrawal + 1);
+      expect((await auth.refreshMe()).ok, isTrue);
+      expect(auth.state.consentVersion, beforeWithdrawal + 1);
+      expect(auth.state.saveEnabled, isFalse);
+      expect(ids, hasLength(attempts));
       expect(
         (await queue.deleteConfirmedWorkout(workout.sessionId)).ok,
         isTrue,

@@ -36,6 +36,32 @@ MARKERS = (
     b"demoidentity", b"week_sample", b"prototypedemo", b"clockoffset",
     b"demomode", b"mocksync", b"fake_identity", b"localstorage", b"fast-forward",
 )
+# Android only. Match SDK namespaces and Flutter plugin IDs, not generic terms
+# such as "analytics", "measurement", or "amplitude" in media/engine code.
+# DEX carries ASCII descriptors, compiled Android XML can use UTF-16LE.
+APK_ANALYTICS_MARKERS = tuple(
+    name.encode(encoding)
+    for name in (
+        "com.google.firebase.analytics.", "com.google.android.gms.measurement.",
+        "com.google.android.gms.analytics.", "io.flutter.plugins.firebase.analytics.",
+        "com.umeng.analytics.", "com.umeng.commonsdk.", "com.sensorsdata.analytics.android.",
+        "com.mixpanel.android.", "com.amplitude.api.", "com.amplitude.android.",
+        "com.posthog.android.", "com.segment.analytics.", "com.tencent.bugly.",
+        "com.growingio.android.", "io.sentry.android.",
+        "firebase_analytics", "firebaseanalytics", "firebase-analytics.properties",
+        "umeng_common_sdk", "umeng_analytics", "sensors_analytics_flutter_plugin",
+        "mixpanel_flutter", "amplitude_flutter", "posthog_flutter", "sentry_flutter",
+        "segment_analytics", "analytics_segment", "growingio_flutter_plugin",
+    )
+    for encoding in ("ascii", "utf-16-le")
+)
+
+
+def _check_analytics(data: bytes) -> None:
+    # Normalize class descriptors (Lcom/vendor/sdk/Class;) and dotted names.
+    normalized = data.replace(b"/", b".")
+    if any(marker in normalized for marker in APK_ANALYTICS_MARKERS):
+        raise ValueError("unapproved analytics SDK marker")
 
 
 def run_tool(apk: Path, image: str | None, name: str, *args: str) -> str:
@@ -141,9 +167,10 @@ def check_payload(apk: Path, variant: str) -> None:
             raise ValueError("missing engine or wrong debug artifacts")
         if variant == "release" and (KERNEL in names or engines != compiled):
             raise ValueError("release APK must use matching AOT libraries without debug kernel")
-        overlap = max(map(len, MARKERS)) - 1
+        overlap = max(map(len, MARKERS + APK_ANALYTICS_MARKERS)) - 1
         for item in files:
             name = item.filename.replace("\\", "/").lower()
+            _check_analytics(name.encode())
             if (name.startswith("/") or ".." in name.split("/")
                     or name.endswith((".html", ".htm", ".js", ".dart", ".java", ".swift", ".apk"))
                     or any(marker in name.encode() for marker in MARKERS)):
@@ -152,6 +179,7 @@ def check_payload(apk: Path, variant: str) -> None:
                 tail = b""
                 while block := stream.read(1024 * 1024):
                     data = tail + block.lower()
+                    _check_analytics(data)
                     for marker in MARKERS:
                         if marker in data:
                             raise ValueError(f"forbidden marker {marker.decode()} in {name}")
