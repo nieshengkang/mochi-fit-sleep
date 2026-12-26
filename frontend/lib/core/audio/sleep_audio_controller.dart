@@ -24,6 +24,7 @@ class SleepAudioController extends ChangeNotifier {
     required this._store,
     required this._engine,
     this._authState = const SessionAuthState.guest(),
+    this.readAuthState,
     this.trackSpec = SleepTrackSpec.defaultTestTrack,
     this.onSessionSettled,
   }) {
@@ -32,6 +33,9 @@ class SleepAudioController extends ChangeNotifier {
   }
 
   final void Function(SleepSessionResult result)? onSessionSettled;
+
+  /// AuthController can change before its asynchronous transition hooks finish.
+  final SessionAuthState Function()? readAuthState;
 
   final AppClock _clock;
   final LocalKeyValueStore _store;
@@ -61,6 +65,8 @@ class SleepAudioController extends ChangeNotifier {
   SleepSessionResult? _lastResult;
 
   int _generation = 0;
+  int _consentEpoch = 0;
+  Future<void> _snapshotQueue = Future<void>.value();
   int _sessionCounter = 0;
   final Set<String> _settledSessionIds = <String>{};
   bool _disposed = false;
@@ -97,6 +103,14 @@ class SleepAudioController extends ChangeNotifier {
   SleepSessionResult? get lastResult => _lastResult;
   int get currentGeneration => _generation;
   SessionAuthState get authState => _authState;
+
+  bool get _hasLiveConsent {
+    final live = readAuthState?.call() ?? _authState;
+    return _authState.canPersistRecovery &&
+        live.canPersistRecovery &&
+        live.accountId == _authState.accountId &&
+        live.consentVersion == _authState.consentVersion;
+  }
 
   /// Linear fade-out gain in the last 15 seconds (mirrors native audio ramp).
   double currentFadeGain() {
@@ -216,15 +230,15 @@ class SleepAudioController extends ChangeNotifier {
   /// Settles the active session (if not already settled) and switches to [minutes]
   /// in `idle` state without auto-playing (C03).
   Future<SleepSessionResult?> confirmChangeTimerMinutes(int minutes) async {
-    if (!isValidSleepTimerMinutes(minutes)) {
+    if (_disposed || isLoading || !isValidSleepTimerMinutes(minutes)) {
       return null;
     }
     SleepSessionResult? settled;
     if (_sessionId != null) {
-      settled = await _settleSession(
-        endReason: SleepEndReason.manualStop,
-        settledMs: _playedMs,
-      );
+      settled = await stop();
+      if (_disposed || !isEnded || settled != _lastResult) {
+        return settled;
+      }
     }
     _selectedMinutes = minutes;
     _sessionId = null;
@@ -266,6 +280,7 @@ class SleepAudioController extends ChangeNotifier {
     }
 
     final requestGen = ++_generation;
+    final startEpoch = _consentEpoch;
     _loadingIsResume = isResume;
     _buffering = false;
     _pauseReason = null;
@@ -279,7 +294,7 @@ class SleepAudioController extends ChangeNotifier {
         : _nextSessionId();
     final startEligibleSnapshot = isResume
         ? _canSaveAtStart
-        : _authState.canPersistRecovery;
+        : _hasLiveConsent;
 
     final ack = await _engine.startOrResume(
       generation: requestGen,
@@ -293,7 +308,8 @@ class SleepAudioController extends ChangeNotifier {
     // Discard late callbacks after cancel, stop, account switch, or newer request (C04).
     if (_disposed || requestGen != _generation || _state != SleepPlaybackState.loading) {
       if (ack.accepted) {
-        unawaited(_engine.stop(generation: _generation));
+        // Both native engines ignore stops for an older generation.
+        unawaited(_engine.stop(generation: requestGen));
       }
       return false;
     }
@@ -318,7 +334,9 @@ class SleepAudioController extends ChangeNotifier {
       _sessionId = candidateSessionId;
       _startedAtUtc = _clock.nowUtc();
       _canSaveAtStart = startEligibleSnapshot;
-      _saveEligible = startEligibleSnapshot;
+      _saveEligible = startEligibleSnapshot &&
+          startEpoch == _consentEpoch &&
+          _hasLiveConsent;
       _playedMs = ack.playedMs.clamp(0, totalMs);
       _lastCheckpointMs = _playedMs;
     } else {
@@ -330,6 +348,9 @@ class SleepAudioController extends ChangeNotifier {
     _pauseReason = null;
     _state = SleepPlaybackState.playing;
     await _checkpoint();
+    if (_disposed || requestGen != _generation) {
+      return false;
+    }
     notifyListeners();
     return true;
   }
@@ -364,12 +385,23 @@ class SleepAudioController extends ChangeNotifier {
       return;
     }
     final activeGen = _generation;
+    final wasBuffering = _buffering;
     _buffering = false;
     _pauseReason = SleepPauseReason.user;
     _state = SleepPlaybackState.paused;
     await _engine.pause(generation: activeGen);
+    // The last periodic event can precede the exact pause position by 500 ms.
+    final confirmed = wasBuffering ? null : await _engine.currentPlayedMs();
+    if (_disposed || activeGen != _generation || !isPaused) {
+      return;
+    }
+    if (confirmed != null) {
+      _playedMs = confirmed.clamp(_playedMs, totalMs);
+    }
     await _checkpoint();
-    notifyListeners();
+    if (!_disposed && activeGen == _generation) {
+      notifyListeners();
+    }
   }
 
   /// Convenience toggle used by 04 card play/pause circular button (C01/C02).
@@ -393,6 +425,16 @@ class SleepAudioController extends ChangeNotifier {
     if (_sessionId == null) {
       return null;
     }
+    if (isPlaying && !_buffering) {
+      final activeGen = _generation;
+      final confirmed = await _engine.currentPlayedMs();
+      if (_disposed || activeGen != _generation) {
+        return null;
+      }
+      if (confirmed != null && isPlaying && !_buffering) {
+        _playedMs = confirmed.clamp(_playedMs, totalMs);
+      }
+    }
     return _settleSession(
       endReason: SleepEndReason.manualStop,
       settledMs: _playedMs,
@@ -412,16 +454,24 @@ class SleepAudioController extends ChangeNotifier {
 
   /// Updates session/save-consent boundary (C06, ready for APP-10 integration).
   Future<void> updateAuthState(SessionAuthState next) async {
+    if (_disposed) {
+      return;
+    }
     final prev = _authState;
     _authState = next;
 
     final switchedOrLoggedOut = (prev.isLoggedIn && !next.isLoggedIn) ||
         (prev.isLoggedIn && next.isLoggedIn && prev.accountId != next.accountId);
 
+    final lostConsent = !next.canPersistRecovery ||
+        (prev.canPersistRecovery && prev.consentVersion != next.consentVersion);
+    if (switchedOrLoggedOut || lostConsent) {
+      ++_consentEpoch;
+      _saveEligible = false;
+    }
     if (switchedOrLoggedOut) {
       final nextGen = ++_generation;
-      await _engine.stop(generation: nextGen);
-      await _clearPersistedSnapshot();
+      // Drop account-scoped state before yielding to the platform or storage.
       _sessionId = null;
       _startedAtUtc = null;
       _playedMs = 0;
@@ -436,18 +486,20 @@ class SleepAudioController extends ChangeNotifier {
       _isRecoveryFailure = false;
       _lastResult = null;
       _state = SleepPlaybackState.idle;
+      final stopping = _engine.stop(generation: nextGen);
+      final clearing = _clearPersistedSnapshot();
       notifyListeners();
+      await stopping;
+      await clearing;
       return;
     }
 
     // Revoking save consent mid-playback keeps audio running, but permanently
     // disqualifies this segment from saving (C06).
-    if (!next.canPersistRecovery) {
-      if (_sessionId != null) {
-        _saveEligible = false;
-      }
-      await _clearPersistedSnapshot();
+    if (lostConsent) {
+      final clearing = _clearPersistedSnapshot();
       notifyListeners();
+      await clearing;
     }
   }
 
@@ -467,8 +519,10 @@ class SleepAudioController extends ChangeNotifier {
         break;
       case AppLifecycleState.resumed:
         if (_state == SleepPlaybackState.playing) {
+          final activeGen = _generation;
           final reported = await _engine.currentPlayedMs();
-          if (reported != null && !_buffering && !_disposed && _state == SleepPlaybackState.playing) {
+          if (reported != null && !_buffering && !_disposed &&
+              activeGen == _generation && isPlaying) {
             final clamped = reported.clamp(_playedMs, totalMs);
             if (clamped != _playedMs) {
               _playedMs = clamped;
@@ -480,7 +534,9 @@ class SleepAudioController extends ChangeNotifier {
                 return;
               }
               await _checkpointIfDue();
-              notifyListeners();
+              if (!_disposed && activeGen == _generation) {
+                notifyListeners();
+              }
             }
           }
         }
@@ -491,14 +547,14 @@ class SleepAudioController extends ChangeNotifier {
   /// Restores last confirmed playback progress after unexpected exit by settling
   /// directly to `ended(interrupted)` without auto-playing sound (C08).
   Future<bool> restoreFromStorageIfAuthorized() async {
-    if (_sessionId != null || _state == SleepPlaybackState.playing) {
+    if (_disposed || _state != SleepPlaybackState.idle) {
       return false;
     }
     final raw = _store.readString(kSleepRecoveryStorageKey);
     if (raw == null || raw.trim().isEmpty) {
       return false;
     }
-    if (!_authState.canPersistRecovery) {
+    if (!_hasLiveConsent) {
       await _clearPersistedSnapshot();
       return false;
     }
@@ -508,7 +564,12 @@ class SleepAudioController extends ChangeNotifier {
     } catch (_) {
       snapshot = null;
     }
-    if (snapshot == null || snapshot.accountId != _authState.accountId) {
+    if (snapshot == null ||
+        snapshot.accountId != _authState.accountId ||
+        snapshot.trackId != trackSpec.trackId ||
+        !snapshot.canSaveAtStart ||
+        (snapshot.consentVersion != null &&
+            snapshot.consentVersion != _authState.consentVersion)) {
       await _clearPersistedSnapshot();
       return false;
     }
@@ -518,16 +579,14 @@ class SleepAudioController extends ChangeNotifier {
       return false;
     }
 
-    await _clearPersistedSnapshot();
     _selectedMinutes = snapshot.totalSec ~/ 60;
     _sessionId = snapshot.sessionId;
     _startedAtUtc = startedAt;
     _playedMs = snapshot.confirmedPlayedMs.clamp(0, snapshot.totalSec * 1000);
     _canSaveAtStart = snapshot.canSaveAtStart;
-    _saveEligible = false; // Interrupted across process death; eligible only if confirmed allowed.
-    if (snapshot.canSaveAtStart && _authState.canPersistRecovery) {
-      _saveEligible = true;
-    }
+    // A legacy snapshot can show confirmed seconds locally, but has no
+    // evidence that this consent remained valid across the interruption.
+    _saveEligible = snapshot.consentVersion == _authState.consentVersion;
     final settled = await _settleSession(
       endReason: SleepEndReason.interrupted,
       settledMs: _playedMs,
@@ -545,6 +604,10 @@ class SleepAudioController extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    // Includes lock-screen commands queued before a pause, stop or account switch.
+    if (event.generation != _generation) {
+      return;
+    }
     if (event.type == SleepEngineEventType.remoteCommand) {
       switch (event.remoteCommand) {
         case 'play':
@@ -558,7 +621,7 @@ class SleepAudioController extends ChangeNotifier {
           }
           break;
         case 'stop':
-          if (_sessionId != null) {
+          if (_sessionId != null || isLoading) {
             unawaited(stop());
           }
           break;
@@ -566,21 +629,16 @@ class SleepAudioController extends ChangeNotifier {
       return;
     }
 
-    // Strict generation guard drops all stale or out-of-order callbacks (C04).
-    if (event.generation != _generation) {
-      return;
-    }
-
     switch (event.type) {
       case SleepEngineEventType.started:
-        if (_state == SleepPlaybackState.playing && event.playedMs != null) {
+        if (isPlaying && !_buffering && event.playedMs != null) {
           _playedMs = event.playedMs!.clamp(_playedMs, totalMs);
           notifyListeners();
         }
         break;
       case SleepEngineEventType.bufferingChanged:
         final nextBuffering = event.buffering ?? false;
-        if (_buffering != nextBuffering) {
+        if (isPlaying && _buffering != nextBuffering) {
           _buffering = nextBuffering;
           notifyListeners();
         }
@@ -648,13 +706,11 @@ class SleepAudioController extends ChangeNotifier {
         }
         break;
       case SleepEngineEventType.completed:
-        if (_state == SleepPlaybackState.playing) {
+        if (isPlaying && !_buffering && event.playedMs != null) {
           unawaited(
             _settleSession(
               endReason: SleepEndReason.timerEnded,
-              settledMs: event.playedMs != null
-                  ? event.playedMs!.clamp(_playedMs, totalMs)
-                  : totalMs,
+              settledMs: event.playedMs!.clamp(_playedMs, totalMs),
             ),
           );
         }
@@ -696,7 +752,8 @@ class SleepAudioController extends ChangeNotifier {
     final nextGen = ++_generation;
     final clampedMs = settledMs.clamp(_playedMs, totalMs);
     final seconds = (clampedMs ~/ 1000).clamp(0, totalSeconds);
-    final eligible = _saveEligible && _authState.canPersistRecovery;
+    final settleEpoch = _consentEpoch;
+    final eligible = _saveEligible && _hasLiveConsent;
     final SleepSaveOutcome outcome;
     if (seconds < kMinValidSleepSeconds) {
       outcome = SleepSaveOutcome.notQualified;
@@ -706,11 +763,15 @@ class SleepAudioController extends ChangeNotifier {
       outcome = SleepSaveOutcome.pendingLocalIntegration;
     }
 
+    // The first native acknowledgement can arrive after playback starts.
+    // Keep the wall interval consistent with the confirmed whole seconds.
+    final now = _clock.nowUtc();
+    final earliestEnd = startedAt.add(Duration(seconds: seconds));
     final result = SleepSessionResult(
       sessionId: activeId,
       trackId: trackSpec.trackId,
       startAtUtc: startedAt,
-      endedAtUtc: _clock.nowUtc(),
+      endedAtUtc: now.isBefore(earliestEnd) ? earliestEnd : now,
       totalSec: totalSeconds,
       seconds: seconds,
       interrupted: endReason == SleepEndReason.interrupted,
@@ -729,13 +790,24 @@ class SleepAudioController extends ChangeNotifier {
     _isRecoveryFailure = false;
     _lastResult = result;
     _state = SleepPlaybackState.ended;
+    _sessionId = null;
+    _startedAtUtc = null;
 
-    await _clearPersistedSnapshot();
+    // Stop immediately, even when a checkpoint is still flushing to disk.
+    final clearing = _clearPersistedSnapshot();
     if (!alreadyClearedEngine) {
       await _engine.stop(generation: nextGen);
     }
+    await clearing;
+    if (_disposed) {
+      return result;
+    }
     notifyListeners();
-    onSessionSettled?.call(result);
+    // Sync reads the current token. Never hand a previous account's eligible
+    // result to a new session after asynchronous stop/cleanup.
+    if (settleEpoch == _consentEpoch && (!eligible || _hasLiveConsent)) {
+      onSessionSettled?.call(result);
+    }
     return result;
   }
 
@@ -769,7 +841,7 @@ class SleepAudioController extends ChangeNotifier {
   Future<void> _checkpoint() async {
     final activeId = _sessionId;
     final startedAt = _startedAtUtc;
-    if (activeId == null || startedAt == null || !_authState.canPersistRecovery) {
+    if (activeId == null || startedAt == null || !_saveEligible || !_hasLiveConsent) {
       return;
     }
     final snapshot = SleepRecoverySnapshot(
@@ -780,22 +852,36 @@ class SleepAudioController extends ChangeNotifier {
       startedAtUtcIso: startedAt.toUtc().toIso8601String(),
       confirmedPlayedMs: _playedMs,
       canSaveAtStart: _canSaveAtStart,
+      consentVersion: _authState.consentVersion,
     );
-    try {
-      await _store.writeString(kSleepRecoveryStorageKey, jsonEncode(snapshot.toJson()));
-      _lastCheckpointMs = _playedMs;
-      _lastCheckpointWriteSucceeded = true;
-    } catch (_) {
-      _lastCheckpointWriteSucceeded = false;
-    }
+    // Ensure a slow write cannot resurrect a revoked or settled snapshot.
+    _snapshotQueue = _snapshotQueue.then((_) async {
+      if (_disposed || _sessionId != activeId || !_saveEligible || !_hasLiveConsent) {
+        return;
+      }
+      try {
+        await _store.writeString(kSleepRecoveryStorageKey, jsonEncode(snapshot.toJson()));
+        if (_sessionId == activeId) {
+          _lastCheckpointMs = snapshot.confirmedPlayedMs;
+          _lastCheckpointWriteSucceeded = true;
+        }
+      } catch (_) {
+        _lastCheckpointWriteSucceeded = false;
+      }
+    });
+    await _snapshotQueue;
   }
 
-  Future<void> _clearPersistedSnapshot() async {
-    try {
-      await _store.remove(kSleepRecoveryStorageKey);
-    } catch (_) {
-      // Ignore cleanup failures; never interrupt silent finish or logout.
-    }
+  Future<void> _clearPersistedSnapshot() {
+    _snapshotQueue = _snapshotQueue.then((_) async {
+      try {
+        await _store.remove(kSleepRecoveryStorageKey);
+      } catch (_) {
+        // Never interrupt silent finish or logout.
+        _lastCheckpointWriteSucceeded = false;
+      }
+    });
+    return _snapshotQueue;
   }
 
   @override

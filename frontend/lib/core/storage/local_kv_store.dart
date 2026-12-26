@@ -51,6 +51,7 @@ class FileKeyValueStore implements LocalKeyValueStore {
 
   final File _file;
   final Map<String, String> _cache = <String, String>{};
+  Future<void> _flushTail = Future<void>.value();
 
   static Directory _resolveDefaultDirectory() {
     final env = Platform.environment;
@@ -91,7 +92,16 @@ class FileKeyValueStore implements LocalKeyValueStore {
     }
   }
 
-  Future<void> _flush() async {
+  // All controllers share this instance and a single temporary file. Never
+  // interleave a rename with another controller's write or account cleanup.
+  Future<void> _flush() {
+    final write = _flushTail.then((_) => _writeSnapshot());
+    // Deliver errors to this caller but keep the next write runnable.
+    _flushTail = write.catchError((Object _) {});
+    return write;
+  }
+
+  Future<void> _writeSnapshot() async {
     try {
       final parent = _file.parent;
       if (!parent.existsSync()) {

@@ -198,12 +198,17 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
       clock: _clock,
       store: _store,
       authState: _authController.state,
+      readAuthState: () => _authController.state,
+      onQualifiedWorkout: (result) {
+        unawaited(_recordsSyncController.enqueueAuthorizedWorkout(result));
+      },
     );
     _sleepAudioController = SleepAudioController(
       clock: _clock,
       store: _store,
       engine: _sleepAudioEngine,
       authState: _authController.state,
+      readAuthState: () => _authController.state,
       onSessionSettled: (result) {
         // Silent auto-enqueue of qualified sleep sessions (no popup/celebration).
         unawaited(_recordsSyncController.enqueueQualifiedSleepSession(result));
@@ -431,11 +436,6 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
             reasonMessage:
                 '登录后将回到当前运动结果页，仅可主动保存这一条有效运动（绝不追传历史游客体验）。',
           ),
-          onWorkoutFinished: (result) {
-            if (result.saveEligibleAtStart && result.isQualified) {
-              unawaited(_recordsSyncController.enqueueAuthorizedWorkout(result));
-            }
-          },
           onExitToOrigin: (origin) =>
               _closeSecondaryToTab(_tabFromOrigin(origin)),
           onOpenSleepPlayerFromOrigin: (origin) {
