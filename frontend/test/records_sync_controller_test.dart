@@ -354,6 +354,7 @@ void main() {
       retryable: true,
     );
     final revokeFail = await sync.revokeSaveConsentWithFreeze();
+    final failedRequestId = authGateway.consentRequestIds.last;
     expect(revokeFail.ok, isFalse);
     expect(sync.revocationFrozen, isTrue);
     expect(auth.state.saveEnabled, isTrue);
@@ -367,6 +368,7 @@ void main() {
     // Retry revocation succeeds -> clears pending queue and lifts freeze!
     final revokeOk = await sync.revokeSaveConsentWithFreeze();
     expect(revokeOk.ok, isTrue);
+    expect(authGateway.consentRequestIds.last, failedRequestId);
     expect(sync.revocationFrozen, isFalse);
     expect(auth.state.saveEnabled, isFalse);
     expect(sync.totalPendingCount, 0);

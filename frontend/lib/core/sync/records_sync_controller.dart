@@ -42,6 +42,8 @@ class RecordsSyncController extends ChangeNotifier {
   // Pending queue (strictly isolated from confirmed snapshots & stats).
   bool _revocationFrozen = false;
   String? _revocationErrorMessage;
+  // A timed-out PUT may already be committed. Replay it with the same payload.
+  PendingRevocation? _revocationAttempt;
   final List<PendingWorkoutSyncItem> _pendingWorkouts =
       <PendingWorkoutSyncItem>[];
   final List<PendingSleepSyncItem> _pendingSessions = <PendingSleepSyncItem>[];
@@ -162,8 +164,10 @@ class RecordsSyncController extends ChangeNotifier {
             _activeAccountId = nextAccountId;
             _hydrateAccountState(nextAccountId);
           }
+          await _reconcileConsent(event.nextState);
+          if (_disposed || _activeAccountId != nextAccountId) return;
           notifyListeners();
-            unawaited(refreshAllConfirmed());
+          unawaited(refreshAllConfirmed());
         }
         break;
       case AuthTransitionReason.switchedAccount:
@@ -181,17 +185,9 @@ class RecordsSyncController extends ChangeNotifier {
         notifyListeners();
         break;
       case AuthTransitionReason.consentUpdated:
-        if (!event.nextState.saveEnabled && _activeAccountId != null) {
-          // Confirmed revocation clears any stale pending queue and lifts freeze.
-          _pendingWorkouts.clear();
-          _pendingSessions.clear();
-          _revocationFrozen = false;
-          _revocationErrorMessage = null;
-          await _persistQueueState();
-          notifyListeners();
-        }
-        break;
       case AuthTransitionReason.profileRefreshed:
+        await _reconcileConsent(event.nextState);
+        if (!_disposed) notifyListeners();
         break;
     }
   }
@@ -208,10 +204,34 @@ class RecordsSyncController extends ChangeNotifier {
       _resetInMemoryState();
       _activeAccountId = accountId;
       _hydrateAccountState(accountId);
+      await _reconcileConsent(auth);
+      if (_disposed || _activeAccountId != accountId) return;
       notifyListeners();
     }
     if (auth.isLoggedIn && _gateway.config.isConfigured) {
       await refreshAllConfirmed();
+    }
+  }
+
+  /// A profile refresh or a new login can confirm a revocation by another
+  /// device. Never rebind a previously queued record to a newer consent.
+  Future<void> _reconcileConsent(SessionAuthState state) async {
+    if (_activeAccountId == null || _activeAccountId != state.accountId) return;
+    final count = totalPendingCount;
+    final wasFrozen = _revocationFrozen;
+    _pendingWorkouts.removeWhere(
+      (e) => !state.saveEnabled || e.consentVersion != state.consentVersion,
+    );
+    _pendingSessions.removeWhere(
+      (e) => !state.saveEnabled || e.consentVersion != state.consentVersion,
+    );
+    if (!state.saveEnabled) {
+      _revocationFrozen = false;
+      _revocationErrorMessage = null;
+      _revocationAttempt = null;
+    }
+    if (wasFrozen != _revocationFrozen || count != totalPendingCount) {
+      await _persistQueueState();
     }
   }
 
@@ -220,31 +240,65 @@ class RecordsSyncController extends ChangeNotifier {
   /// On failure, stays frozen so ONLY retrying revocation is allowed.
   Future<AuthActionOutcome> revokeSaveConsentWithFreeze() async {
     final auth = _authController.state;
-    if (!auth.isLoggedIn || _activeAccountId == null) {
+    if (!auth.isActiveAccount || _activeAccountId != auth.accountId) {
       return const AuthActionOutcome.failure('请先登录后再调整保存授权。');
+    }
+    if (!auth.saveEnabled) {
+      await _reconcileConsent(auth);
+      return const AuthActionOutcome.success('个人记录保存已关闭。');
     }
 
     final epoch = _epoch;
     final accountId = _activeAccountId!;
+    final policy = _authController.activePolicyVersion;
+    if (_revocationAttempt?.consentVersion != auth.consentVersion ||
+        _revocationAttempt?.policyVersion != policy) {
+      _revocationAttempt = PendingRevocation(
+        requestId: MochiAuthCrypto.generateRequestId(
+          'consent',
+          timestampMs: _clock.nowUtc().millisecondsSinceEpoch,
+        ),
+        consentVersion: auth.consentVersion,
+        policyVersion: policy,
+      );
+    }
+    final attempt = _revocationAttempt!;
     _revocationFrozen = true;
     _revocationErrorMessage = null;
-    await _persistQueueState();
-    if (_isStale(epoch, accountId)) {
-      return const AuthActionOutcome.failure('账号已切换，本次操作已停止。');
+    if (!await _persistQueueState() && !_isStale(epoch, accountId)) {
+      // Never leave an unfrozen queue available to a future controller.
+      _pendingWorkouts.clear();
+      _pendingSessions.clear();
+      final saved = await _authController.backUpRevocation(attempt);
+      await _storeInOrder(() => _store.remove(queueKeyForAccount(accountId)));
+      if (!saved && !_isStale(epoch, accountId)) {
+        _revocationErrorMessage =
+            '本机存储失败，本次已停止上传，未能持久保存撤回请求。请勿重启，恢复存储后重试撤回。';
+        notifyListeners();
+        return AuthActionOutcome.failure(
+          _revocationErrorMessage,
+          errorCode: 'LOCAL_STORAGE_ERROR',
+        );
+      }
+    }
+    if (_isStale(epoch, accountId) ||
+        _revocationAttempt != attempt ||
+        _authController.state.consentVersion != attempt.consentVersion) {
+      return const AuthActionOutcome.failure('登录或授权状态已变更，本次操作已停止。');
     }
     notifyListeners();
 
-    final outcome = await _authController.updateSaveConsent(saveEnabled: false);
-    if (_isStale(epoch, accountId)) {
+    final outcome = await _authController.updateSaveConsent(
+      saveEnabled: false,
+      requestId: attempt.requestId,
+      policyVersion: attempt.policyVersion,
+    );
+    if (_isStale(epoch, accountId) || _revocationAttempt != attempt) {
       return outcome;
     }
     if (outcome.ok) {
-      _pendingWorkouts.clear();
-      _pendingSessions.clear();
-      _revocationFrozen = false;
-      _revocationErrorMessage = null;
-      await _persistQueueState();
-      notifyListeners();
+      await _reconcileConsent(_authController.state);
+      if (!_disposed) notifyListeners();
       return outcome;
     }
     if (outcome.errorCode == 'SESSION_INVALID') {
@@ -345,7 +399,15 @@ class RecordsSyncController extends ChangeNotifier {
         enqueuedAtMs: _clock.nowUtc().millisecondsSinceEpoch,
       );
       _pendingWorkouts.insert(0, item);
-      await _persistQueueState();
+      if (!await _persistQueueState()) {
+        _pendingWorkouts.remove(item);
+        await _persistQueueState();
+        if (!_disposed) notifyListeners();
+        return const SyncActionOutcome.failure(
+          '本机存储失败，运动结果未保存，请检查存储空间后重试。',
+          status: RecordSyncStatus.notSaved,
+        );
+      }
       if (!_disposed) notifyListeners();
     }
 
@@ -417,7 +479,15 @@ class RecordsSyncController extends ChangeNotifier {
       enqueuedAtMs: _clock.nowUtc().millisecondsSinceEpoch,
     );
     _pendingSessions.insert(0, item);
-    await _persistQueueState();
+    if (!await _persistQueueState()) {
+      _pendingSessions.remove(item);
+      await _persistQueueState();
+      if (!_disposed) notifyListeners();
+      return const SyncActionOutcome.failure(
+        '本机存储失败，助眠记录未保存。',
+        status: RecordSyncStatus.notSaved,
+      );
+    }
     if (!_disposed) notifyListeners();
     return _uploadPendingSleepSession(item);
   }
@@ -672,12 +742,7 @@ class RecordsSyncController extends ChangeNotifier {
       );
     }
     if (err.code == 'CONSENT_DISABLED') {
-      return _updatePendingWorkoutFailure(
-        item,
-        code: err.code,
-        message: '保存授权已变更或关闭，已暂停上传。',
-        permanent: true,
-      );
+      return _discardRejectedConsent(item.consentVersion);
     }
     if (err.code == 'QUALIFICATION_NOT_MET' ||
         err.code == 'VALIDATION_ERROR' ||
@@ -698,6 +763,19 @@ class RecordsSyncController extends ChangeNotifier {
       code: err.code,
       message: friendly,
       permanent: false,
+    );
+  }
+
+  // A late rejection for an earlier consent must not purge newer records.
+  Future<SyncActionOutcome> _discardRejectedConsent(int version) async {
+    _pendingWorkouts.removeWhere((e) => e.consentVersion == version);
+    _pendingSessions.removeWhere((e) => e.consentVersion == version);
+    await _persistQueueState();
+    if (!_disposed) notifyListeners();
+    return const SyncActionOutcome.failure(
+      '保存授权已变更或关闭，已清除该授权的待同步记录。请刷新账号状态。',
+      errorCode: 'CONSENT_DISABLED',
+      status: RecordSyncStatus.rejected,
     );
   }
 
@@ -828,8 +906,10 @@ class RecordsSyncController extends ChangeNotifier {
           status: RecordSyncStatus.rejected,
         );
       }
-      final permanent = err.code == 'CONSENT_DISABLED' ||
-          err.code == 'QUALIFICATION_NOT_MET' ||
+      if (err.code == 'CONSENT_DISABLED') {
+        return _discardRejectedConsent(item.consentVersion);
+      }
+      final permanent = err.code == 'QUALIFICATION_NOT_MET' ||
           err.code == 'VALIDATION_ERROR' ||
           err.code == 'IDEMPOTENCY_CONFLICT' ||
           err.code == 'ACCOUNT_DELETING';
@@ -1315,6 +1395,7 @@ class RecordsSyncController extends ChangeNotifier {
   void _resetInMemoryState() {
     _revocationFrozen = false;
     _revocationErrorMessage = null;
+    _revocationAttempt = null;
     _pendingWorkouts.clear();
     _pendingSessions.clear();
     _deletedWorkoutIds.clear();
@@ -1349,6 +1430,11 @@ class RecordsSyncController extends ChangeNotifier {
         if (decoded is Map) {
           _revocationFrozen = decoded['revocationFrozen'] == true;
           _revocationErrorMessage = decoded['revocationErrorMessage'] as String?;
+          if (_revocationFrozen) {
+            _revocationAttempt = PendingRevocation.tryParse(
+              decoded['revocationAttempt'],
+            );
+          }
           final rawW = decoded['pendingWorkouts'];
           if (rawW is List) {
             for (final entry in rawW) {
@@ -1382,6 +1468,15 @@ class RecordsSyncController extends ChangeNotifier {
       }
     }
 
+    final backup = _authController.pendingRevocation;
+    final auth = _authController.state;
+    if (backup != null && auth.accountId == accountId && auth.saveEnabled) {
+      _pendingWorkouts.clear();
+      _pendingSessions.clear();
+      _revocationFrozen = true;
+      _revocationAttempt ??= backup;
+    }
+
     final rawCache = _store.readString(cacheKeyForAccount(accountId));
     if (rawCache != null && rawCache.trim().isNotEmpty) {
       try {
@@ -1413,17 +1508,20 @@ class RecordsSyncController extends ChangeNotifier {
 
   // Purge must run after any in-flight write, including writes from a previous
   // account. A failed operation cannot prevent subsequent cleanup.
-  Future<void> _storeInOrder(Future<void> Function() operation) {
-    _storageTail = _storageTail.then((_) => operation()).catchError((Object _) {});
-    return _storageTail;
+  Future<bool> _storeInOrder(Future<void> Function() operation) {
+    final result = _storageTail.then((_) => operation());
+    _storageTail = result.catchError((Object _) {});
+    return result.then((_) => true, onError: (Object _) => false);
   }
 
-  Future<void> _persistQueueState() async {
+  Future<bool> _persistQueueState() async {
     final accountId = _activeAccountId;
-    if (accountId == null || accountId.isEmpty) return;
+    if (accountId == null || accountId.isEmpty) return false;
     final payload = <String, Object?>{
       'revocationFrozen': _revocationFrozen,
       'revocationErrorMessage': _revocationErrorMessage,
+      if (_revocationAttempt != null)
+        'revocationAttempt': _revocationAttempt!.toJson(),
       'pendingWorkouts':
           _pendingWorkouts.map((e) => e.toJson()).toList(growable: false),
       'pendingSessions':
@@ -1432,7 +1530,7 @@ class RecordsSyncController extends ChangeNotifier {
       'deletedSessionIds': _deletedSessionIds.toList(growable: false),
     };
     final encoded = jsonEncode(payload);
-    await _storeInOrder(
+    return _storeInOrder(
       () => _store.writeString(queueKeyForAccount(accountId), encoded),
     );
   }
