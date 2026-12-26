@@ -344,6 +344,84 @@ void main() {
   );
 
   test(
+    'C06: same-account re-login after expiry only qualifies a new segment',
+    () async {
+      await transition(
+        _authorized.copyWith(
+          sessionExpiresAtMs: clock.nowUtc().millisecondsSinceEpoch + 300000,
+        ),
+      );
+      await audio.playOrResume();
+      clock.advance(const Duration(seconds: 300));
+      await progress(300000);
+      expect(audio.saveEligible, isFalse);
+      live = _authorized; // The new token can precede the transition hook.
+      expect(audio.saveEligible, isFalse);
+      await transition(_authorized);
+      expect(audio.isPlaying, isTrue);
+      expect(store.readString(kSleepRecoveryStorageKey), isNull);
+      expect((await audio.stop())!.saveEligible, isFalse);
+      expect(results.single.saveEligible, isFalse);
+
+      await audio.playOrResume();
+      await progress(300000);
+      expect((await audio.stop())!.saveEligible, isTrue);
+    },
+  );
+
+  for (final replace in [false, true]) {
+    test('C06: expiry during native stop (replacement=$replace)', () async {
+      await transition(
+        _authorized.copyWith(
+          sessionExpiresAtMs: clock.nowUtc().millisecondsSinceEpoch + 301001,
+        ),
+      );
+      await audio.playOrResume();
+      clock.advance(const Duration(seconds: 301));
+      await progress(301000);
+      final stopping = Completer<void>();
+      engine.stopping = stopping;
+      final settling = audio.stop();
+      await Future<void>.delayed(Duration.zero);
+      expect(audio.isEnded, isTrue);
+      if (replace) {
+        audio.selectTimerMinutesDirect(15);
+        await audio.playOrResume();
+      }
+      final replacementId = audio.sessionId;
+      clock.advance(const Duration(milliseconds: 1));
+      stopping.complete();
+      final result = (await settling)!;
+      expect(result.totalSec, 1800);
+      expect(result.saveEligible, isFalse);
+      expect(result.feedbackText, '这段播放未保存');
+      expect(results, isEmpty);
+      if (replace) {
+        expect(audio.sessionId, replacementId);
+        expect(audio.isPlaying, isTrue);
+        expect(audio.lastResult, isNull);
+      } else {
+        expect(audio.lastResult, same(result));
+        expect(audio.saveNoticeText, '这段播放未保存');
+      }
+    });
+  }
+
+  test('C06: receiving an expired session clears the current snapshot', () async {
+    await audio.playOrResume();
+    expect(store.readString(kSleepRecoveryStorageKey), isNotNull);
+    await transition(
+      _authorized.copyWith(
+        sessionExpiresAtMs: clock.nowUtc().millisecondsSinceEpoch,
+      ),
+    );
+    expect(store.readString(kSleepRecoveryStorageKey), isNull);
+    await transition(_authorized);
+    await progress(300000);
+    expect((await audio.stop())!.saveEligible, isFalse);
+  });
+
+  test(
     'C06: expiry during load cannot bind a late start to a new login',
     () async {
       await transition(

@@ -55,6 +55,19 @@ class _AccountGateway extends StubMochiAuthGateway {
 
   final started = Completer<void>();
   Completer<void>? holdResponse;
+  final profileRead = Completer<void>();
+  Completer<void>? holdProfile;
+
+  @override
+  Future<MeResponseModel> getMe({required String sessionToken}) async {
+    final response = await super.getMe(sessionToken: sessionToken);
+    final held = holdProfile;
+    if (held != null) {
+      profileRead.complete();
+      await held.future;
+    }
+    return response;
+  }
 
   @override
   Future<ConsentSnapshotModel> updateConsent({
@@ -312,7 +325,53 @@ void main() {
     },
   );
 
+  test('E04: retry repairs the secure snapshot before lifting freeze', () async {
+    await enqueueBoth();
+    secure.failWrites = true;
+    expect((await sync.revokeSaveConsentWithFreeze()).ok, isFalse);
+    expect(sync.revocationFrozen, isTrue);
+    expect((await sync.revokeSaveConsentWithFreeze()).ok, isFalse);
+    expect(sync.revocationFrozen, isTrue);
+    secure.failWrites = false;
+    expect((await sync.revokeSaveConsentWithFreeze()).ok, isTrue);
+    expect(account.consentRequestIds, hasLength(1));
+    await boot();
+    expect(auth.state.saveEnabled, isFalse);
+    expectCleared();
+  });
+
   for (final expired in [false, true]) {
+    test(
+      'E04: late profile ${expired ? "401" : "200"} cannot purge a newer queue',
+      () async {
+        expect((await sync.revokeSaveConsentWithFreeze()).ok, isTrue);
+        final held = account.holdProfile = Completer<void>();
+        final pending = auth.refreshMe();
+        await account.profileRead.future;
+        expect((await auth.updateSaveConsent(saveEnabled: true)).ok, isTrue);
+        final latest = auth.state.consentVersion;
+        await enqueueBoth();
+        if (expired) {
+          held.completeError(
+            const MochiApiError(
+              statusCode: 401,
+              code: 'SESSION_INVALID',
+              message: 'Old profile request expired.',
+            ),
+          );
+        } else {
+          held.complete();
+        }
+        expect((await pending).ok, isFalse);
+        expect(auth.state.saveEnabled, isTrue);
+        expect(auth.state.consentVersion, latest);
+        expect(sync.totalPendingCount, 2);
+        account.holdProfile = null;
+        await boot();
+        expect(sync.totalPendingCount, 2);
+      },
+    );
+
     test(
       'E06: late revoke ${expired ? "401" : "200"} cannot change the new account',
       () async {

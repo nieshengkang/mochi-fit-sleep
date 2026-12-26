@@ -244,6 +244,17 @@ class RecordsSyncController extends ChangeNotifier {
       return const AuthActionOutcome.failure('请先登录后再调整保存授权。');
     }
     if (!auth.saveEnabled) {
+      // A confirmed PUT may have failed to persist the session snapshot.
+      // Keep uploads frozen until a fresh, persisted profile confirms closure.
+      if (_revocationFrozen) {
+        final refreshed = await _authController.refreshMe();
+        if (!refreshed.ok) return refreshed;
+        if (_disposed || _activeAccountId != auth.accountId ||
+            _authController.state.saveEnabled || _revocationFrozen) {
+          return const AuthActionOutcome.failure('授权状态已变更，请重新确认。');
+        }
+        return const AuthActionOutcome.success('个人记录保存已关闭。');
+      }
       await _reconcileConsent(auth);
       return const AuthActionOutcome.success('个人记录保存已关闭。');
     }

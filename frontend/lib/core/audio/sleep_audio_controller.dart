@@ -105,14 +105,19 @@ class SleepAudioController extends ChangeNotifier {
   int get currentGeneration => _generation;
   SessionAuthState get authState => _authState;
 
+  bool _sessionExpired(SessionAuthState auth) {
+    final expiry = auth.sessionExpiresAtMs;
+    return expiry != null && expiry <= _clock.nowUtc().millisecondsSinceEpoch;
+  }
+
   bool get _hasLiveConsent {
     final live = readAuthState?.call() ?? _authState;
-    final expiry = live.sessionExpiresAtMs;
     return _authState.canPersistRecovery &&
         live.canPersistRecovery &&
         live.accountId == _authState.accountId &&
         live.consentVersion == _authState.consentVersion &&
-        (expiry == null || expiry > _clock.nowUtc().millisecondsSinceEpoch);
+        !_sessionExpired(_authState) &&
+        !_sessionExpired(live);
   }
 
   /// Linear fade-out gain in the last 15 seconds (mirrors native audio ramp).
@@ -510,8 +515,12 @@ class SleepAudioController extends ChangeNotifier {
     final switchedOrLoggedOut = (prev.isLoggedIn && !next.isLoggedIn) ||
         (prev.isLoggedIn && next.isLoggedIn && prev.accountId != next.accountId);
 
+    // A new login cannot restore uninterrupted eligibility to an old segment,
+    // even when the account and consent version are unchanged.
     final lostConsent = !next.canPersistRecovery ||
-        (prev.canPersistRecovery && prev.consentVersion != next.consentVersion);
+        _sessionExpired(next) ||
+        (prev.canPersistRecovery &&
+            (_sessionExpired(prev) || prev.consentVersion != next.consentVersion));
     if (switchedOrLoggedOut || lostConsent) {
       ++_consentEpoch;
       _saveEligible = false;
@@ -816,32 +825,36 @@ class SleepAudioController extends ChangeNotifier {
     final seconds = (clampedMs ~/ 1000).clamp(0, totalSeconds);
     final settleEpoch = _consentEpoch;
     final eligible = saveEligible;
-    final SleepSaveOutcome outcome;
-    if (seconds < kMinValidSleepSeconds) {
-      outcome = SleepSaveOutcome.notQualified;
-    } else if (!eligible) {
-      outcome = SleepSaveOutcome.ineligibleGuestOrRevoked;
-    } else {
-      outcome = SleepSaveOutcome.pendingLocalIntegration;
-    }
+    final targetSeconds = totalSeconds;
 
     // The first native acknowledgement can arrive after playback starts.
     // Keep the wall interval consistent with the confirmed whole seconds.
     final now = _clock.nowUtc();
     final earliestEnd = startedAt.add(Duration(seconds: seconds));
-    final result = SleepSessionResult(
-      sessionId: activeId,
-      trackId: trackSpec.trackId,
-      startAtUtc: startedAt,
-      endedAtUtc: now.isBefore(earliestEnd) ? earliestEnd : now,
-      totalSec: totalSeconds,
-      seconds: seconds,
-      interrupted: endReason == SleepEndReason.interrupted,
-      endReason: endReason,
-      saveEligible: eligible,
-      saveOutcome: outcome,
-      isTestAudio: trackSpec.isTestPlaceholder,
-    );
+    SleepSessionResult resultFor(bool canSave) {
+      final SleepSaveOutcome outcome;
+      if (seconds < kMinValidSleepSeconds) {
+        outcome = SleepSaveOutcome.notQualified;
+      } else if (!canSave) {
+        outcome = SleepSaveOutcome.ineligibleGuestOrRevoked;
+      } else {
+        outcome = SleepSaveOutcome.pendingLocalIntegration;
+      }
+      return SleepSessionResult(
+        sessionId: activeId,
+        trackId: trackSpec.trackId,
+        startAtUtc: startedAt,
+        endedAtUtc: now.isBefore(earliestEnd) ? earliestEnd : now,
+        totalSec: targetSeconds,
+        seconds: seconds,
+        interrupted: endReason == SleepEndReason.interrupted,
+        endReason: endReason,
+        saveEligible: canSave,
+        saveOutcome: outcome,
+        isTestAudio: trackSpec.isTestPlaceholder,
+      );
+    }
+    final result = resultFor(eligible);
 
     _playedMs = clampedMs;
     _buffering = false;
@@ -861,14 +874,22 @@ class SleepAudioController extends ChangeNotifier {
       await _engine.stop(generation: nextGen);
     }
     await clearing;
-    if (_disposed) {
-      return result;
-    }
-    notifyListeners();
     // Sync reads the current token. Never hand a previous account's eligible
     // result to a new session after asynchronous stop/cleanup.
-    if (settleEpoch == _consentEpoch && (!eligible || _hasLiveConsent)) {
+    if (eligible && (_disposed || settleEpoch != _consentEpoch || !_hasLiveConsent)) {
+      final unsaved = resultFor(false);
+      if (!_disposed && identical(_lastResult, result)) {
+        _lastResult = unsaved;
+        _saveEligible = false;
+        notifyListeners();
+      }
+      return unsaved;
+    }
+    if (!_disposed && settleEpoch == _consentEpoch) {
       onSessionSettled?.call(result);
+    }
+    if (!_disposed) {
+      notifyListeners();
     }
     return result;
   }

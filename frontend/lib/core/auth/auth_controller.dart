@@ -223,14 +223,37 @@ class AuthController extends ChangeNotifier {
     return MochiAuthCrypto.sha256Hex('mochi-device:$seed');
   }
 
+  bool _currentConsent(String token, String? accountId, int version) =>
+      !_disposed &&
+      token == _sessionToken &&
+      accountId == _state.accountId &&
+      version == _state.consentVersion;
+
+  static const _superseded =
+      AuthActionOutcome.failure('登录或授权状态已变更，请刷新后重试。');
+
   /// Refreshes confirmed identity, consent, and wardrobe snapshot via `GET /api/v1/me`.
   Future<AuthActionOutcome> refreshMe() async {
     final token = _sessionToken;
     if (!_state.isLoggedIn || token == null || token.isEmpty) {
       return const AuthActionOutcome.failure('当前未登录');
     }
+    final accountId = _state.accountId;
+    final version = _state.consentVersion;
     return _runGuarded(() async {
-      final me = await _gateway.getMe(sessionToken: token);
+      late final MeResponseModel me;
+      try {
+        me = await _gateway.getMe(sessionToken: token);
+      } on MochiApiError {
+        if (!_currentConsent(token, accountId, version)) return _superseded;
+        rethrow;
+      }
+      // A stale GET must never undo a newer grant or purge its offline queue.
+      if (!_currentConsent(token, accountId, version) ||
+          me.accountId != accountId ||
+          me.consent.consentVersion < version) {
+        return _superseded;
+      }
       final prev = _state;
       _state = _state.copyWith(
         isLoggedIn: true,
@@ -243,8 +266,12 @@ class AuthController extends ChangeNotifier {
         wardrobe: me.wardrobe,
       );
       _activePolicyVersion = me.consent.policyVersion;
+      final next = _state;
       await _persistSessionSnapshot();
-      await _dispatchTransition(AuthTransitionReason.profileRefreshed, prev, _state);
+      if (!_currentConsent(token, accountId, next.consentVersion)) {
+        return _superseded;
+      }
+      await _dispatchTransition(AuthTransitionReason.profileRefreshed, prev, next);
       return const AuthActionOutcome.success();
     }, convergeOnSessionInvalid: true);
   }
@@ -679,12 +706,6 @@ class AuthController extends ChangeNotifier {
     }
     final accountId = _state.accountId;
     final expectedVersion = _state.consentVersion;
-    bool stale() =>
-        _disposed ||
-        token != _sessionToken ||
-        accountId != _state.accountId ||
-        expectedVersion != _state.consentVersion;
-    const superseded = AuthActionOutcome.failure('登录或授权状态已变更，请刷新后重试。');
     return _runGuarded(() async {
       final reqId = requestId ??
           MochiAuthCrypto.generateRequestId(
@@ -703,10 +724,14 @@ class AuthController extends ChangeNotifier {
         );
       } on MochiApiError {
         // An expired prior session must never sign out the replacement account.
-        if (stale()) return superseded;
+        if (!_currentConsent(token, accountId, expectedVersion)) {
+          return _superseded;
+        }
         rethrow;
       }
-      if (stale()) return superseded;
+      if (!_currentConsent(token, accountId, expectedVersion)) {
+        return _superseded;
+      }
       final prev = _state;
       _state = _state.copyWith(
         saveEnabled: updated.saveEnabled,
@@ -717,9 +742,8 @@ class AuthController extends ChangeNotifier {
       _activePolicyVersion = updated.policyVersion;
       final next = _state;
       await _persistSessionSnapshot();
-      if (_disposed || token != _sessionToken || accountId != _state.accountId ||
-          updated.consentVersion != _state.consentVersion) {
-        return superseded;
+      if (!_currentConsent(token, accountId, updated.consentVersion)) {
+        return _superseded;
       }
       await _dispatchTransition(AuthTransitionReason.consentUpdated, prev, next);
       return AuthActionOutcome.success(
