@@ -1,0 +1,21 @@
+{
+  "package": "com.mochi.fitsleep.mochi_fit_sleep",
+  "min_sdk": 24,
+  "target_sdk": 35,
+  "debuggable": true,
+  "android_permissions": [
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+    "android.permission.INTERNET",
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.WAKE_LOCK"
+  ],
+  "private_receiver_permission": true,
+  "variant": "debug",
+  "apk_sha256": "3f9f836bb2fe996ba1457e74bb98cac50c3cb2135d0993f2578a254b34e70ab9",
+  "signer": "Android Debug",
+  "signature_valid": true,
+  "test_package_only": true,
+  "production_ready": false,
+  "ok": true
+}
