@@ -1,0 +1,71 @@
+name: iPhone device build bba29a6 (unsigned)
+
+on:
+  push:
+    branches:
+      - codex/ios-device-bba29a6
+    paths:
+      - .github/workflows/ios-device-preview.yml
+
+permissions:
+  contents: read
+
+jobs:
+  device:
+    name: Build for physical iPhone (requires local signing)
+    if: github.repository == 'nieshengkang/mochi-fit-sleep'
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out reviewed develop snapshot
+        uses: actions/checkout@v4
+        with:
+          ref: bba29a6756f93fdca1f965761e09ff0bdfd0e18f
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - name: Compile release code for iPhoneOS
+        working-directory: frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = bba29a6756f93fdca1f965761e09ff0bdfd0e18f
+          flutter --version
+          xcodebuild -version
+          # Use the runner's pub.dev host without changing locked versions or checksums.
+          sed -i '' 's|https://pub.flutter-io.cn|https://pub.dev|g' pubspec.lock
+          flutter pub get --enforce-lockfile
+          flutter build ios --release --no-codesign --no-pub
+      - name: Check the device binary and package the unsigned payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          app=frontend/build/ios/iphoneos/Runner.app
+          test -x "$app/Runner"
+          xcrun lipo "$app/Runner" -verify_arch arm64
+          mkdir -p device/Payload
+          python3 -B -X utf8 e2e/app/inspect_ios.py "$app" --unsigned-ci > device/inspection.json
+          ditto "$app" device/Payload/Runner.app
+          cd device
+          ipa=Mochi-bba29a6-iPhone-UNSIGNED.ipa
+          /usr/bin/zip -qry "$ipa" Payload
+          unzip -tq "$ipa"
+          unzip -Z1 "$ipa" > entries.txt
+          grep -Fx 'Payload/Runner.app/Info.plist' entries.txt
+          grep -Fx 'Payload/Runner.app/Runner' entries.txt
+          shasum -a 256 "$ipa" > SHA256.txt
+          echo 'Unsigned iPhoneOS build. Requires signing and provisioning before installation. No test server configured.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Save unsigned iPhone archive for local signing
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mochi-iPhone-bba29a6-UNSIGNED
+          path: |
+            device/Mochi-bba29a6-iPhone-UNSIGNED.ipa
+            device/SHA256.txt
+            device/inspection.json
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
