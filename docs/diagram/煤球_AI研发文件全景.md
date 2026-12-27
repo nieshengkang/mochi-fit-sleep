@@ -1,16 +1,16 @@
 # 煤球运动睡眠助手 · AI 研发全景中心
 
-自动生成于 2026-12-27 01:25:48（北京时间） · `docs/pr25-26-integration` · `5d3a2d1` · W2 分工开发
+自动生成于 2026-12-27 12:08:05（北京时间） · `docs/pr27-28-integration` · `3ba77c0` · W2 分工开发
 
-[打开交互画布](./%E7%85%A4%E7%90%83_AI%E7%A0%94%E5%8F%91%E6%96%87%E4%BB%B6%E5%85%A8%E6%99%AF.html) · [PR #25](https://github.com/nieshengkang/mochi-fit-sleep/pull/25) · [#25 全量 CI 7/7](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/51977814199) · [PR #26](https://github.com/nieshengkang/mochi-fit-sleep/pull/26) · [合并后全量 CI 通过（7/7）](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/51978656718) · [合并记录与验收边界](../../planning/progress/2026-12-27/PR-25-26/README.md) · [交接提示词](../../planning/progress/2026-12-27/PR-25-26/AGENT_HANDOFF.md)
+[打开交互画布](./%E7%85%A4%E7%90%83_AI%E7%A0%94%E5%8F%91%E6%96%87%E4%BB%B6%E5%85%A8%E6%99%AF.html) · [PR #27](https://github.com/nieshengkang/mochi-fit-sleep/pull/27) · [#27 全量 CI 7/7](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/52050971446) · [PR #28](https://github.com/nieshengkang/mochi-fit-sleep/pull/28) · [合并后全量 CI 通过（7/7）](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/52053928710) · [合并记录与验收边界](../../planning/progress/2026-12-27/PR-27-28/README.md) · [交接提示词](../../planning/progress/2026-12-27/PR-27-28/AGENT_HANDOFF.md)
 
 **W2 分工开发** · 已完成 11 · 评审中 2 · 受阻 2 · 候选待排 1
 
 ## 远端分支状态
 
-- **develop**：`5d3a2d1` · CI `success` · 主台账完成 11 / 15
+- **develop**：`3ba77c0` · CI `success` · 主台账完成 11 / 15
 - **main**：`257d60b` · CI `success` · 标签 `—` · 主台账完成 0 / 0
-- 分支差异：develop 独有 `89` 提交，main 独有 `0` 提交
+- 分支差异：develop 独有 `99` 提交，main 独有 `0` 提交
 
 正式任务 15 项，含候选共 16 项，完成 11/16（68.8%）。APP-08 和 APP-16 仍待真机与外部验收。APP-05/06 受 GH 阻断，APP-15 保留候选。
 
@@ -31,7 +31,7 @@
 - D00 · PARTIAL · 已确认 Flutter、FastAPI、MySQL 与 FULL 治理。生产容量仍待验证。
 - Q01 · OPEN · 双端真机待验收 15/30/60 分钟锁屏、末段渐弱、来电与拔耳机中断。
 - Q02 · OPEN · 法务仍需定稿运营主体、协议、隐私条款与注销时限。
-- Q03 · OPEN · #25 已验证隔离发信和注销重试。真实登录、设备重启和跨端回归仍待验收。
+- Q03 · OPEN · #28 已验证并发撤回、改密和换号迟到回执。平台联调、设备重启和实机仍待验收。
 - Q04 · PARTIAL · 已实现晨记编辑起床日锁定、超过 16 小时非阻断提醒和七日趋势，待真机复核。
 - Q05 · OPEN · 周双用率、次晨记录率及离线回补和删除重算口径待批准。
 - Q06 · OPEN · 双端测试包已扫描。系统下限、读屏、安全存储和正式签名仍待验收。
@@ -76,7 +76,7 @@
 
 ## 文件索引
 
-共收录 479 份文件（已排除敏感配置、密钥、构建产物与安装包）。
+共收录 483 份文件（已排除敏感配置、密钥、构建产物与安装包）。
 
 ### 1 产品需求与基线
 
@@ -254,11 +254,11 @@ WORK_STATE / 台账 / 阻断
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [WORK_STATE.md](../../WORK_STATE.md) | Work State · 煤球运动睡眠助手（文档） | 2026-12-27 01:25:28 |
+| [WORK_STATE.md](../../WORK_STATE.md) | Work State · 煤球运动睡眠助手（文档） | 2026-12-27 12:06:48 |
 | [planning/AI_TEAM_OPERATING_MODEL.md](../../planning/AI_TEAM_OPERATING_MODEL.md) | AI Team Operating Model（文档） | 2026-12-24 21:41:45 |
 | [planning/BLOCKED_QUEUE.md](../../planning/BLOCKED_QUEUE.md) | 阻断队列（文档） | 2026-12-26 22:44:24 |
-| [planning/ISSUE_CATALOG.csv](../../planning/ISSUE_CATALOG.csv) | 任务主台账（台账/表格） | 2026-12-27 01:25:28 |
-| [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) | 待决事项（文档） | 2026-12-27 01:25:28 |
+| [planning/ISSUE_CATALOG.csv](../../planning/ISSUE_CATALOG.csv) | 任务主台账（台账/表格） | 2026-12-27 12:06:48 |
+| [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) | 待决事项（文档） | 2026-12-27 12:06:48 |
 | [planning/history/.gitkeep](../../planning/history/.gitkeep) | .gitkeep（文件） | 2026-12-24 21:41:45 |
 | [planning/history/WORK_STATE-2026-12-17-v1.0.md](../../planning/history/WORK_STATE-2026-12-17-v1.0.md) | Work State（文档） | 2026-12-24 21:41:45 |
 | [planning/issues/.gitkeep](../../planning/issues/.gitkeep) | .gitkeep（文件） | 2026-12-24 21:41:45 |
@@ -303,7 +303,7 @@ FastAPI / SQLAlchemy / Alembic
 | [backend/alembic/versions/0003_journals.py](../../backend/alembic/versions/0003_journals.py) | APP-13 morning journals table with generated act（迁移） | 2026-12-24 21:41:44 |
 | [backend/app/__init__.py](../../backend/app/__init__.py) | Minimal isolated backend scaffold package for mo（服务端） | 2026-12-24 21:41:44 |
 | [backend/app/activity_service.py](../../backend/app/activity_service.py) | Domain service for APP-11: workouts, sleep sessi（服务端） | 2026-12-24 21:41:44 |
-| [backend/app/auth_service.py](../../backend/app/auth_service.py) | Domain service for APP-09: auth, sessions, conse（服务端） | 2026-12-27 00:49:25 |
+| [backend/app/auth_service.py](../../backend/app/auth_service.py) | Domain service for APP-09: auth, sessions, conse（服务端） | 2026-12-27 12:00:37 |
 | [backend/app/config.py](../../backend/app/config.py) | Fail-closed configuration for the isolated mochi（服务端） | 2026-12-27 00:49:25 |
 | [backend/app/db.py](../../backend/app/db.py) | Synchronous SQLAlchemy 2 engine and session help（服务端） | 2026-12-27 00:49:25 |
 | [backend/app/deletion_worker.py](../../backend/app/deletion_worker.py) | Internal deletion rehearsal. No HTTP endpoint, s（服务端） | 2026-12-27 00:49:25 |
@@ -414,23 +414,23 @@ Flutter / Android / iOS
 | [frontend/ios/Runner/SceneDelegate.swift](../../frontend/ios/Runner/SceneDelegate.swift) | SceneDelegate.swift（原生桥接） | 2026-12-24 21:41:45 |
 | [frontend/ios/RunnerTests/RunnerTests.swift](../../frontend/ios/RunnerTests/RunnerTests.swift) | RunnerTests.swift（原生桥接） | 2026-12-24 21:41:45 |
 | [frontend/lib/app/mochi_app.dart](../../frontend/lib/app/mochi_app.dart) | MainTab（客户端/Dart） | 2026-12-26 20:06:19 |
-| [frontend/lib/core/audio/sleep_audio_controller.dart](../../frontend/lib/core/audio/sleep_audio_controller.dart) | SleepAudioController（客户端/Dart） | 2026-12-26 22:35:53 |
+| [frontend/lib/core/audio/sleep_audio_controller.dart](../../frontend/lib/core/audio/sleep_audio_controller.dart) | SleepAudioController（客户端/Dart） | 2026-12-27 12:00:37 |
 | [frontend/lib/core/audio/sleep_audio_engine.dart](../../frontend/lib/core/audio/sleep_audio_engine.dart) | SleepEngineEventType（客户端/Dart） | 2026-12-26 20:06:19 |
 | [frontend/lib/core/audio/sleep_audio_models.dart](../../frontend/lib/core/audio/sleep_audio_models.dart) | SleepTrackSourceKind（客户端/Dart） | 2026-12-26 20:06:19 |
-| [frontend/lib/core/auth/auth_controller.dart](../../frontend/lib/core/auth/auth_controller.dart) | AuthTransitionReason（客户端/Dart） | 2026-12-26 22:35:53 |
+| [frontend/lib/core/auth/auth_controller.dart](../../frontend/lib/core/auth/auth_controller.dart) | AuthTransitionReason（客户端/Dart） | 2026-12-27 12:00:37 |
 | [frontend/lib/core/auth/auth_models.dart](../../frontend/lib/core/auth/auth_models.dart) | MochiApiConfig（客户端/Dart） | 2026-12-27 00:49:25 |
 | [frontend/lib/core/auth/auth_platform_bridge.dart](../../frontend/lib/core/auth/auth_platform_bridge.dart) | AppleSignInBridgeResult（客户端/Dart） | 2026-12-24 21:41:45 |
 | [frontend/lib/core/auth/auth_secure_store.dart](../../frontend/lib/core/auth/auth_secure_store.dart) | AuthSecureStore（客户端/Dart） | 2026-12-24 21:41:45 |
 | [frontend/lib/core/auth/mochi_auth_gateway.dart](../../frontend/lib/core/auth/mochi_auth_gateway.dart) | MochiAuthGateway（客户端/Dart） | 2026-12-27 00:49:25 |
 | [frontend/lib/core/auth/mochi_sha256.dart](../../frontend/lib/core/auth/mochi_sha256.dart) | MochiAuthCrypto（客户端/Dart） | 2026-12-24 21:41:45 |
-| [frontend/lib/core/journal/journal_controller.dart](../../frontend/lib/core/journal/journal_controller.dart) | JournalController（客户端/Dart） | 2026-12-24 21:41:45 |
+| [frontend/lib/core/journal/journal_controller.dart](../../frontend/lib/core/journal/journal_controller.dart) | JournalController（客户端/Dart） | 2026-12-27 12:00:37 |
 | [frontend/lib/core/journal/journal_models.dart](../../frontend/lib/core/journal/journal_models.dart) | JournalMood（客户端/Dart） | 2026-12-24 21:41:45 |
 | [frontend/lib/core/journal/mochi_journal_gateway.dart](../../frontend/lib/core/journal/mochi_journal_gateway.dart) | MochiJournalGateway（客户端/Dart） | 2026-12-27 00:49:25 |
-| [frontend/lib/core/session/session_auth_state.dart](../../frontend/lib/core/session/session_auth_state.dart) | ConsentSnapshotModel（客户端/Dart） | 2026-12-24 21:41:45 |
+| [frontend/lib/core/session/session_auth_state.dart](../../frontend/lib/core/session/session_auth_state.dart) | ConsentSnapshotModel（客户端/Dart） | 2026-12-27 12:00:37 |
 | [frontend/lib/core/storage/local_kv_store.dart](../../frontend/lib/core/storage/local_kv_store.dart) | DeviceStoreException（客户端/Dart） | 2026-12-26 20:06:19 |
 | [frontend/lib/core/sync/mochi_records_gateway.dart](../../frontend/lib/core/sync/mochi_records_gateway.dart) | MochiRecordsGateway（客户端/Dart） | 2026-12-27 00:49:25 |
 | [frontend/lib/core/sync/records_models.dart](../../frontend/lib/core/sync/records_models.dart) | WorkoutEndReason（客户端/Dart） | 2026-12-24 21:41:45 |
-| [frontend/lib/core/sync/records_sync_controller.dart](../../frontend/lib/core/sync/records_sync_controller.dart) | RecordsSyncController（客户端/Dart） | 2026-12-26 22:35:53 |
+| [frontend/lib/core/sync/records_sync_controller.dart](../../frontend/lib/core/sync/records_sync_controller.dart) | RecordsSyncController（客户端/Dart） | 2026-12-27 12:00:37 |
 | [frontend/lib/core/theme/mochi_theme.dart](../../frontend/lib/core/theme/mochi_theme.dart) | MochiThemeTokens（客户端/Dart） | 2026-12-24 21:41:45 |
 | [frontend/lib/core/theme/theme_controller.dart](../../frontend/lib/core/theme/theme_controller.dart) | ThemePreference（客户端/Dart） | 2026-12-24 21:41:45 |
 | [frontend/lib/core/time/beijing_clock.dart](../../frontend/lib/core/time/beijing_clock.dart) | AppClock（客户端/Dart） | 2026-12-24 21:41:45 |
@@ -455,7 +455,7 @@ Flutter / Android / iOS
 | [frontend/lib/features/theme/theme_mode_sheet.dart](../../frontend/lib/features/theme/theme_mode_sheet.dart) | _ThemeOptionTile（客户端/Dart） | 2026-12-24 21:41:45 |
 | [frontend/lib/features/wardrobe/wardrobe_preview_page.dart](../../frontend/lib/features/wardrobe/wardrobe_preview_page.dart) | _OutfitPreviewItem（客户端/Dart） | 2026-12-24 21:41:45 |
 | [frontend/lib/features/workout/sport_timer_page.dart](../../frontend/lib/features/workout/sport_timer_page.dart) | SportTimerPage（客户端/Dart） | 2026-12-26 20:06:19 |
-| [frontend/lib/features/workout/workout_controller.dart](../../frontend/lib/features/workout/workout_controller.dart) | WorkoutController（客户端/Dart） | 2026-12-26 20:06:19 |
+| [frontend/lib/features/workout/workout_controller.dart](../../frontend/lib/features/workout/workout_controller.dart) | WorkoutController（客户端/Dart） | 2026-12-27 12:00:37 |
 | [frontend/lib/features/workout/workout_models.dart](../../frontend/lib/features/workout/workout_models.dart) | WorkoutType（客户端/Dart） | 2026-12-26 20:06:19 |
 | [frontend/lib/main.dart](../../frontend/lib/main.dart) | main.dart（客户端/Dart） | 2026-12-24 21:41:45 |
 
@@ -467,9 +467,9 @@ Flutter / Android / iOS
 |---|---|---|
 | [backend/tests/__init__.py](../../backend/tests/__init__.py) | Isolated backend scaffold test package.（测试） | 2026-12-24 21:41:45 |
 | [backend/tests/conftest.py](../../backend/tests/conftest.py) | Isolated MySQL 8.4 fixtures for APP-02 integrati（测试） | 2026-12-24 21:41:45 |
-| [backend/tests/test_activity_wardrobe_app11.py](../../backend/tests/test_activity_wardrobe_app11.py) | Integration, boundary, and dual-connection MySQL（测试） | 2026-12-24 21:41:45 |
+| [backend/tests/test_activity_wardrobe_app11.py](../../backend/tests/test_activity_wardrobe_app11.py) | Integration, boundary, and dual-connection MySQL（测试） | 2026-12-27 12:00:37 |
 | [backend/tests/test_app_scaffold.py](../../backend/tests/test_app_scaffold.py) | Integration and contract boundary tests for APP-（测试） | 2026-12-24 21:41:45 |
-| [backend/tests/test_auth_consent_app09.py](../../backend/tests/test_auth_consent_app09.py) | Integration & concurrency tests for APP-09 auth,（测试） | 2026-12-24 21:41:45 |
+| [backend/tests/test_auth_consent_app09.py](../../backend/tests/test_auth_consent_app09.py) | Integration & concurrency tests for APP-09 auth,（测试） | 2026-12-27 12:00:37 |
 | [backend/tests/test_deletion_worker.py](../../backend/tests/test_deletion_worker.py) | Rehearse real accepted requests against disposab（测试） | 2026-12-27 00:49:25 |
 | [backend/tests/test_journals_review_app13.py](../../backend/tests/test_journals_review_app13.py) | Integration, boundary, and dual-connection MySQL（测试） | 2026-12-24 21:41:45 |
 | [backend/tests/test_privacy_logging.py](../../backend/tests/test_privacy_logging.py) | Privacy regression tests for diagnostics, format（测试） | 2026-12-27 00:49:25 |
@@ -479,11 +479,11 @@ Flutter / Android / iOS
 | [e2e/app/check_audio_source.py](../../e2e/app/check_audio_source.py) | Offline preflight for a proposed mono PCM loop. （测试） | 2026-12-27 00:49:25 |
 | [e2e/app/inspect_apk.py](../../e2e/app/inspect_apk.py) | APP-16: inspect a built Android test APK. Never （测试） | 2026-12-27 00:49:25 |
 | [e2e/app/inspect_ios.py](../../e2e/app/inspect_ios.py) | APP-16: inspect an unpacked Flutter device build（测试） | 2026-12-26 22:35:53 |
-| [e2e/app/live_gateways.dart](../../e2e/app/live_gateways.dart) | live_gateways.dart（测试） | 2026-12-26 20:06:38 |
-| [e2e/app/live_queue_test.dart](../../e2e/app/live_queue_test.dart) | _Clock（测试） | 2026-12-26 22:35:53 |
+| [e2e/app/live_gateways.dart](../../e2e/app/live_gateways.dart) | live_gateways.dart（测试） | 2026-12-27 12:00:37 |
+| [e2e/app/live_queue_test.dart](../../e2e/app/live_queue_test.dart) | _Clock（测试） | 2026-12-27 12:00:37 |
 | [e2e/app/recovery_drill.py](../../e2e/app/recovery_drill.py) | Bounded synthetic load and in-memory restore che（测试） | 2026-12-27 00:49:25 |
 | [e2e/app/test_audio_source.py](../../e2e/app/test_audio_source.py) | test_audio_source.py（测试） | 2026-12-27 00:49:25 |
-| [e2e/app/test_dual_account_e2e.py](../../e2e/app/test_dual_account_e2e.py) | APP-16: Isolated MySQL 8.4 migration rollback dr（测试） | 2026-12-27 00:49:25 |
+| [e2e/app/test_dual_account_e2e.py](../../e2e/app/test_dual_account_e2e.py) | APP-16: Isolated MySQL 8.4 migration rollback dr（测试） | 2026-12-27 12:00:37 |
 | [e2e/app/test_inspect_apk.py](../../e2e/app/test_inspect_apk.py) | APP-16 negative fixtures. Run via python -B -m u（测试） | 2026-12-27 00:49:25 |
 | [e2e/app/test_inspect_ios.py](../../e2e/app/test_inspect_ios.py) | Synthetic bundle fixtures exercise the scanner, （测试） | 2026-12-26 22:35:53 |
 | [e2e/app/verify_contracts_and_release.py](../../e2e/app/verify_contracts_and_release.py) | APP-16: OpenAPI 3.1 <-> FastAPI route parity, fa（测试） | 2026-12-24 21:41:45 |
@@ -504,20 +504,20 @@ Flutter / Android / iOS
 | [e2e/gates/check_architecture_and_isolation.py](../../e2e/gates/check_architecture_and_isolation.py) | Architecture boundary, release isolation, and Op（测试） | 2026-12-24 21:41:45 |
 | [e2e/gates/policy.json](../../e2e/gates/policy.json) | policy.json（测试） | 2026-12-24 21:41:45 |
 | [e2e/gates/test_gates.py](../../e2e/gates/test_gates.py) | Positive and independent negative tests for APP-（测试） | 2026-12-24 21:41:45 |
-| [frontend/test/auth_controller_test.dart](../../frontend/test/auth_controller_test.dart) | auth_controller_test.dart（测试） | 2026-12-24 21:41:45 |
+| [frontend/test/auth_controller_test.dart](../../frontend/test/auth_controller_test.dart) | auth_controller_test.dart（测试） | 2026-12-27 12:00:37 |
 | [frontend/test/auth_http_gateway_and_crypto_test.dart](../../frontend/test/auth_http_gateway_and_crypto_test.dart) | auth_http_gateway_and_crypto_test.dart（测试） | 2026-12-27 00:49:25 |
 | [frontend/test/auth_ui_widget_test.dart](../../frontend/test/auth_ui_widget_test.dart) | auth_ui_widget_test.dart（测试） | 2026-12-24 21:41:45 |
 | [frontend/test/beijing_clock_and_home_slot_test.dart](../../frontend/test/beijing_clock_and_home_slot_test.dart) | beijing_clock_and_home_slot_test.dart（测试） | 2026-12-24 21:41:45 |
 | [frontend/test/guest_layout_matrix_test.dart](../../frontend/test/guest_layout_matrix_test.dart) | guest_layout_matrix_test.dart（测试） | 2026-12-27 00:49:25 |
 | [frontend/test/helpers/fake_clock.dart](../../frontend/test/helpers/fake_clock.dart) | FakeAppClock（测试） | 2026-12-24 21:41:45 |
 | [frontend/test/helpers/fake_sleep_audio_engine.dart](../../frontend/test/helpers/fake_sleep_audio_engine.dart) | FakeSleepAudioEngine（测试） | 2026-12-24 21:41:45 |
-| [frontend/test/helpers/stub_auth_gateway.dart](../../frontend/test/helpers/stub_auth_gateway.dart) | StubAuthPlatformBridge（测试） | 2026-12-24 21:41:45 |
-| [frontend/test/helpers/stub_journal_gateway.dart](../../frontend/test/helpers/stub_journal_gateway.dart) | StubMochiJournalGateway（测试） | 2026-12-24 21:41:45 |
+| [frontend/test/helpers/stub_auth_gateway.dart](../../frontend/test/helpers/stub_auth_gateway.dart) | StubAuthPlatformBridge（测试） | 2026-12-27 12:00:37 |
+| [frontend/test/helpers/stub_journal_gateway.dart](../../frontend/test/helpers/stub_journal_gateway.dart) | StubMochiJournalGateway（测试） | 2026-12-27 12:00:37 |
 | [frontend/test/helpers/stub_records_gateway.dart](../../frontend/test/helpers/stub_records_gateway.dart) | _StoredWorkout（测试） | 2026-12-24 21:41:45 |
-| [frontend/test/journal_controller_test.dart](../../frontend/test/journal_controller_test.dart) | journal_controller_test.dart（测试） | 2026-12-24 21:41:45 |
+| [frontend/test/journal_controller_test.dart](../../frontend/test/journal_controller_test.dart) | journal_controller_test.dart（测试） | 2026-12-27 12:00:37 |
 | [frontend/test/journal_ui_widget_test.dart](../../frontend/test/journal_ui_widget_test.dart) | journal_ui_widget_test.dart（测试） | 2026-12-24 21:41:45 |
 | [frontend/test/records_consent_recovery_test.dart](../../frontend/test/records_consent_recovery_test.dart) | _QueueStore（测试） | 2026-12-26 22:35:53 |
-| [frontend/test/records_queue_isolation_test.dart](../../frontend/test/records_queue_isolation_test.dart) | _SlowQueueStore（测试） | 2026-12-26 20:06:19 |
+| [frontend/test/records_queue_isolation_test.dart](../../frontend/test/records_queue_isolation_test.dart) | _SlowQueueStore（测试） | 2026-12-27 12:00:37 |
 | [frontend/test/records_sync_controller_test.dart](../../frontend/test/records_sync_controller_test.dart) | records_sync_controller_test.dart（测试） | 2026-12-26 22:35:53 |
 | [frontend/test/records_ui_widget_test.dart](../../frontend/test/records_ui_widget_test.dart) | records_ui_widget_test.dart（测试） | 2026-12-24 21:41:45 |
 | [frontend/test/shared_storage_test.dart](../../frontend/test/shared_storage_test.dart) | shared_storage_test.dart（测试） | 2026-12-26 20:06:19 |
@@ -527,7 +527,7 @@ Flutter / Android / iOS
 | [frontend/test/theme_controller_test.dart](../../frontend/test/theme_controller_test.dart) | theme_controller_test.dart（测试） | 2026-12-24 21:41:45 |
 | [frontend/test/widget_test.dart](../../frontend/test/widget_test.dart) | widget_test.dart（测试） | 2026-12-24 21:41:45 |
 | [frontend/test/workout_controller_test.dart](../../frontend/test/workout_controller_test.dart) | workout_controller_test.dart（测试） | 2026-12-24 21:41:45 |
-| [frontend/test/workout_settlement_test.dart](../../frontend/test/workout_settlement_test.dart) | workout_settlement_test.dart（测试） | 2026-12-26 20:06:19 |
+| [frontend/test/workout_settlement_test.dart](../../frontend/test/workout_settlement_test.dart) | workout_settlement_test.dart（测试） | 2026-12-27 12:00:37 |
 
 ### 10 CI 与预览流水线
 
@@ -573,7 +573,9 @@ GitHub Actions / iOS 预览
 | [planning/progress/2026-12-26/PR-23/README.md](../../planning/progress/2026-12-26/PR-23/README.md) | PR #23 合并与全量 CI 记录（验收证据） | 2026-12-26 22:44:22 |
 | [planning/progress/2026-12-26/PR-24/README.md](../../planning/progress/2026-12-26/PR-24/README.md) | PR #24 合并与四批次验证记录（验收证据） | 2026-12-27 00:55:43 |
 | [planning/progress/2026-12-26/release-readiness/README.md](../../planning/progress/2026-12-26/release-readiness/README.md) | V1 四批次隔离验证（验收证据） | 2026-12-27 00:49:25 |
-| [planning/progress/2026-12-27/PR-25-26/README.md](../../planning/progress/2026-12-27/PR-25-26/README.md) | PR #25 和 #26 顺序合并与验收边界（验收证据） | 2026-12-27 01:25:28 |
+| [planning/progress/2026-12-27/PR-25-26/README.md](../../planning/progress/2026-12-27/PR-25-26/README.md) | PR #25 和 #26 顺序合并与验收边界（验收证据） | 2026-12-27 11:31:13 |
+| [planning/progress/2026-12-27/PR-27-28/README.md](../../planning/progress/2026-12-27/PR-27-28/README.md) | PR #27 与 #28 顺序合并记录（验收证据） | 2026-12-27 12:06:48 |
+| [planning/progress/2026-12-27/session-integrity/README.md](../../planning/progress/2026-12-27/session-integrity/README.md) | APP-16 · 账号会话与并发写入回归（验收证据） | 2026-12-27 12:00:37 |
 | [planning/progress/README.md](../../planning/progress/README.md) | planning/progress — 真实验收证据归档目录（验收证据） | 2026-12-24 21:41:45 |
 
 ### 12 过程资料与演示
@@ -583,8 +585,8 @@ GitHub Actions / iOS 预览
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
 | [backend/.dockerignore](../../backend/.dockerignore) | .dockerignore（文件） | 2026-12-27 00:49:25 |
-| [backend/DELETION_REHEARSAL.md](../../backend/DELETION_REHEARSAL.md) | 隔离库注销演练与日志复核（文档） | 2026-12-27 00:49:25 |
-| [backend/PROVIDERS.md](../../backend/PROVIDERS.md) | APP-09 · 微信、Apple 与邮件通道（文档） | 2026-12-27 00:49:25 |
+| [backend/DELETION_REHEARSAL.md](../../backend/DELETION_REHEARSAL.md) | 隔离库注销演练与日志复核（文档） | 2026-12-27 12:00:37 |
+| [backend/PROVIDERS.md](../../backend/PROVIDERS.md) | APP-09 · 微信、Apple 与邮件通道（文档） | 2026-12-27 12:00:37 |
 | [docs/README.md](../../docs/README.md) | 文档目录与权威层级（文档） | 2026-12-24 21:41:45 |
 | [frontend/.metadata](../../frontend/.metadata) | .metadata（文件） | 2026-12-24 21:41:45 |
 | [planning/DAILY_STATUS_PROMPT.md](../../planning/DAILY_STATUS_PROMPT.md) | DAILY_STATUS_PROMPT（文档） | 2026-12-24 21:41:45 |
@@ -639,4 +641,6 @@ GitHub Actions / iOS 预览
 | [planning/progress/2026-12-26/PR-23/AGENT_HANDOFF.md](../../planning/progress/2026-12-26/PR-23/AGENT_HANDOFF.md) | 煤球运动睡眠助手 · PR #23 合入后的接续提示词（过程资料） | 2026-12-26 22:44:23 |
 | [planning/progress/2026-12-26/PR-24/AGENT_HANDOFF.md](../../planning/progress/2026-12-26/PR-24/AGENT_HANDOFF.md) | 煤球运动睡眠助手 · 四批次后接续提示词（过程资料） | 2026-12-27 00:55:43 |
 | [planning/progress/2026-12-26/release-readiness/operations.json](../../planning/progress/2026-12-26/release-readiness/operations.json) | operations.json（过程资料） | 2026-12-27 00:49:25 |
-| [planning/progress/2026-12-27/PR-25-26/AGENT_HANDOFF.md](../../planning/progress/2026-12-27/PR-25-26/AGENT_HANDOFF.md) | 煤球运动睡眠助手 · 合并 #25 和 #26 后的接续提示词（过程资料） | 2026-12-27 01:25:28 |
+| [planning/progress/2026-12-27/PR-25-26/AGENT_HANDOFF.md](../../planning/progress/2026-12-27/PR-25-26/AGENT_HANDOFF.md) | 煤球运动睡眠助手 · 合并 #25 和 #26 后的接续提示词（过程资料） | 2026-12-27 11:31:13 |
+| [planning/progress/2026-12-27/PR-27-28/AGENT_HANDOFF.md](../../planning/progress/2026-12-27/PR-27-28/AGENT_HANDOFF.md) | 煤球运动睡眠助手 · 合并 #27 和 #28 后的接续提示词（过程资料） | 2026-12-27 12:06:48 |
+| [planning/progress/2026-12-27/session-integrity/operations.json](../../planning/progress/2026-12-27/session-integrity/operations.json) | operations.json（过程资料） | 2026-12-27 12:00:37 |
