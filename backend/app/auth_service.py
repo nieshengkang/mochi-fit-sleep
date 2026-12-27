@@ -290,7 +290,7 @@ class AuthConsentService:
         )
 
     def _lock_consent_and_account(
-        self, db: Session, account_id: str
+        self, db: Session, account_id: str, *, for_password_login: bool = False
     ) -> tuple[AccountConsent, Account]:
         # Fixed lock order per Schema §1.4: account_consents -> accounts / business rows.
         consent = db.execute(
@@ -302,6 +302,8 @@ class AuthConsentService:
             select(Account).where(Account.account_id == account_id).with_for_update()
         ).scalar_one_or_none()
         if consent is None or account is None:
+            if for_password_login:
+                raise ApiError(401, "AUTH_INVALID_CREDENTIALS", "Invalid username or password.")
             raise ApiError(401, "SESSION_INVALID", "Account session is no longer valid.")
         return consent, account
 
@@ -341,26 +343,39 @@ class AuthConsentService:
         return str(account.account_id)
 
     def lock_session_consent_account(
-        self, db: Session, raw_token: str
+        self, db: Session, raw_token: str, *, for_logout: bool = False
     ) -> tuple[AccountConsent, Account, AccountSession]:
         """Lock rows in fixed order: account_consents -> accounts -> account_sessions."""
-        session_row = self._resolve_session_row(db, raw_token)
+        # This must be the first DB access in the write transaction. A repeatable-read
+        # snapshot from the token lookup could hide a replay committed during the
+        # consent lock wait. Serialize account writes on consent as before, and let
+        # subsequent reads see the winner without gap-locking absent request IDs.
+        db.connection(execution_options={"isolation_level": "READ COMMITTED"})
+        session_row = self._resolve_session_row(db, raw_token, allow_revoked=for_logout)
         account_id = str(session_row.account_id)
         consent, account = self._lock_consent_and_account(db, account_id)
+        fresh_session = self._lock_session(db, str(session_row.session_id), allow_revoked=for_logout)
+        if not for_logout and str(account.status) != "active":
+            raise ApiError(409, "ACCOUNT_DELETING", "Account is deleting or deleted.")
+        return consent, account, fresh_session
+
+    def _lock_session(
+        self, db: Session, session_id: str, *, allow_revoked: bool = False
+    ) -> AccountSession:
         fresh_session = db.execute(
             select(AccountSession)
-            .where(AccountSession.session_id == session_row.session_id)
+            .where(AccountSession.session_id == session_id)
             .with_for_update()
+            # A locking read alone does not refresh an already loaded ORM object.
+            .execution_options(populate_existing=True)
         ).scalar_one_or_none()
         if (
             fresh_session is None
-            or fresh_session.revoked_at_ms is not None
+            or (not allow_revoked and fresh_session.revoked_at_ms is not None)
             or int(fresh_session.expires_at_ms) <= utc_now_ms()
         ):
             raise ApiError(401, "SESSION_INVALID", "Session token has been revoked or expired.")
-        if str(account.status) != "active":
-            raise ApiError(409, "ACCOUNT_DELETING", "Account is deleting or deleted.")
-        return consent, account, fresh_session
+        return fresh_session
 
     def check_idempotency(
         self, db: Session, account_id: str, operation_type: str, request_id: str, payload_hash: str
@@ -408,10 +423,9 @@ class AuthConsentService:
 
     def logout(self, db: Session, raw_token: str, request_id: str) -> tuple[int, dict[str, Any]]:
         with db.begin():
-            session_row = self._resolve_session_row(db, raw_token, allow_revoked=True)
+            _, _, session_row = self.lock_session_consent_account(db, raw_token, for_logout=True)
             account_id = str(session_row.account_id)
             payload_hash = canonical_payload_sha256({"sessionId": str(session_row.session_id)})
-            self._lock_consent_and_account(db, account_id)
             replay = self._check_idempotency(db, account_id, "auth.logout", request_id, payload_hash)
             if replay is not None:
                 return replay
@@ -451,19 +465,8 @@ class AuthConsentService:
             }
         )
         with db.begin():
-            session_row = self._resolve_session_row(db, raw_token)
-            account_id = str(session_row.account_id)
-            consent, account = self._lock_consent_and_account(db, account_id)
-            # Re-verify session under transaction so concurrent logout/deletion wins cleanly.
-            fresh_session = db.execute(
-                select(AccountSession)
-                .where(AccountSession.session_id == session_row.session_id)
-                .with_for_update()
-            ).scalar_one_or_none()
-            if fresh_session is None or fresh_session.revoked_at_ms is not None:
-                raise ApiError(401, "SESSION_INVALID", "Session token has been revoked.")
-            if str(account.status) != "active":
-                raise ApiError(409, "ACCOUNT_DELETING", "Account is deleting or deleted.")
+            consent, account, _ = self.lock_session_consent_account(db, raw_token)
+            account_id = str(account.account_id)
 
             replay = self._check_idempotency(
                 db, account_id, "consent.update", request_id, payload_hash
@@ -515,18 +518,8 @@ class AuthConsentService:
             {"confirmText": "DELETE", "policyVersion": normalized_policy}
         )
         with db.begin():
-            session_row = self._resolve_session_row(db, raw_token)
-            account_id = str(session_row.account_id)
-            _, account = self._lock_consent_and_account(db, account_id)
-            fresh_session = db.execute(
-                select(AccountSession)
-                .where(AccountSession.session_id == session_row.session_id)
-                .with_for_update()
-            ).scalar_one_or_none()
-            if fresh_session is None or fresh_session.revoked_at_ms is not None:
-                raise ApiError(401, "SESSION_INVALID", "Session token has been revoked.")
-            if str(account.status) != "active":
-                raise ApiError(409, "ACCOUNT_DELETING", "Account deletion already requested.")
+            _, account, _ = self.lock_session_consent_account(db, raw_token)
+            account_id = str(account.account_id)
 
             now_ms = utc_now_ms()
             sla_deadline_ms = add_business_days_ms(
@@ -687,18 +680,22 @@ class AuthConsentService:
         deferred_error: ApiError | None = None
         response_body: dict[str, Any] | None = None
         with db.begin():
-            now_ms = utc_now_ms()
+            _, account = self._lock_consent_and_account(db, cred_account_id, for_password_login=True)
             locked_cred = db.execute(
                 select(AccountCredential)
                 .where(AccountCredential.account_id == cred_account_id)
                 .with_for_update()
-            ).scalar_one()
-            account = db.execute(
-                select(Account)
-                .where(Account.account_id == locked_cred.account_id)
-                .with_for_update()
-            ).scalar_one()
+                .execution_options(populate_existing=True)
+            ).scalar_one_or_none()
+            if (
+                locked_cred is None
+                or not constant_time_equal(str(locked_cred.password_hash), cred_password_hash)
+            ):
+                # Argon2 ran outside this transaction. Never apply its result to
+                # a removed or superseded credential, including failed attempts.
+                raise ApiError(401, "AUTH_INVALID_CREDENTIALS", "Invalid username or password.")
 
+            now_ms = utc_now_ms()
             if locked_cred.locked_until_ms is not None and int(locked_cred.locked_until_ms) > now_ms:
                 raise ApiError(
                     429,
@@ -775,11 +772,7 @@ class AuthConsentService:
         )
         with db.begin():
             _, locked_account = self._lock_consent_and_account(db, account_id)
-            fresh_session = db.execute(
-                select(AccountSession).where(AccountSession.session_id == session_id)
-            ).scalar_one_or_none()
-            if fresh_session is None or fresh_session.revoked_at_ms is not None:
-                raise ApiError(401, "SESSION_INVALID", "Session token has been revoked.")
+            self._lock_session(db, session_id)
             if str(locked_account.status) != "active":
                 raise ApiError(409, "ACCOUNT_DELETING", "Account is deleting or deleted.")
 
@@ -827,11 +820,7 @@ class AuthConsentService:
 
         with db.begin():
             _, locked_account = self._lock_consent_and_account(db, account_id)
-            fresh_session = db.execute(
-                select(AccountSession).where(AccountSession.session_id == session_id)
-            ).scalar_one_or_none()
-            if fresh_session is None or fresh_session.revoked_at_ms is not None:
-                raise ApiError(401, "SESSION_INVALID", "Session token has been revoked.")
+            self._lock_session(db, session_id)
             if str(locked_account.status) != "active":
                 raise ApiError(409, "ACCOUNT_DELETING", "Account is deleting or deleted.")
 
