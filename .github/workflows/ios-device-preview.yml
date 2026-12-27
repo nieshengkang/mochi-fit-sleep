@@ -14,7 +14,7 @@ jobs:
   device:
     name: Build for physical iPhone (requires local signing)
     if: github.repository == 'nieshengkang/mochi-fit-sleep'
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 35
     steps:
       - name: Check out reviewed develop snapshot
