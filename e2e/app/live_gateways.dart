@@ -242,6 +242,58 @@ Future<void> main(List<String> args) async {
       'other session retained',
     );
     passed.add('DART-revocation');
+    // Contract 19: both the initiating and the other active session expire.
+    // Keep save consent ON to ensure a stale write fails on session validity.
+    Future<AuthSessionResponseModel> login(String password) =>
+        auth.loginPassword(username: 'dart_second', password: password);
+    const oldPassword = 'LocalGateway#2026';
+    const newPassword = 'LocalReplaced#2026';
+    final other = await login(oldPassword);
+    check(
+      other.accountId == second.accountId &&
+          other.sessionToken != second.sessionToken,
+      'two active sessions',
+    );
+    final enabled = await auth.updateConsent(
+      sessionToken: other.sessionToken,
+      requestId: 'dart-enable-second-01',
+      saveEnabled: true,
+      expectedConsentVersion: second.consent.consentVersion,
+      policyVersion: config.policyVersion,
+    );
+    check(
+      (await auth.getMe(sessionToken: second.sessionToken)).consent.saveEnabled,
+      'original session still active',
+    );
+    check(
+      await auth.changePassword(
+        sessionToken: other.sessionToken,
+        requestId: 'dart-change-password-01',
+        currentPassword: oldPassword,
+        newPassword: newPassword,
+      ),
+      'password change',
+    );
+    await rejects('SESSION_INVALID', () => home(other.sessionToken));
+    await rejects(
+      'SESSION_INVALID',
+      () => auth.updateConsent(
+        sessionToken: second.sessionToken,
+        requestId: 'dart-stale-consent-01',
+        saveEnabled: false,
+        expectedConsentVersion: enabled.consentVersion,
+        policyVersion: config.policyVersion,
+      ),
+    );
+    await rejects('AUTH_INVALID_CREDENTIALS', () => login(oldPassword));
+    final replacement = await login(newPassword);
+    check(
+      replacement.accountId == second.accountId &&
+          replacement.consent.saveEnabled &&
+          replacement.consent.consentVersion == enabled.consentVersion,
+      'consent unchanged after rejected stale write',
+    );
+    passed.add('DART-password-revocation');
     stdout.writeln(jsonEncode(passed));
   } finally {
     http.close(force: true);

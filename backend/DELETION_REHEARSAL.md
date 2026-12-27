@@ -19,8 +19,11 @@
 
 ```powershell
 uv run --frozen python -B -X utf8 -m pytest tests/test_deletion_worker.py tests/test_privacy_logging.py -v
+uv run --frozen pytest tests/test_auth_consent_app09.py tests/test_activity_wardrobe_app11.py -k "rechecks_credential or during_account_lock_wait or restores_pool_isolation" -v
 ```
 
 - 注销测试通过 FastAPI 注册两个账号并提交注销，核对同名记录及共享 UnionID 的账号隔离。使用 SQLAlchemy 事件模拟写入中断和锁错误，验证真实 MySQL 事务回滚、重试预算与双连接并发恢复。锁错误为故障注入。
+- [登录和授权测试](tests/test_auth_consent_app09.py)用第二个连接在读取与加锁之间提交改密、注销清理、登出或相同请求。慢哈希校验后按授权、账号、凭据的顺序加锁，若凭据已失效，丢弃这次校验结果，不签发会话或回写旧密码。
+- [运动写入测试](tests/test_activity_wardrobe_app11.py)确认会话在等待期间被撤销时，无运动记录或奖励写入。以会话查找开始的授权写事务单独使用 READ COMMITTED，按账号授权行串行化，重新读取会话及幂等结果，避免首次查询的快照遮蔽新提交。测试复用同一连接，核对回滚后恢复原隔离级别。未变更全局隔离设置。
 - 日志检查覆盖应用子日志、异常堆栈、Uvicorn 访问日志、记录路径、查询串、邮箱、身份及通道凭据。访问日志保留 HTTP 方法和状态，遮盖客户端地址。数据库引擎隐藏绑定参数。脱敏只作纵深防护，代码仍应避免记录原始请求体、凭据、第三方响应和敏感标识。
 - 未修改数据库结构、业务契约或事件。移除测试入口不会回写已处理的隔离数据。数据恢复仅可使用新的合成测试集。

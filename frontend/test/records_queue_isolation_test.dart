@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mochi_fit_sleep/core/audio/sleep_audio_models.dart';
 import 'package:mochi_fit_sleep/core/auth/auth_controller.dart';
+import 'package:mochi_fit_sleep/core/auth/auth_models.dart';
 import 'package:mochi_fit_sleep/core/auth/auth_secure_store.dart';
 import 'package:mochi_fit_sleep/core/storage/local_kv_store.dart';
 import 'package:mochi_fit_sleep/core/sync/records_models.dart';
@@ -28,65 +29,128 @@ class _SlowQueueStore extends InMemoryKeyValueStore {
 }
 
 void main() {
-  for (final sleep in [true, false]) {
+  const password = 'Password123!';
+  late FakeAppClock clock;
+  late DateTime start;
+  late AuthController auth;
+  late StubMochiRecordsGateway records;
+  late _SlowQueueStore store;
+  late RecordsSyncController sync;
+  late Completer<void> clearing;
+
+  setUp(() async {
+    clock = FakeAppClock.fromBeijing(2026, 12, 24, 9, 0);
+    start = clock.nowUtc();
+    final gateway = StubMochiAuthGateway(
+      nowMsProvider: () => clock.nowUtc().millisecondsSinceEpoch,
+    );
+    for (final user in ['first_user', 'second_user']) {
+      gateway.seedPasswordAccount(
+        username: user,
+        password: password,
+        saveEnabled: true,
+      );
+    }
+    final bridge = StubAuthPlatformBridge();
+    addTearDown(bridge.dispose);
+    auth = AuthController(
+      clock: clock,
+      secureStore: InMemoryAuthSecureStore(),
+      gateway: gateway,
+      platformBridge: bridge,
+    );
+    addTearDown(auth.dispose);
+    records = StubMochiRecordsGateway(
+      nowMsProvider: () => clock.nowUtc().millisecondsSinceEpoch,
+      accountIdResolver: (_) => auth.state.accountId,
+      saveEnabledResolver: (_) => auth.state.saveEnabled,
+      consentVersionResolver: (_) => auth.state.consentVersion,
+    );
+    store = _SlowQueueStore();
+    sync = RecordsSyncController(
+      clock: clock,
+      store: store,
+      authController: auth,
+      gateway: records,
+    );
+    addTearDown(sync.dispose);
+    clearing = Completer<void>();
+    auth.addTransitionHook((event) {
+      final pending = sync.handleAuthTransition(event);
+      if (event.reason == AuthTransitionReason.switchedAccount &&
+          !clearing.isCompleted) {
+        clearing.complete();
+      }
+      return pending;
+    });
+    await auth.loginWithPassword(
+      username: 'first_user',
+      password: password,
+    );
+  });
+
+  for (final (relogin, invalid) in [(true, true), (false, true), (true, false)]) {
     test(
-      'E06: switching accounts during a ${sleep ? "sleep" : "workout"} queue write does not send or restore it',
+      'E06: pending POST response after re-login=$relogin, 401=$invalid',
       () async {
-        final clock = FakeAppClock.fromBeijing(2026, 12, 24, 9, 0);
-        final start = clock.nowUtc();
-        const password = 'Password123!';
-        final gateway = StubMochiAuthGateway(
-          nowMsProvider: () => start.millisecondsSinceEpoch,
+        store.resume.complete();
+        records.createWorkoutGate = Completer<void>();
+        final oldToken = auth.sessionToken!;
+        final pending = sync.enqueueAuthorizedWorkout(
+          WorkoutResult(
+            sessionId: 'wk-1',
+            spec: specForWorkout(WorkoutType.walk),
+            origin: WorkoutOrigin.sport,
+            startedAtUtc: start.subtract(const Duration(seconds: 300)),
+            endedAtUtc: start,
+            elapsedSeconds: 300,
+            saveEligibleAtStart: true,
+          ),
         );
-        for (final user in ['first_user', 'second_user']) {
-          gateway.seedPasswordAccount(
-            username: user,
-            password: password,
-            saveEnabled: true,
+        await Future<void>.delayed(Duration.zero);
+        expect(records.workoutRequests.single['sessionToken'], oldToken);
+        if (relogin) {
+          await auth.loginWithPassword(username: 'first_user', password: password);
+          expect(auth.sessionToken, isNot(oldToken));
+        }
+        final currentToken = auth.sessionToken!;
+        if (invalid) {
+          records.nextCreateWorkoutError = const MochiApiError(
+            statusCode: 401,
+            code: 'SESSION_INVALID',
+            message: 'Session expired.',
           );
         }
-        final bridge = StubAuthPlatformBridge();
-        addTearDown(bridge.dispose);
-        final auth = AuthController(
-          clock: clock,
-          secureStore: InMemoryAuthSecureStore(),
-          gateway: gateway,
-          platformBridge: bridge,
+        records.createWorkoutGate!.complete();
+        expect((await pending).ok, !invalid);
+        if (!relogin) {
+          expect(auth.state.isLoggedIn, isFalse);
+          expect(sync.totalPendingCount, 0);
+          return;
+        }
+        expect(auth.sessionToken, currentToken);
+        expect(sync.totalPendingCount, invalid ? 1 : 0);
+        await sync.flushPendingQueue();
+        expect(sync.isWorkoutConfirmed('wk-1'), isTrue);
+        expect(records.workoutRequests, hasLength(invalid ? 2 : 1));
+        expect(
+          records.workoutRequests.first['requestId'],
+          records.workoutRequests.last['requestId'],
         );
-        addTearDown(auth.dispose);
-        final records = StubMochiRecordsGateway(
-          nowMsProvider: () => start.millisecondsSinceEpoch,
-          accountIdResolver: (_) => auth.state.accountId,
-          saveEnabledResolver: (_) => auth.state.saveEnabled,
-          consentVersionResolver: (_) => auth.state.consentVersion,
-        );
-        final store = _SlowQueueStore();
-        final sync = RecordsSyncController(
-          clock: clock,
-          store: store,
-          authController: auth,
-          gateway: records,
-        );
-        addTearDown(sync.dispose);
-        final clearing = Completer<void>();
-        auth.addTransitionHook((event) {
-          final pending = sync.handleAuthTransition(event);
-          if (event.reason == AuthTransitionReason.switchedAccount &&
-              !clearing.isCompleted) {
-            clearing.complete();
-          }
-          return pending;
-        });
-        await auth.loginWithPassword(
-          username: 'first_user',
-          password: password,
-        );
+      },
+    );
+  }
+
+  for (final (sleep, expire) in [(true, false), (false, false), (true, true), (false, true)]) {
+    test(
+      'E06: ${expire ? "expiry" : "switching accounts"} during a ${sleep ? "sleep" : "workout"} queue write does not upload it',
+      () async {
         final oldId = auth.state.accountId!;
         final end = start.add(const Duration(seconds: 300));
-        final pending = sleep
+        Future<SyncActionOutcome> enqueue(String id) => sleep
             ? sync.enqueueQualifiedSleepSession(
                 SleepSessionResult(
-                  sessionId: 'first-audio',
+                  sessionId: id,
                   trackId: kDefaultSleepTrackId,
                   startAtUtc: start,
                   endedAtUtc: end,
@@ -101,7 +165,7 @@ void main() {
               )
             : sync.enqueueAuthorizedWorkout(
                 WorkoutResult(
-                  sessionId: 'first-walk',
+                  sessionId: id,
                   spec: specForWorkout(WorkoutType.walk),
                   origin: WorkoutOrigin.sport,
                   startedAtUtc: start,
@@ -111,7 +175,28 @@ void main() {
                   saveEligibleAtStart: true,
                 ),
               );
+        final pending = enqueue(sleep ? 'first-audio' : 'first-walk');
         await store.started.future;
+        if (expire) {
+          final expiryMs = auth.state.sessionExpiresAtMs!;
+          clock.advance(Duration(milliseconds: expiryMs - start.millisecondsSinceEpoch));
+          store.resume.complete();
+          expect((await pending).status, RecordSyncStatus.pending);
+          expect((await enqueue('expired')).status, RecordSyncStatus.notSaved);
+          await sync.flushPendingQueue();
+          expect(records.sleepRequests, isEmpty);
+          expect(records.workoutRequests, isEmpty);
+          expect(sync.totalPendingCount, 1);
+          final requestId = sleep
+              ? sync.pendingSessions.single.requestId
+              : sync.pendingWorkouts.single.requestId;
+          await auth.loginWithPassword(username: 'first_user', password: password);
+          await sync.flushPendingQueue();
+          expect(sync.totalPendingCount, 0);
+          final sent = sleep ? records.sleepRequests : records.workoutRequests;
+          expect(sent.single['requestId'], requestId);
+          return;
+        }
         final change = auth.loginWithPassword(
           username: 'second_user',
           password: password,

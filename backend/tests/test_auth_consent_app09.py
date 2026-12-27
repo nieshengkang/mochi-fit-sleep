@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.db import create_db_engine, create_session_factory
+from app.deletion_worker import process_deletion
 from app.logging_utils import redact_text
 from app.main import create_app
 from app.models import AccountDeletionRequest, WechatLoginChallenge
@@ -385,6 +386,93 @@ def test_password_register_login_lockout_change_and_anti_enumeration(
     assert token1 not in caplog.text
     assert token2 not in caplog.text
     assert "$argon2id$" not in caplog.text
+
+
+@pytest.mark.parametrize("operation", ["change_password", "cleanup"])
+def test_login_rechecks_credential_after_password_verification(
+    migrated_mysql: IsolatedMySQLTarget, monkeypatch: pytest.MonkeyPatch, operation: str
+) -> None:
+    """D5: superseded credentials cannot issue a session or overwrite the new hash."""
+    settings = _make_settings(migrated_mysql, auth_password_enabled=True)
+    with TestClient(create_app(settings)) as api, TestClient(create_app(settings)) as other:
+        login = {"username": "login_interleaved", "password": "PreviousPass#123"}
+        account = api.post("/api/v1/auth/password/register", json={
+            "requestId": _rid(), "acceptedPolicyVersion": POLICY_VER, **login,
+        }).json()
+        headers = _auth(account["sessionToken"])
+        passwords = api.app.state.auth_service._passwords
+        verify = passwords.verify_password
+
+        def commit_between_reads(encoded: str, raw: str) -> bool:
+            assert verify(encoded, raw)
+            if operation == "change_password":
+                assert other.post("/api/v1/auth/password/change", headers=headers, json={
+                    "requestId": _rid(), "currentPassword": raw, "newPassword": "NewPass#456",
+                }).status_code == 200
+            else:
+                response = other.post("/api/v1/account/deletion-requests", headers=headers, json={
+                    "requestId": _rid(), "confirmText": "DELETE", "policyVersion": POLICY_VER,
+                })
+                assert response.status_code == 202
+                assert process_deletion(
+                    other.app.state.session_factory, settings, response.json()["deletionRequestId"],
+                    enable_isolated_rehearsal=True,
+                )
+            return True
+
+        monkeypatch.setattr(passwords, "verify_password", commit_between_reads)
+        monkeypatch.setattr(passwords, "needs_rehash", lambda encoded: True)
+        stale = api.post("/api/v1/auth/password/login", json=login)
+        assert stale.status_code == 401
+        assert stale.json()["error"]["code"] == "AUTH_INVALID_CREDENTIALS"
+        assert other.get("/api/v1/me", headers=headers).status_code == 401
+        assert other.post("/api/v1/auth/password/login", json=login).status_code == 401
+        if operation == "change_password":
+            assert other.post("/api/v1/auth/password/login", json={
+                **login, "password": "NewPass#456",
+            }).status_code == 200
+
+
+@pytest.mark.parametrize("operation", ["logout", "same_request"])
+def test_consent_write_observes_commit_during_account_lock_wait(
+    migrated_mysql: IsolatedMySQLTarget, monkeypatch: pytest.MonkeyPatch, operation: str
+) -> None:
+    """A second connection commits after token lookup but before the writer gets the lock."""
+    settings = _make_settings(migrated_mysql, auth_password_enabled=True)
+    with TestClient(create_app(settings)) as api, TestClient(create_app(settings)) as other:
+        login = {"username": "consent_interleaved", "password": "ConsentPass#123"}
+        reg = api.post("/api/v1/auth/password/register", json={
+            "requestId": _rid(), "acceptedPolicyVersion": POLICY_VER, **login,
+        }).json()
+        headers = _auth(reg["sessionToken"])
+        data = {
+            "requestId": _rid(), "saveEnabled": True, "expectedConsentVersion": 1,
+            "policyVersion": POLICY_VER,
+        }
+        service = api.app.state.auth_service
+        lock = service._lock_consent_and_account
+        committed = []
+
+        def commit_before_lock(db, account_id):
+            if operation == "logout":
+                first = other.post("/api/v1/auth/logout", headers=headers, json={"requestId": _rid()})
+            else:
+                first = other.put("/api/v1/me/consent", headers=headers, json=data)
+            assert first.status_code == 200
+            committed.append(first.json())
+            return lock(db, account_id)
+
+        monkeypatch.setattr(service, "_lock_consent_and_account", commit_before_lock)
+        result = api.put("/api/v1/me/consent", headers=headers, json=data)
+        assert len(committed) == 1
+        if operation == "logout":
+            assert result.status_code == 401
+            assert result.json()["error"]["code"] == "SESSION_INVALID"
+        else:
+            assert result.status_code == 200
+            assert result.json() == committed[0]
+        current = other.post("/api/v1/auth/password/login", json=login).json()["consent"]
+        assert current["consentVersion"] == (1 if operation == "logout" else 2)
 
 
 def test_email_bind_verify_and_password_reset_single_use(
@@ -868,6 +956,54 @@ def test_wechat_challenge_concurrency_device_binding_and_no_auto_merge(
         assert ok_apple.status_code == 200
         assert ok_apple.json()["accountId"] not in {acc_u1, u2_resp.json()["accountId"]}
         assert ok_apple.json()["consent"]["saveEnabled"] is False
+
+
+def test_first_external_login_race_rolls_back_and_allows_retry(
+    migrated_mysql: IsolatedMySQLTarget, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """D4: separate verified sign-ins can race for the same provider subject."""
+    settings = _make_settings(migrated_mysql, auth_apple_enabled=True)
+    inputs = [
+        {
+            "identityToken": f"apple.login.{n}.0123456789",
+            "nonce": f"nonce_{n}_0123456789abcdef",
+            "acceptedPolicyVersion": POLICY_VER,
+        }
+        for n in range(3)
+    ]
+    verifier = StubAppleVerifier({
+        (data["identityToken"], data["nonce"]): VerifiedAppleIdentity(sub="shared_subject")
+        for data in inputs
+    })
+    endpoint = "/api/v1/auth/apple/exchange"
+    with (
+        TestClient(create_app(settings, apple_verifier=verifier), raise_server_exceptions=False) as api,
+        TestClient(create_app(settings, apple_verifier=verifier)) as other,
+    ):
+        service = api.app.state.auth_service
+        create_account = service._init_new_account
+        winners = []
+
+        def commit_after_lookup(db, policy_version, now_ms):
+            winner = other.post(endpoint, json=inputs[1])
+            assert winner.status_code == 200
+            winners.append(winner.json()["accountId"])
+            return create_account(db, policy_version, now_ms)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(service, "_init_new_account", commit_after_lookup)
+            result = api.post(endpoint, json=inputs[0])
+        assert len(winners) == 1
+        assert result.status_code == 503
+        error = result.json()["error"]
+        assert error["code"] == "SERVICE_UNAVAILABLE" and error["retryable"]
+        assert "shared_subject" not in result.text
+        retry = api.post(endpoint, json=inputs[2])
+        assert retry.status_code == 200
+        assert retry.json()["accountId"] == winners[0] and not retry.json()["isNewAccount"]
+        with api.app.state.engine.connect() as conn:
+            assert conn.exec_driver_sql("SELECT COUNT(*) FROM accounts").scalar_one() == 1
+            assert conn.exec_driver_sql("SELECT COUNT(*) FROM external_identities").scalar_one() == 1
 
 
 def test_extended_auth_secret_redaction() -> None:

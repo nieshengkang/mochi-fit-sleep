@@ -108,6 +108,35 @@ void main() {
     },
   );
 
+  for (final delayedHook in [false, true]) {
+    test(
+      'E06: re-login after expiry cannot claim a running workout (delayed hook=$delayedHook)',
+      () async {
+        live = authorized.copyWith(
+          sessionExpiresAtMs: clock.nowUtc().millisecondsSinceEpoch + 300000,
+        );
+        final workout = controller();
+        workout.startWorkout(WorkoutType.walk, origin: WorkoutOrigin.home);
+        clock.advance(const Duration(seconds: 300));
+        live = authorized.copyWith(
+          sessionExpiresAtMs: clock.nowUtc().millisecondsSinceEpoch + 600000,
+        );
+        if (!delayedHook) await workout.updateAuthState(live);
+        final result = workout.finish()!;
+        expect(result.elapsedSeconds, 300);
+        expect(submitted, isEmpty);
+        if (delayedHook) await workout.updateAuthState(live);
+        expect(workout.canSaveResult(result), isFalse);
+        expect(store.readString(key), isNull);
+
+        workout.startWorkout(WorkoutType.walk, origin: WorkoutOrigin.home);
+        clock.advance(const Duration(seconds: 300));
+        expect(workout.finish()!.saveEligibleAtStart, isTrue);
+        expect(submitted, hasLength(1));
+      },
+    );
+  }
+
   test(
     'E06: old account cannot submit while the transition hook is delayed',
     () async {

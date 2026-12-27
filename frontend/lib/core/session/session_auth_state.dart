@@ -308,6 +308,11 @@ class SessionAuthState {
   /// crash-recovery progress locally or enqueue record sync (PRD §06.3, G0 §2.4).
   bool get canPersistRecovery => isActiveAccount && saveEnabled;
 
+  bool isSessionExpiredAt(int nowMs) {
+    final expiry = sessionExpiresAtMs;
+    return expiry != null && nowMs >= expiry;
+  }
+
   /// Masks long account IDs for UI display while keeping traceability.
   String get maskedAccountId {
     final raw = accountId;

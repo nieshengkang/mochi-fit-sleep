@@ -23,6 +23,7 @@ import sys
 import tempfile
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -667,6 +668,34 @@ def _run_e2e_scenarios(base_url: str, now_ms: int, *, load_probe: bool = False) 
         report.append({"case": "E2E-09_account_deletion_and_session_revocation", "ok": True})
         report.append({"case": "E2E-10_no_secret_echo_in_errors", "ok": True})
 
+        # A consent withdrawal may be retried before the first response arrives.
+        # All retries must return the committed snapshot, never a stale version.
+        withdrawal = {
+            "requestId": "e2e-consent-b-off-1",
+            "saveEnabled": False,
+            "policyVersion": "draft-v0.1-isolated",
+            "expectedConsentVersion": cv_b,
+        }
+        start = threading.Barrier(4, timeout=10)
+
+        def withdraw() -> httpx.Response:
+            start.wait()
+            return client.put("/api/v1/me/consent", headers=hdr(tok_b), json=withdrawal)
+
+        with ThreadPoolExecutor(max_workers=start.parties) as pool:
+            attempts = [pool.submit(withdraw) for _ in range(start.parties)]
+            replies = [attempt.result() for attempt in attempts]
+        assert all(r.status_code == 200 for r in replies), [r.status_code for r in replies]
+        saved = replies[0].json()
+        assert saved["saveEnabled"] is False and saved["consentVersion"] == cv_b + 1
+        assert all(r.json() == saved for r in replies)
+        conflict = client.put(
+            "/api/v1/me/consent", headers=hdr(tok_b), json={**withdrawal, "saveEnabled": True},
+        )
+        assert conflict.status_code == 409 and conflict.json()["error"]["code"] == "IDEMPOTENCY_CONFLICT"
+        assert client.get("/api/v1/me", headers=hdr(tok_b)).json()["consent"] == saved
+        report.append({"case": "E2E-11_concurrent_consent_withdrawal", "ok": True})
+
     return report
 
 
@@ -686,7 +715,10 @@ def _run_gateway_client(mode: str, port: int) -> list[dict[str, Any]]:
     proc = subprocess.run(cmd, cwd=REPO_ROOT, text=True, stdout=subprocess.PIPE,
                           encoding="utf-8", timeout=120, check=True)
     cases = json.loads(proc.stdout)
-    expected = ["DART-account", "DART-activity", "DART-journal", "DART-revocation"]
+    expected = [
+        "DART-account", "DART-activity", "DART-journal", "DART-revocation",
+        "DART-password-revocation",
+    ]
     if cases != expected:
         raise RuntimeError("Dart client returned an incomplete result")
     return [{"case": case, "ok": True} for case in cases]

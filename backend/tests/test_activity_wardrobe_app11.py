@@ -319,6 +319,44 @@ def test_pure_time_boundaries_and_floor_minutes() -> None:
         parse_beijing_day("2026/12/20")
 
 
+def test_workout_rechecks_session_after_logout_and_restores_pool_isolation(
+    migrated_mysql: IsolatedMySQLTarget, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _make_settings(migrated_mysql, db_pool_size=1, db_max_overflow=0)
+    with TestClient(create_app(settings)) as api, TestClient(create_app(settings)) as other:
+        token, account, version = _register_and_optionally_enable(api, "workout_logout")
+        service = api.app.state.auth_service
+        lock = service._lock_consent_and_account
+        engine = api.app.state.engine
+
+        def connection_state(conn):
+            return conn.exec_driver_sql("SELECT CONNECTION_ID(), @@transaction_isolation").one()
+
+        with engine.connect() as conn:
+            previous = connection_state(conn)
+
+        def logout_before_lock(db, account_id):
+            assert account_id == account
+            assert connection_state(db.connection()) == (previous[0], "READ-COMMITTED")
+            response = other.post("/api/v1/auth/logout", headers=_auth(token), json={"requestId": _rid()})
+            assert response.status_code == 200
+            return lock(db, account_id)
+
+        monkeypatch.setattr(service, "_lock_consent_and_account", logout_before_lock)
+        result = api.post("/api/v1/workouts", headers=_auth(token), json=_workout_payload(
+            consent_version=version, start_at_ms=utc_now_ms() - 700_000,
+        ))
+        assert result.status_code == 401
+        assert result.json()["error"]["code"] == "SESSION_INVALID"
+        with engine.connect() as conn:
+            assert connection_state(conn) == previous
+            for table in ("workouts", "account_rewards"):
+                count = conn.exec_driver_sql(
+                    f"SELECT COUNT(*) FROM {table} WHERE account_id=%s", (account,)
+                ).scalar_one()
+                assert count == 0
+
+
 def test_workout_and_session_validation_boundaries(migrated_mysql: IsolatedMySQLTarget) -> None:
     """Verify 299/300s, clock skew, type-totalSec mapping, trackId allowlist, and extra=forbid."""
     settings = _make_settings(migrated_mysql)

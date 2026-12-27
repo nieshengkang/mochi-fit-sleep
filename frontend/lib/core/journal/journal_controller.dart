@@ -396,7 +396,7 @@ class JournalController extends ChangeNotifier {
     } on MochiApiError catch (err) {
       if (_isStale(capturedEpoch, capturedAccountId)) return;
       if (err.isSessionInvalid) {
-        await _authController.handleExternalSessionInvalid();
+        await _authController.handleExternalSessionInvalid(token);
       } else {
         _lastError = err.toUserMessage(clock: _clock);
       }
@@ -512,6 +512,7 @@ class JournalController extends ChangeNotifier {
         return const JournalActionOutcome.failure('账号已切换，旧错误已丢弃。');
       }
       return _handleWriteApiError(
+        requestToken: token,
         err: err,
         wakeDay: wakeDay,
         targetWakeDay: null,
@@ -654,6 +655,7 @@ class JournalController extends ChangeNotifier {
         return const JournalActionOutcome.failure('账号已切换，旧错误已丢弃。');
       }
       return _handleWriteApiError(
+        requestToken: token,
         err: err,
         wakeDay: source.wakeDay,
         targetWakeDay: toWakeDay,
@@ -724,14 +726,6 @@ class JournalController extends ChangeNotifier {
       if (_isStale(capturedEpoch, capturedAccountId)) {
         return const JournalActionOutcome.failure('账号已切换。');
       }
-      if (err.isSessionInvalid) {
-        await _authController.handleExternalSessionInvalid();
-        return JournalActionOutcome.failure(
-          err.toUserMessage(clock: _clock),
-          errorCode: err.code,
-          requiresLogin: true,
-        );
-      }
       if (err.code == 'RECORD_NOT_FOUND' || err.code == 'RECORD_ALREADY_DELETED') {
         if (_confirmedByDay[item.wakeDay]?.journalId == item.journalId) {
           _confirmedByDay.remove(item.wakeDay);
@@ -744,6 +738,7 @@ class JournalController extends ChangeNotifier {
         return const JournalActionOutcome.success(message: '该晨记已处于删除状态。');
       }
       return _handleWriteApiError(
+        requestToken: token,
         err: err,
         wakeDay: item.wakeDay,
         targetWakeDay: null,
@@ -817,13 +812,16 @@ class JournalController extends ChangeNotifier {
   }
 
   Future<JournalActionOutcome> _handleWriteApiError({
+    required String requestToken,
     required MochiApiError err,
     required String wakeDay,
     required String? targetWakeDay,
     required bool isMove,
   }) async {
     if (err.isSessionInvalid) {
-      await _authController.handleExternalSessionInvalid();
+      if (!await _authController.handleExternalSessionInvalid(requestToken)) {
+        return const JournalActionOutcome.failure('登录状态已变更，旧错误已丢弃。');
+      }
       return JournalActionOutcome.failure(
         err.toUserMessage(clock: _clock),
         errorCode: err.code,

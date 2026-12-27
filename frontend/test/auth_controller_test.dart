@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,77 @@ import 'helpers/fake_sleep_audio_engine.dart';
 import 'helpers/stub_auth_gateway.dart';
 
 void main() {
+  for (final action in [
+    'email', 'expiredEmail', 'password', 'logout', 'deletion',
+    'verify', 'reset', 'guestVerify', 'guestReset',
+  ]) {
+    test('E06: late $action cannot change the replacement account', () async {
+      const password = 'Password123!';
+      final clock = FakeAppClock.fromBeijing(2026, 12, 24, 9);
+      final gateway = StubMochiAuthGateway(
+        nowMsProvider: () => clock.nowUtc().millisecondsSinceEpoch,
+      );
+      for (final user in ['first_user', 'second_user']) {
+        gateway.seedPasswordAccount(username: user, password: password);
+      }
+      final bridge = StubAuthPlatformBridge();
+      addTearDown(bridge.dispose);
+      final store = InMemoryAuthSecureStore();
+      final auth = AuthController(
+        clock: clock,
+        secureStore: store,
+        gateway: gateway,
+        platformBridge: bridge,
+      );
+      addTearDown(auth.dispose);
+      await auth.loginWithPassword(username: 'first_user', password: password);
+      const email = 'first@example.test';
+      final reset = action == 'reset' || action == 'guestReset';
+      if (reset || action == 'verify' || action == 'guestVerify') {
+        await auth.requestEmailBind(email: email);
+        if (reset) {
+          await auth.verifyBoundEmail(verifyToken: gateway.lastIssuedEmailVerifyToken!);
+          await auth.requestPasswordReset(email: email);
+        }
+        if (action.startsWith('guest')) await auth.logout();
+      }
+      gateway.accountWriteGate = Completer<void>();
+      final pending = switch (action) {
+        'password' => auth.changePassword(
+          currentPassword: password,
+          newPassword: 'Changed123!',
+        ),
+        'deletion' => auth.submitAccountDeletion(confirmText: 'DELETE'),
+        'logout' => auth.logout(),
+        'verify' || 'guestVerify' => auth.verifyBoundEmail(
+          verifyToken: gateway.lastIssuedEmailVerifyToken!,
+        ),
+        'reset' || 'guestReset' => auth.confirmPasswordReset(
+          resetToken: gateway.lastIssuedPasswordResetToken!,
+          newPassword: 'Changed123!',
+        ),
+        _ => auth.requestEmailBind(email: email),
+      };
+      if (action == 'expiredEmail') gateway.revokeAllSessionsForTest();
+      final login = await auth.loginWithPassword(
+        username: 'second_user',
+        password: password,
+      );
+      expect(login.ok, isTrue);
+      final current = auth.sessionToken!;
+      final snapshot = await store.read(AuthController.kSessionSnapshotKey);
+      gateway.accountWriteGate!.complete();
+      final result = await pending;
+      expect(auth.sessionToken, current);
+      expect(auth.state.boundEmailHint, isNull);
+      expect(auth.state.emailVerified, isFalse);
+      expect(auth.deletionRecord, isNull);
+      expect(await store.read(AuthController.kDeletionRecordKey), isNull);
+      expect(await store.read(AuthController.kSessionSnapshotKey), snapshot);
+      expect(result.ok, isFalse);
+    });
+  }
+
   test('password register defaults saveEnabled=false, handles lockout/503/policy mismatch without fake login', () async {
     final clock = FakeAppClock.fromBeijing(2026, 12, 21, 9, 0);
     final secureStore = InMemoryAuthSecureStore();

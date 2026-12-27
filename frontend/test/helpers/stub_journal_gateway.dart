@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:mochi_fit_sleep/core/auth/auth_models.dart';
 import 'package:mochi_fit_sleep/core/journal/journal_models.dart';
 import 'package:mochi_fit_sleep/core/journal/mochi_journal_gateway.dart';
@@ -30,6 +32,7 @@ class StubMochiJournalGateway implements MochiJournalGateway {
   bool Function(String accountId)? saveEnabledResolver;
   int Function(String accountId)? consentVersionResolver;
 
+  Completer<void>? upsertGate;
   MochiApiError? nextUpsertError;
   MochiApiError? nextMoveError;
   MochiApiError? nextDeleteError;
@@ -179,6 +182,7 @@ class StubMochiJournalGateway implements MochiJournalGateway {
       'expectedVersion': expectedVersion,
       'consentVersion': consentVersion,
     });
+    if (upsertGate != null) await upsertGate!.future;
     if (nextUpsertError != null) {
       final err = nextUpsertError!;
       nextUpsertError = null;

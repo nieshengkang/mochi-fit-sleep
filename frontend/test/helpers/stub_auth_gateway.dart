@@ -138,6 +138,7 @@ class StubMochiAuthGateway implements MochiAuthGateway {
   bool wechatEnabled;
   bool appleEnabled;
   String currentPolicyVersion;
+  Completer<void>? accountWriteGate;
   MochiApiError? nextConsentError;
   MochiApiError? nextMeError;
 
@@ -288,6 +289,7 @@ class StubMochiAuthGateway implements MochiAuthGateway {
     required String sessionToken,
     required String requestId,
   }) async {
+    if (accountWriteGate != null) await accountWriteGate!.future;
     logoutRequestIds.add(requestId);
     _requireSession(sessionToken);
     _sessions.remove(sessionToken);
@@ -343,6 +345,7 @@ class StubMochiAuthGateway implements MochiAuthGateway {
     required String confirmText,
     required String policyVersion,
   }) async {
+    if (accountWriteGate != null) await accountWriteGate!.future;
     _requirePolicy(policyVersion);
     if (confirmText.trim() != 'DELETE') {
       throw const MochiApiError(
@@ -524,6 +527,7 @@ class StubMochiAuthGateway implements MochiAuthGateway {
     required String currentPassword,
     required String newPassword,
   }) async {
+    if (accountWriteGate != null) await accountWriteGate!.future;
     if (!passwordEnabled) {
       throw const MochiApiError(
         statusCode: 503,
@@ -550,6 +554,7 @@ class StubMochiAuthGateway implements MochiAuthGateway {
     required String requestId,
     required String email,
   }) async {
+    if (accountWriteGate != null) await accountWriteGate!.future;
     if (!passwordEnabled || !emailEnabled) {
       throw const MochiApiError(
         statusCode: 503,
@@ -567,6 +572,7 @@ class StubMochiAuthGateway implements MochiAuthGateway {
 
   @override
   Future<bool> verifyBoundEmail({required String verifyToken}) async {
+    if (accountWriteGate != null) await accountWriteGate!.future;
     if (!passwordEnabled) {
       throw const MochiApiError(
         statusCode: 503,
@@ -618,6 +624,7 @@ class StubMochiAuthGateway implements MochiAuthGateway {
     required String resetToken,
     required String newPassword,
   }) async {
+    if (accountWriteGate != null) await accountWriteGate!.future;
     if (!passwordEnabled) {
       throw const MochiApiError(
         statusCode: 503,
