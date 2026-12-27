@@ -1,18 +1,20 @@
 # 煤球运动睡眠助手 · AI 研发全景中心
 
-自动生成于 2026-12-27 13:56:30（北京时间） · `docs/pr31-30-integration` · `4f234c3` · W2 分工开发
+自动生成于 2026-12-27 14:56:28（北京时间） · `docs/pr32-integration` · `b3bbecc` · W2 分工开发
 
-[打开交互画布](./%E7%85%A4%E7%90%83_AI%E7%A0%94%E5%8F%91%E6%96%87%E4%BB%B6%E5%85%A8%E6%99%AF.html) · [PR #31](https://github.com/nieshengkang/mochi-fit-sleep/pull/31) · [#31 全量 CI 7/7](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/52062390955) · [PR #30](https://github.com/nieshengkang/mochi-fit-sleep/pull/30) · [#30 全量 CI 7/7](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/52064662337) · [合并记录与验收边界](../../planning/progress/2026-12-27/PR-31-30/README.md) · [交接提示词](../../planning/progress/2026-12-27/PR-31-30/AGENT_HANDOFF.md)
+[打开交互画布](./%E7%85%A4%E7%90%83_AI%E7%A0%94%E5%8F%91%E6%96%87%E4%BB%B6%E5%85%A8%E6%99%AF.html) · [PR #32](https://github.com/nieshengkang/mochi-fit-sleep/pull/32) · [#32 全量 CI 7/7](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/52066428770) · [PR #33 待合入](https://github.com/nieshengkang/mochi-fit-sleep/pull/33) · [#33 PR CI 8/8](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/52068726960) · [合并记录与验收边界](../../planning/progress/2026-12-27/PR-32/README.md) · [交接提示词](../../planning/progress/2026-12-27/PR-32/AGENT_HANDOFF.md)
 
 **W2 分工开发** · 已完成 11 · 评审中 2 · 受阻 2 · 候选待排 1
 
 ## 远端分支状态
 
-- **develop**：`4f234c3` · CI `success` · 主台账完成 11 / 15
+- **develop**：`b3bbecc` · CI `success` · 主台账完成 11 / 15
 - **main**：`257d60b` · CI `success` · 标签 `—` · 主台账完成 0 / 0
-- 分支差异：develop 独有 `110` 提交，main 独有 `0` 提交
+- 分支差异：develop 独有 `112` 提交，main 独有 `0` 提交
 
-[#30 已合入的回归](../../planning/progress/2026-12-27/offline-acceptance/README.md) · 后端 76/76、Flutter 152/152、隔离联调 20/20。跨设备晨记身份核验待裁决。
+[#30 已合入的回归](../../planning/progress/2026-12-27/offline-acceptance/README.md) · 后端 76/76、Flutter 152/152、隔离联调 20/20。
+
+[#33 分支的回归](https://github.com/nieshengkang/mochi-fit-sleep/blob/fb9ec5c55285717bb1c9685e096d119ce5e025d6/planning/progress/2026-12-27/record-integrity/README.md) · 后端 77/77、Flutter 200/200、隔离联调 20/20。迟到写入和跨设备晨记身份核验待裁决。
 
 正式任务 15 项，含候选共 16 项，完成 11/16（68.8%）。APP-08 和 APP-16 仍待真机与外部验收。APP-05/06 受 GH 阻断，APP-15 保留候选。
 
@@ -33,8 +35,8 @@
 - D00 · PARTIAL · 已确认 Flutter、FastAPI、MySQL 与 FULL 治理。生产容量仍待验证。
 - Q01 · OPEN · 双端真机待验收 15/30/60 分钟锁屏、末段渐弱、来电与拔耳机中断。
 - Q02 · OPEN · 法务仍需定稿运营主体、协议、隐私条款与注销时限。
-- Q03 · OPEN · #30 已验证三类记录断网、恢复重试、撤回与取消补偿。真机弱网和平台联调待验收。
-- Q04 · PARTIAL · #30 预检记录 ID，跨端原子核验及原操作查询仍待裁决。
+- Q03 · OPEN · #33 待合入。先删除后写入已隔离复验。持续 404 仍待核实。真机弱网和平台联调待验收。
+- Q04 · PARTIAL · #33 待合入。保留移日目标，跨端原子核验及原操作查询仍待裁决。
 - Q05 · OPEN · 周双用率、次晨记录率及离线回补和删除重算口径待批准。
 - Q06 · OPEN · 双端测试包已扫描。系统下限、读屏、安全存储和正式签名仍待验收。
 - APP-05 / 06 · GH · 六组实机均未执行。待设备型号、固件、知情同意与阈值签核。APP-15 仍为候选。
@@ -78,7 +80,7 @@
 
 ## 文件索引
 
-共收录 491 份文件（已排除敏感配置、密钥、构建产物与安装包）。
+共收录 493 份文件（已排除敏感配置、密钥、构建产物与安装包）。
 
 ### 1 产品需求与基线
 
@@ -257,11 +259,11 @@ WORK_STATE / 台账 / 阻断
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [WORK_STATE.md](../../WORK_STATE.md) | Work State · 煤球运动睡眠助手（文档） | 2026-12-27 13:56:26 |
+| [WORK_STATE.md](../../WORK_STATE.md) | Work State · 煤球运动睡眠助手（文档） | 2026-12-27 14:56:03 |
 | [planning/AI_TEAM_OPERATING_MODEL.md](../../planning/AI_TEAM_OPERATING_MODEL.md) | AI Team Operating Model（文档） | 2026-12-24 21:41:45 |
 | [planning/BLOCKED_QUEUE.md](../../planning/BLOCKED_QUEUE.md) | 阻断队列（文档） | 2026-12-26 22:44:24 |
-| [planning/ISSUE_CATALOG.csv](../../planning/ISSUE_CATALOG.csv) | 任务主台账（台账/表格） | 2026-12-27 13:56:26 |
-| [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) | 待决事项（文档） | 2026-12-27 13:56:27 |
+| [planning/ISSUE_CATALOG.csv](../../planning/ISSUE_CATALOG.csv) | 任务主台账（台账/表格） | 2026-12-27 14:56:03 |
+| [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) | 待决事项（文档） | 2026-12-27 14:56:03 |
 | [planning/history/.gitkeep](../../planning/history/.gitkeep) | .gitkeep（文件） | 2026-12-24 21:41:45 |
 | [planning/history/WORK_STATE-2026-12-17-v1.0.md](../../planning/history/WORK_STATE-2026-12-17-v1.0.md) | Work State（文档） | 2026-12-24 21:41:45 |
 | [planning/issues/.gitkeep](../../planning/issues/.gitkeep) | .gitkeep（文件） | 2026-12-24 21:41:45 |
@@ -581,6 +583,7 @@ GitHub Actions / iOS 预览
 | [planning/progress/2026-12-27/PR-27-28/README.md](../../planning/progress/2026-12-27/PR-27-28/README.md) | PR #27 与 #28 顺序合并记录（验收证据） | 2026-12-27 12:06:48 |
 | [planning/progress/2026-12-27/PR-29/README.md](../../planning/progress/2026-12-27/PR-29/README.md) | PR #29 合并与验证记录（验收证据） | 2026-12-27 13:11:37 |
 | [planning/progress/2026-12-27/PR-31-30/README.md](../../planning/progress/2026-12-27/PR-31-30/README.md) | PR #31 与 #30 顺序合并记录（验收证据） | 2026-12-27 13:56:27 |
+| [planning/progress/2026-12-27/PR-32/README.md](../../planning/progress/2026-12-27/PR-32/README.md) | PR #32 合并与验证记录（验收证据） | 2026-12-27 14:56:05 |
 | [planning/progress/2026-12-27/offline-acceptance/README.md](../../planning/progress/2026-12-27/offline-acceptance/README.md) | 离线晨记、助眠中断与日期边界回归（验收证据） | 2026-12-27 13:46:35 |
 | [planning/progress/2026-12-27/session-integrity/README.md](../../planning/progress/2026-12-27/session-integrity/README.md) | APP-16 · 账号会话与并发写入回归（验收证据） | 2026-12-27 12:00:37 |
 | [planning/progress/README.md](../../planning/progress/README.md) | planning/progress — 真实验收证据归档目录（验收证据） | 2026-12-24 21:41:45 |
@@ -652,5 +655,6 @@ GitHub Actions / iOS 预览
 | [planning/progress/2026-12-27/PR-27-28/AGENT_HANDOFF.md](../../planning/progress/2026-12-27/PR-27-28/AGENT_HANDOFF.md) | 煤球运动睡眠助手 · 合并 #27 和 #28 后的接续提示词（过程资料） | 2026-12-27 12:06:48 |
 | [planning/progress/2026-12-27/PR-29/AGENT_HANDOFF.md](../../planning/progress/2026-12-27/PR-29/AGENT_HANDOFF.md) | 煤球运动睡眠助手 · 合并 #29 后的接续提示词（过程资料） | 2026-12-27 13:11:37 |
 | [planning/progress/2026-12-27/PR-31-30/AGENT_HANDOFF.md](../../planning/progress/2026-12-27/PR-31-30/AGENT_HANDOFF.md) | 煤球运动睡眠助手 · 合并 #31 和 #30 后的接续提示词（过程资料） | 2026-12-27 13:56:27 |
+| [planning/progress/2026-12-27/PR-32/AGENT_HANDOFF.md](../../planning/progress/2026-12-27/PR-32/AGENT_HANDOFF.md) | 煤球运动睡眠助手 · 合并 #32 后的接续提示词（过程资料） | 2026-12-27 14:56:06 |
 | [planning/progress/2026-12-27/offline-acceptance/operations.json](../../planning/progress/2026-12-27/offline-acceptance/operations.json) | operations.json（过程资料） | 2026-12-27 13:46:35 |
 | [planning/progress/2026-12-27/session-integrity/operations.json](../../planning/progress/2026-12-27/session-integrity/operations.json) | operations.json（过程资料） | 2026-12-27 12:00:37 |
