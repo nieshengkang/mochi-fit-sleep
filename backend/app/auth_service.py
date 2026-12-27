@@ -1230,5 +1230,15 @@ class AuthConsentService:
                 created_at_ms=now_ms,
             )
         )
-        db.flush()
+        try:
+            db.flush()
+        except IntegrityError as exc:
+            # Another first sign-in can commit this provider/subject after lookup.
+            # Roll back the entire provisional account (and any challenge changes).
+            # A fresh verified attempt will resolve the winning identity normally.
+            if exc.orig.args[:1] != (1062,) or "uq_ext_provider_subject" not in str(exc.orig):
+                raise
+            raise ApiError(
+                503, "SERVICE_UNAVAILABLE", "Concurrent external login. Please retry.", retryable=True
+            ) from None
         return account, True

@@ -958,6 +958,54 @@ def test_wechat_challenge_concurrency_device_binding_and_no_auto_merge(
         assert ok_apple.json()["consent"]["saveEnabled"] is False
 
 
+def test_first_external_login_race_rolls_back_and_allows_retry(
+    migrated_mysql: IsolatedMySQLTarget, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """D4: separate verified sign-ins can race for the same provider subject."""
+    settings = _make_settings(migrated_mysql, auth_apple_enabled=True)
+    inputs = [
+        {
+            "identityToken": f"apple.login.{n}.0123456789",
+            "nonce": f"nonce_{n}_0123456789abcdef",
+            "acceptedPolicyVersion": POLICY_VER,
+        }
+        for n in range(3)
+    ]
+    verifier = StubAppleVerifier({
+        (data["identityToken"], data["nonce"]): VerifiedAppleIdentity(sub="shared_subject")
+        for data in inputs
+    })
+    endpoint = "/api/v1/auth/apple/exchange"
+    with (
+        TestClient(create_app(settings, apple_verifier=verifier), raise_server_exceptions=False) as api,
+        TestClient(create_app(settings, apple_verifier=verifier)) as other,
+    ):
+        service = api.app.state.auth_service
+        create_account = service._init_new_account
+        winners = []
+
+        def commit_after_lookup(db, policy_version, now_ms):
+            winner = other.post(endpoint, json=inputs[1])
+            assert winner.status_code == 200
+            winners.append(winner.json()["accountId"])
+            return create_account(db, policy_version, now_ms)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(service, "_init_new_account", commit_after_lookup)
+            result = api.post(endpoint, json=inputs[0])
+        assert len(winners) == 1
+        assert result.status_code == 503
+        error = result.json()["error"]
+        assert error["code"] == "SERVICE_UNAVAILABLE" and error["retryable"]
+        assert "shared_subject" not in result.text
+        retry = api.post(endpoint, json=inputs[2])
+        assert retry.status_code == 200
+        assert retry.json()["accountId"] == winners[0] and not retry.json()["isNewAccount"]
+        with api.app.state.engine.connect() as conn:
+            assert conn.exec_driver_sql("SELECT COUNT(*) FROM accounts").scalar_one() == 1
+            assert conn.exec_driver_sql("SELECT COUNT(*) FROM external_identities").scalar_one() == 1
+
+
 def test_extended_auth_secret_redaction() -> None:
     raw = (
         "newPassword=abc statusToken=def resetToken=ghi "
