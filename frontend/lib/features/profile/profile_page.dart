@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_controller.dart';
+import '../../core/journal/journal_controller.dart';
 import '../../core/sync/records_models.dart';
 import '../../core/sync/records_sync_controller.dart';
 import '../../core/theme/mochi_theme.dart';
@@ -19,6 +20,7 @@ class ProfilePage extends StatelessWidget {
     required this.themeController,
     required this.authController,
     this.syncController,
+    this.journalController,
     required this.onOpenWardrobe,
     required this.onOpenSportTab,
     required this.onOpenSleepTab,
@@ -33,6 +35,7 @@ class ProfilePage extends StatelessWidget {
   final ThemeController themeController;
   final AuthController authController;
   final RecordsSyncController? syncController;
+  final JournalController? journalController;
   final VoidCallback onOpenWardrobe;
   final VoidCallback onOpenSportTab;
   final VoidCallback onOpenSleepTab;
@@ -49,6 +52,7 @@ class ProfilePage extends StatelessWidget {
         themeController,
         authController,
         ?syncController,
+        ?journalController,
       ]),
       builder: (context, _) {
         final tokens = MochiThemeTokens.of(context);
@@ -68,7 +72,8 @@ class ProfilePage extends StatelessWidget {
             ? '${syncController?.recentSevenDayJournalCount ?? 0}'
             : '0';
         final pendingCount = auth.isLoggedIn
-            ? (syncController?.totalPendingCount ?? 0)
+            ? (syncController?.totalPendingCount ?? 0) +
+                (journalController?.pendingCount ?? 0)
             : 0;
 
         return Scaffold(

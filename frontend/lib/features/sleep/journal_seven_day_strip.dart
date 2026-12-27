@@ -14,12 +14,14 @@ class JournalSevenDayStrip extends StatelessWidget {
     required this.points,
     required this.useNight,
     this.selectedDayKey,
+    this.pendingDays = const <String>{},
     this.onSelectDay,
   });
 
   final List<JournalSevenDayPoint> points;
   final bool useNight;
   final String? selectedDayKey;
+  final Set<String> pendingDays;
   final ValueChanged<String>? onSelectDay;
 
   static Color colorForMood(JournalMood mood, {required bool useNight}) {
@@ -47,6 +49,11 @@ class JournalSevenDayStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = MochiThemeTokens.of(context);
+    final pendingLabels = [
+      for (final point in points)
+        if (pendingDays.contains(point.dayKey))
+          point.isToday ? '今天' : '周${point.weekdayLabel}',
+    ];
     final labelInk = useNight ? const Color(0xFFC3CCE3) : tokens.textSecondary;
     final todayInk = useNight ? const Color(0xFFFFCE7B) : tokens.amberText;
 
@@ -108,6 +115,12 @@ class JournalSevenDayStrip extends StatelessWidget {
               ),
           ],
         ),
+        if (pendingLabels.isNotEmpty)
+          Text(
+            '${pendingLabels.join('、')}晨记待同步',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: todayInk),
+          ),
       ],
     );
   }

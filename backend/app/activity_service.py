@@ -8,7 +8,7 @@ import logging
 import random
 import re
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any, Callable, TypeVar
 
 from sqlalchemy import and_, func, or_, select
@@ -760,6 +760,12 @@ class ActivityWardrobeService:
                 400,
                 "VALIDATION_ERROR",
                 "weekStart must be a Monday in Asia/Shanghai time.",
+            )
+        if (date.max - start_date).days < 6:
+            raise ApiError(
+                400,
+                "VALIDATION_ERROR",
+                "Every day of the requested week must fit YYYY-MM-DD.",
             )
 
         account_id = self._auth.resolve_active_account_id(db, raw_token)

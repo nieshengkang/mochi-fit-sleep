@@ -20,6 +20,14 @@ import 'helpers/stub_auth_gateway.dart';
 import 'helpers/stub_journal_gateway.dart';
 import 'helpers/stub_records_gateway.dart';
 
+class _FullStore extends InMemoryKeyValueStore {
+  @override
+  Future<void> writeString(String key, String value) async {
+    if (key.startsWith('mochi_journal_')) throw const FileSystemException('full');
+    await super.writeString(key, value);
+  }
+}
+
 Future<({
   FakeAppClock clock,
   InMemoryKeyValueStore store,
@@ -29,9 +37,9 @@ Future<({
   RecordsSyncController sync,
   JournalController journals,
   StubAuthPlatformBridge bridge,
-})> _buildRig({bool enableConsent = true}) async {
+})> _buildRig({bool enableConsent = true, InMemoryKeyValueStore? storage}) async {
   final clock = FakeAppClock.fromBeijing(2026, 12, 24, 9, 0);
-  final store = InMemoryKeyValueStore();
+  final store = storage ?? InMemoryKeyValueStore();
   final authGateway = StubMochiAuthGateway(
     nowMsProvider: () => clock.nowUtc().millisecondsSinceEpoch,
   );
@@ -99,6 +107,181 @@ Future<({
 }
 
 void main() {
+  const day = '2026-12-24';
+  const offline = MochiApiError(
+    code: 'NETWORK_ERROR', statusCode: 503, message: 'offline', retryable: true,
+  );
+
+  test('E03: restart retries the exact operation once, never an unsent draft', () async {
+    final r = await _buildRig();
+    r.journals.stageMood('2026-12-23', JournalMood.poor);
+    r.journalGateway.nextUpsertError = offline;
+    final out = await r.journals.saveMoodForDay(day, JournalMood.good);
+    expect(out.errorCode, 'PENDING_SYNC');
+    expect(r.journals.confirmedForDay(day), isNull);
+    expect(r.journals.displayForDay(day)?.mood, 'good');
+    expect(r.journals.pendingCount, 1);
+    r.journals.dispose();
+    final next = JournalController(
+      clock: r.clock, store: r.store, authController: r.auth,
+      journalGateway: r.journalGateway, recordsGateway: r.recordsGateway,
+      recordsSyncController: r.sync,
+    );
+    await next.initializeForCurrentSession();
+    await next.flushPendingQueue();
+    final requests = r.journalGateway.upsertRequests;
+    expect(requests, hasLength(2));
+    expect(requests.last, requests.first);
+    expect(next.pendingCount, 0);
+    expect(next.confirmedForDay(day)?.version, 1);
+    expect(next.draftForDay('2026-12-23')?.mood, JournalMood.poor);
+    await Future<void>.delayed(Duration.zero);
+    next.dispose();
+  });
+
+  for (final move in [false, true]) {
+    test('E04: revoke restores the original journal and drops the edit (move=$move)', () async {
+      final r = await _buildRig();
+      final original = await r.journals.saveMoodForDay(day, JournalMood.fine);
+      const target = '2026-12-23';
+      r.journals.stageMood(day, JournalMood.good);
+      if (move) {
+        r.journalGateway.nextMoveError = offline;
+        await r.journals.moveJournal(source: original.savedRecord!, toWakeDay: target);
+      } else {
+        r.journalGateway.nextUpsertError = offline;
+        await r.journals.saveDraftForDay(day);
+      }
+      expect(r.journals.pendingCount, 1);
+      expect(r.journals.displayForDay(move ? target : day)?.mood, 'good');
+      expect(r.journals.confirmedForDay(day)?.mood, 'fine');
+      expect(r.journals.sevenDayRecordedCount, 1);
+      expect((await r.sync.revokeSaveConsentWithFreeze()).ok, isTrue);
+      expect(r.journals.pendingCount, 0);
+      expect(r.journals.draftForDay(day), isNull);
+      expect(r.journals.displayForDay(day)?.mood, 'fine');
+      expect(r.journals.displayForDay(target), isNull);
+      await r.auth.updateSaveConsent(saveEnabled: true);
+      await r.journals.flushPendingQueue();
+      expect(r.journalGateway.upsertRequests.length + r.journalGateway.moveRequests.length, 2);
+    });
+  }
+
+  test('E03: a failed disk write neither uploads nor reports pending', () async {
+    final r = await _buildRig(storage: _FullStore());
+    final out = await r.journals.saveMoodForDay(day, JournalMood.good);
+    expect(out.errorCode, 'LOCAL_STORAGE_ERROR');
+    expect(r.journals.pendingCount, 0);
+    expect(r.journalGateway.upsertRequests, isEmpty);
+  });
+
+  test('E04: confirmed snapshot survives a late response during withdrawal', () async {
+    final r = await _buildRig();
+    await r.journals.saveMoodForDay(day, JournalMood.fine);
+    final gate = r.journalGateway.upsertGate = Completer<void>();
+    final saving = r.journals.saveMoodForDay(day, JournalMood.good);
+    await Future<void>.delayed(Duration.zero);
+    expect(r.journalGateway.upsertRequests, hasLength(2));
+    final revoke = r.sync.revokeSaveConsentWithFreeze();
+    expect(r.journals.pendingCount, 0);
+    expect(r.journals.draftForDay(day), isNull);
+    expect((await revoke).ok, isTrue);
+    gate.complete();
+    expect((await saving).ok, isFalse);
+    expect(r.journals.displayForDay(day)?.mood, 'fine');
+    expect(r.journals.pendingCount, 0);
+  });
+
+  test('E03: stale edits cannot overwrite a re-created day at the same version', () async {
+    final r = await _buildRig();
+    await r.journals.saveMoodForDay(day, JournalMood.fine);
+    r.journalGateway.nextUpsertError = offline;
+    await r.journals.saveMoodForDay(day, JournalMood.good);
+    r.recordsGateway.seedJournal(r.auth.state.accountId!, JournalSummaryModel(
+      journalId: 'replacement', wakeDay: day, mood: 'poor', version: 1,
+      updatedAtMs: r.clock.nowUtc().millisecondsSinceEpoch,
+    ));
+    await r.journals.flushPendingQueue();
+    expect(r.journalGateway.upsertRequests, hasLength(2));
+    expect(r.journals.pendingCount, 0);
+    expect(r.journals.displayForDay(day)?.mood, 'poor');
+    expect(r.journals.draftForDay(day)?.mood, JournalMood.good);
+    expect(r.journals.conflictForDay(day), isNotNull);
+  });
+
+  test('E03: a day that expires overnight is not replayed', () async {
+    final r = await _buildRig();
+    r.journalGateway.nextUpsertError = offline;
+    await r.journals.saveMoodForDay('2026-12-18', JournalMood.good);
+    expect(r.journals.pendingCount, 1);
+    r.clock.advance(const Duration(hours: 16));
+    await r.journals.flushPendingQueue();
+    expect(r.journalGateway.upsertRequests, hasLength(1));
+    expect(r.journals.pendingCount, 0);
+  });
+
+  test('E03: replay a move with clearTimes intact and without double counting', () async {
+    final r = await _buildRig();
+    r.journals.stageMood(day, JournalMood.fine);
+    final end = r.clock.nowUtc().millisecondsSinceEpoch;
+    r.journals.stageTimes(day, bedAtMs: end - 480 * 60000, wakeAtMs: end);
+    final original = await r.journals.saveDraftForDay(day);
+    r.journals.stageClearTimes(day);
+    r.journalGateway.nextMoveError = offline;
+    const target = '2026-12-23';
+    await r.journals.moveJournal(source: original.savedRecord!, toWakeDay: target);
+    expect(r.journals.displayForDay(day), isNull);
+    expect(r.journals.displayForDay(target)?.bedDurationMin, isNull);
+    expect(r.journals.sevenDayRecordedCount, 1);
+    await Future.wait([r.journals.flushPendingQueue(), r.journals.flushPendingQueue()]);
+    final calls = r.journalGateway.moveRequests;
+    expect(calls, hasLength(2));
+    expect(calls.last, calls.first);
+    expect(calls.last['clearTimes'], isTrue);
+    expect(r.journals.confirmedForDay(day), isNull);
+    expect(r.journals.confirmedForDay(target)?.version, 2);
+    expect(r.journals.pendingCount, 0);
+  });
+
+  test('E06: switch installs a new queue and clears the previous account', () async {
+    final r = await _buildRig();
+    final owner = r.auth.state.accountId!;
+    r.journalGateway.nextUpsertError = offline;
+    await r.journals.saveMoodForDay(day, JournalMood.good);
+    expect(r.journals.pendingCount, 1);
+    await r.auth.registerWithPassword(username: 'another_owner', password: 'Different1!');
+    expect(r.auth.state.accountId, isNot(owner));
+    expect(r.journals.pendingCount, 0);
+    expect(r.store.readString(JournalController.draftsKeyForAccount(owner)), isNull);
+    await r.auth.updateSaveConsent(saveEnabled: true);
+    final saved = await r.journals.saveMoodForDay(day, JournalMood.poor);
+    expect(saved.ok, isTrue);
+    expect(r.journals.confirmedForDay(day)?.mood, 'poor');
+  });
+
+  for (final alreadyDeleted in [false, true]) {
+    test('E05: late history cannot restore a deleted journal (alreadyDeleted=$alreadyDeleted)', () async {
+      final r = await _buildRig();
+      final created = await r.journals.saveMoodForDay(day, JournalMood.fine);
+      await Future<void>.delayed(Duration.zero);
+      final gate = r.recordsGateway.nextJournalHistoryGate = Completer<void>();
+      final arrivingLate = r.journals.loadRecentSevenDays();
+      expect(r.recordsGateway.nextJournalHistoryGate, isNull);
+      if (alreadyDeleted) {
+        r.recordsGateway.removeJournalById(
+          r.auth.state.accountId!, created.savedRecord!.journalId,
+        );
+      }
+      final deleted = await r.journals.deleteJournal(created.savedRecord!);
+      gate.complete();
+      await arrivingLate;
+      expect(deleted.ok, isTrue);
+      expect(r.journals.loading, isFalse);
+      expect(r.journals.displayForDay(day), isNull);
+      expect(r.journals.sevenDayRecordedCount, 0);
+    });
+  }
+
   test('HttpMochiJournalGateway fails closed when API URL is empty', () async {
     final gateway = HttpMochiJournalGateway(
       config: const MochiApiConfig(
@@ -399,6 +582,7 @@ void main() {
       );
       final first = rig.auth.sessionToken!;
       final saving = rig.journals.saveDraftForDay(day);
+      await Future<void>.delayed(Duration.zero);
       expect(rig.journalGateway.upsertRequests, hasLength(1));
       if (relogin) {
         await rig.auth.loginWithPassword(

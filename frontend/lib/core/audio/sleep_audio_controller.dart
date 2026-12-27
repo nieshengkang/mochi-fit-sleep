@@ -402,13 +402,11 @@ class SleepAudioController extends ChangeNotifier {
       return;
     }
     final activeGen = _generation;
-    final wasBuffering = _buffering;
-    _buffering = false;
     _pauseReason = SleepPauseReason.user;
     _state = SleepPlaybackState.paused;
     // Rapid stop/resume commands must use the frame confirmed at pause, not
     // the earlier periodic progress sample (which may be just below 300 s).
-    final confirmation = _confirmPausePosition(activeGen, wasBuffering);
+    final confirmation = _confirmPausePosition(activeGen);
     _pauseConfirmation = confirmation;
     try {
       await confirmation;
@@ -420,15 +418,16 @@ class SleepAudioController extends ChangeNotifier {
     if (_disposed || activeGen != _generation || !isPaused) {
       return;
     }
+    _buffering = false;
     await _checkpoint();
     if (!_disposed && activeGen == _generation) {
       notifyListeners();
     }
   }
 
-  Future<void> _confirmPausePosition(int activeGen, bool wasBuffering) async {
+  Future<void> _confirmPausePosition(int activeGen) async {
     await _engine.pause(generation: activeGen);
-    if (_disposed || activeGen != _generation || wasBuffering) {
+    if (_disposed || activeGen != _generation || _buffering) {
       return;
     }
     final confirmed = await _engine.currentPlayedMs();
@@ -620,6 +619,7 @@ class SleepAudioController extends ChangeNotifier {
       snapshot = null;
     }
     if (snapshot == null ||
+        _settledSessionIds.contains(snapshot.sessionId) ||
         snapshot.accountId != _authState.accountId ||
         snapshot.trackId != trackSpec.trackId ||
         !snapshot.canSaveAtStart ||
@@ -629,7 +629,7 @@ class SleepAudioController extends ChangeNotifier {
       return false;
     }
     final startedAt = DateTime.tryParse(snapshot.startedAtUtcIso)?.toUtc();
-    if (startedAt == null) {
+    if (startedAt == null || startedAt.isAfter(_clock.nowUtc())) {
       await _clearPersistedSnapshot();
       return false;
     }
@@ -681,6 +681,21 @@ class SleepAudioController extends ChangeNotifier {
           }
           break;
       }
+      return;
+    }
+
+    // Native pause events and the position query use separate channels.
+    // Preserve the last confirmed frame if the query times out. Only the
+    // in-flight pause may accept it, never a later callback while paused.
+    if (isPaused &&
+        _pauseConfirmation != null &&
+        !_buffering &&
+        event.playedMs != null &&
+        (event.type == SleepEngineEventType.paused ||
+            event.type == SleepEngineEventType.interrupted ||
+            event.type == SleepEngineEventType.completed ||
+            event.type == SleepEngineEventType.failed)) {
+      _playedMs = event.playedMs!.clamp(_playedMs, totalMs);
       return;
     }
 
@@ -754,7 +769,7 @@ class SleepAudioController extends ChangeNotifier {
         break;
       case SleepEngineEventType.interrupted:
         if (_state == SleepPlaybackState.playing || _state == SleepPlaybackState.loading) {
-          if (event.playedMs != null && !_buffering) {
+          if (isPlaying && event.playedMs != null && !_buffering) {
             _playedMs = event.playedMs!.clamp(_playedMs, totalMs);
           }
           _buffering = false;
@@ -786,7 +801,7 @@ class SleepAudioController extends ChangeNotifier {
         break;
       case SleepEngineEventType.failed:
         if (_state == SleepPlaybackState.playing || _state == SleepPlaybackState.loading) {
-          if (event.playedMs != null && !_buffering && _sessionId != null) {
+          if (isPlaying && event.playedMs != null && !_buffering) {
             _playedMs = event.playedMs!.clamp(_playedMs, totalMs);
           }
           _buffering = false;

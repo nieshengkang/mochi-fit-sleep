@@ -276,6 +276,8 @@ class RecordsSyncController extends ChangeNotifier {
     final attempt = _revocationAttempt!;
     _revocationFrozen = true;
     _revocationErrorMessage = null;
+    // Freeze dependent journal edits before awaiting disk or network I/O.
+    notifyListeners();
     if (!await _persistQueueState() && !_isStale(epoch, accountId)) {
       // Never leave an unfrozen queue available to a future controller.
       _pendingWorkouts.clear();

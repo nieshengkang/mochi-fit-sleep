@@ -108,6 +108,10 @@ class _SleepReportPreviewPageState extends State<SleepReportPreviewPage> {
       }
       return;
     }
+    if (jc.pendingForDay(wakeDay) != null) {
+      setState(() => _statusMessage = null);
+      return;
+    }
     _setStatus(
       outcome.message ?? (outcome.ok ? '已保存晨记。' : '保存未能完成。'),
       isError: !outcome.ok,
@@ -227,9 +231,11 @@ class _SleepReportPreviewPageState extends State<SleepReportPreviewPage> {
                         key: Key('journal_move_target_$dayKey'),
                         label: Text(
                           '${BeijingDateTime.dateLabelFromDayKey(dayKey)}（周${BeijingDateTime.weekdayLabelFromDayKey(dayKey)}）'
-                          '${jc.confirmedForDay(dayKey) != null ? ' · 已有记录' : ''}',
+                          '${jc.pendingForDay(dayKey) != null ? ' · 待同步' : jc.confirmedForDay(dayKey) != null ? ' · 已有记录' : ''}',
                         ),
-                        onPressed: () => Navigator.of(sheetContext).pop(dayKey),
+                        onPressed: jc.pendingForDay(dayKey) == null
+                            ? () => Navigator.of(sheetContext).pop(dayKey)
+                            : null,
                       ),
                   ],
                 ),
@@ -241,6 +247,11 @@ class _SleepReportPreviewPageState extends State<SleepReportPreviewPage> {
     );
     if (!mounted || targetDay == null) return;
     final outcome = await jc.moveJournal(source: source, toWakeDay: targetDay);
+    if (!mounted) return;
+    if (jc.pendingForDay(source.wakeDay) != null) {
+      setState(() => _statusMessage = null);
+      return;
+    }
     _setStatus(
       outcome.message ?? (outcome.ok ? '已移动晨记。' : '移动失败。'),
       isError: !outcome.ok,
@@ -301,19 +312,37 @@ class _SleepReportPreviewPageState extends State<SleepReportPreviewPage> {
         final jc = widget.journalController;
         final todayKey = jc?.todayDayKey ?? BeijingDateTime.fromUtc(widget.clock.nowUtc()).dayKey;
         final activeWakeDay = jc?.activeWakeDay ?? todayKey;
-        final editable = isJournalDayWithinRecent7Days(activeWakeDay, todayKey);
-        final confirmed = jc?.confirmedForDay(activeWakeDay);
-        final draft = jc?.draftForDay(activeWakeDay);
-        final conflict = jc?.conflictForDay(activeWakeDay);
+        final pending = jc?.pendingForDay(activeWakeDay);
+        final editable = pending == null &&
+            isJournalDayWithinRecent7Days(activeWakeDay, todayKey);
+        // Keep previews out of write operations, including both days of a move.
+        final displayed = jc?.displayForDay(activeWakeDay);
+        final confirmed = pending == null ? jc?.confirmedForDay(activeWakeDay) : null;
+        final draft = pending == null ? jc?.draftForDay(activeWakeDay) : null;
+        final conflict = pending == null ? jc?.conflictForDay(activeWakeDay) : null;
         final effectiveMood = draft?.mood ??
-            (confirmed != null ? JournalMood.tryFromWire(confirmed.mood) : null);
+            (displayed != null ? JournalMood.tryFromWire(displayed.mood) : null);
 
+        final String dayStatus;
+        if (!isLoggedIn) {
+          dayStatus = '游客模式 · 选定感受可保留至登录';
+        } else if (pending != null) {
+          dayStatus = pending.cancelRequested ? '晨记待核实删除' : '本机已记录 · 待同步';
+        } else if (!editable) {
+          dayStatus = '超出近 7 日窗口 · 仅可查看或删除';
+        } else if (draft != null) {
+          dayStatus = '编辑日期已锁定 · 本地草稿未保存';
+        } else if (confirmed != null) {
+          dayStatus = '已确认晨记 · 版本 v${confirmed.version}';
+        } else {
+          dayStatus = '尚未记录这一晚';
+        }
         final effectiveBedMs = (draft != null && draft.timesEdited)
             ? draft.bedAtMs
-            : confirmed?.bedAtMs;
+            : displayed?.bedAtMs;
         final effectiveWakeMs = (draft != null && draft.timesEdited)
             ? draft.wakeAtMs
-            : confirmed?.wakeAtMs;
+            : displayed?.wakeAtMs;
         final effectiveDurationMin =
             journalBedDurationMinutes(effectiveBedMs, effectiveWakeMs);
         final over16h = isJournalBedDurationOver16Hours(effectiveBedMs, effectiveWakeMs);
@@ -444,15 +473,7 @@ class _SleepReportPreviewPageState extends State<SleepReportPreviewPage> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                !isLoggedIn
-                                    ? '游客模式 · 选定感受可保留至登录'
-                                    : (!editable
-                                        ? '超出近 7 日窗口 · 仅可查看或删除'
-                                        : (draft != null
-                                            ? '编辑日期已锁定 · 本地草稿未保存'
-                                            : (confirmed != null
-                                                ? '已确认晨记 · 版本 v${confirmed.version}'
-                                                : '尚未记录这一晚'))),
+                                dayStatus,
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: useNight ? const Color(0xFFE0E5FA) : subInk,
@@ -467,7 +488,32 @@ class _SleepReportPreviewPageState extends State<SleepReportPreviewPage> {
                           ),
                         ),
                         const SizedBox(height: 14),
-                        if (_statusMessage != null) ...[
+                        if (pending != null && jc != null) ...[
+                          _JournalNoticeBanner(
+                            key: const Key('journal_pending_banner'),
+                            message: pending.cancelRequested
+                                ? '已停止重试新增，待联网核实删除结果。'
+                                : pending.toWakeDay == null
+                                    ? '晨记待同步，确认后可继续编辑。'
+                                    : '晨记从${BeijingDateTime.dateLabelFromDayKey(pending.wakeDay)}'
+                                        '移至${BeijingDateTime.dateLabelFromDayKey(pending.displayDay)}，待同步。',
+                            tone: _BannerTone.info,
+                            useNight: useNight,
+                            actionLabel: '重试同步',
+                            onAction: jc.saving || jc.loading
+                                ? null
+                                : () async {
+                                    await jc.flushPendingQueue();
+                                    if (!context.mounted || jc.activeWakeDay != activeWakeDay) return;
+                                    if (jc.pendingForDay(activeWakeDay) != null) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('仍待同步，请检查网络后重试。')),
+                                      );
+                                    }
+                                  },
+                          ),
+                          const SizedBox(height: 10),
+                        ] else if (_statusMessage != null) ...[
                           _JournalNoticeBanner(
                             key: const Key('journal_status_banner'),
                             message: _statusMessage!,
@@ -738,6 +784,10 @@ class _SleepReportPreviewPageState extends State<SleepReportPreviewPage> {
                               const SizedBox(height: 10),
                               JournalSevenDayStrip(
                                 points: sevenDayPoints,
+                                pendingDays: {
+                                  if (jc != null)
+                                    for (final op in jc.pendingWrites) op.displayDay,
+                                },
                                 useNight: useNight,
                                 selectedDayKey: activeWakeDay,
                                 onSelectDay: jc != null

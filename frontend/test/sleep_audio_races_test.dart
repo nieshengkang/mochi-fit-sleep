@@ -20,7 +20,14 @@ const _authorized = SessionAuthState(
 
 class _DelayedEngine extends FakeSleepAudioEngine {
   Completer<int?>? position;
+  Completer<void>? pausing;
   Completer<void>? stopping;
+
+  @override
+  Future<void> pause({required int generation}) async {
+    await super.pause(generation: generation);
+    await pausing?.future;
+  }
 
   @override
   Future<int?> currentPlayedMs() => position?.future ?? super.currentPlayedMs();
@@ -214,6 +221,79 @@ void main() {
       expect(results, isEmpty);
     },
   );
+
+  for (final type in [
+    SleepEngineEventType.interrupted,
+    SleepEngineEventType.failed,
+  ]) {
+    test('C04: ${type.name} before resume ack keeps paused progress', () async {
+      await audio.playOrResume();
+      await progress(299999);
+      await audio.pause();
+      final id = audio.sessionId;
+      final ack = Completer<SleepEngineStartAck>();
+      engine.pendingStartCompleter = ack;
+      final resuming = audio.playOrResume();
+      await emit(type, playedMs: 300001);
+      ack.complete(const SleepEngineStartAck(accepted: true, playedMs: 300001));
+      expect(await resuming, isFalse);
+      expect(audio.sessionId, id);
+      expect(audio.playedMs, 299999);
+      final raw = store.readString(kSleepRecoveryStorageKey)!;
+      expect(jsonDecode(raw)['confirmedPlayedMs'], 299999);
+      expect((await audio.stop())!.isQualified, isFalse);
+    });
+  }
+
+  for (final type in [
+    SleepEngineEventType.paused,
+    SleepEngineEventType.interrupted,
+    SleepEngineEventType.completed,
+    SleepEngineEventType.failed,
+  ]) {
+    test(
+      'C05: ${type.name} confirms a frame even if pause query times out',
+      () async {
+        await audio.playOrResume();
+        final atEnd = type == SleepEngineEventType.completed;
+        final confirmed = atEnd ? audio.totalMs : 300012;
+        await progress(confirmed - 100);
+        final position = Completer<int?>();
+        engine.position = position;
+        final pausing = audio.pause();
+        await emit(type, playedMs: confirmed);
+        position.complete(null);
+        await pausing;
+        expect(audio.playedMs, confirmed);
+        if (atEnd) {
+          expect(audio.isEnded, isTrue);
+          expect(results.single.endReason, SleepEndReason.timerEnded);
+        } else {
+          expect(audio.isPaused, isTrue);
+          await emit(type, playedMs: confirmed + 1000);
+          expect(audio.playedMs, confirmed);
+          expect((await audio.stop())!.seconds, 300);
+        }
+        expect(results.single.isQualified, isTrue);
+        expect(engine.startCallCount, 1);
+      },
+    );
+  }
+
+  test('C05: a buffering pause cannot add an unconfirmed frame', () async {
+    await audio.playOrResume();
+    await progress(299999);
+    await emit(SleepEngineEventType.bufferingChanged, buffering: true);
+    final barrier = Completer<void>();
+    engine.pausing = barrier;
+    final pausing = audio.pause();
+    await emit(SleepEngineEventType.paused, playedMs: 300000);
+    barrier.complete();
+    await pausing;
+    expect(audio.buffering, isFalse);
+    expect(audio.playedMs, 299999);
+    expect((await audio.stop())!.isQualified, isFalse);
+  });
 
   test(
     'C05: hardware confirms 300s between periodic progress events',
@@ -539,6 +619,45 @@ void main() {
       expect(engine.startCallCount, 1);
     },
   );
+
+  test(
+    'C08: a discarded snapshot cannot resurrect a settled segment',
+    () async {
+      await audio.playOrResume();
+      await progress(305000);
+      final raw = store.readString(kSleepRecoveryStorageKey)!;
+      await audio.stop();
+      expect(audio.selectTimerMinutesDirect(15), isTrue);
+      await store.writeString(kSleepRecoveryStorageKey, raw);
+      expect(await audio.restoreFromStorageIfAuthorized(), isFalse);
+      expect(audio.hasActiveSession, isFalse);
+      expect(audio.selectedMinutes, 15);
+      expect(store.readString(kSleepRecoveryStorageKey), isNull);
+      expect(results, hasLength(1));
+    },
+  );
+
+  test('C08: an invalid future start cannot create a saved segment', () async {
+    final snapshot = SleepRecoverySnapshot(
+      accountId: _authorized.accountId!,
+      sessionId: 'sleep-bad-start',
+      trackId: kDefaultSleepTrackId,
+      totalSec: 900,
+      startedAtUtcIso: DateTime.utc(2027).toIso8601String(),
+      confirmedPlayedMs: 305000,
+      canSaveAtStart: true,
+      consentVersion: _authorized.consentVersion,
+    );
+    await store.writeString(
+      kSleepRecoveryStorageKey,
+      jsonEncode(snapshot.toJson()),
+    );
+    expect(await audio.restoreFromStorageIfAuthorized(), isFalse);
+    expect(audio.hasActiveSession, isFalse);
+    expect(store.readString(kSleepRecoveryStorageKey), isNull);
+    expect(results, isEmpty);
+    expect(engine.startCallCount, 0);
+  });
 
   for (final versioned in [true, false]) {
     test(

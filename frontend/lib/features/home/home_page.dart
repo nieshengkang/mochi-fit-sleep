@@ -131,6 +131,11 @@ class HomePage extends StatelessWidget {
       return;
     }
 
+    if (jc.pendingForDay(todayKey) != null) {
+      jc.selectWakeDay(todayKey);
+      onOpenSleepReport();
+      return;
+    }
     if (!(auth?.saveEnabled ?? false)) {
       jc.stageMood(todayKey, mood);
       onOpenSleepReport();
@@ -167,9 +172,14 @@ class HomePage extends StatelessWidget {
             ? BeijingDateTime.fromUtc(clock!.nowUtc()).dayKey
             : (journalController?.todayDayKey ?? '');
         final summary = isLoggedIn ? syncController?.homeSummary : null;
-        final confirmedTodayJournal = isLoggedIn
-            ? (journalController?.confirmedForDay(todayKey) ?? summary?.todayJournal)
+        final pendingJournal =
+            isLoggedIn ? journalController?.pendingForDay(todayKey) : null;
+        final todayJournal = isLoggedIn
+            ? journalController?.displayForDay(todayKey) ??
+                (pendingJournal == null ? summary?.todayJournal : null)
             : null;
+        final totalPending = (syncController?.totalPendingCount ?? 0) +
+            (journalController?.pendingCount ?? 0);
         final todayCount = summary?.todayWorkoutCount ?? 0;
         final todayMinutes = summary?.todayWorkoutMinutes ?? 0;
         final todayPending = (isLoggedIn && syncController != null && clock != null)
@@ -184,13 +194,18 @@ class HomePage extends StatelessWidget {
                 : ((syncController?.workoutCountSummary?.count ?? 0) > 0
                     ? '今天动一动'
                     : '开始第一次运动'));
-        final journalFootLabel = confirmedTodayJournal != null
-            ? (confirmedTodayJournal.bedDurationMin != null
-                ? '${confirmedTodayJournal.moodLabel} · ${formatJournalBedDurationChinese(confirmedTodayJournal.bedDurationMin!)}'
-                : '${confirmedTodayJournal.moodLabel} · 查看晨记')
-            : '记下醒来感受';
+        final pendingLabel = pendingJournal?.cancelRequested == true
+            ? '待核实删除'
+            : '待同步';
+        final journalFootLabel = pendingJournal != null
+            ? '${todayJournal?.moodLabel ?? '移动中'} · $pendingLabel'
+            : todayJournal != null
+                ? (todayJournal.bedDurationMin != null
+                    ? '${todayJournal.moodLabel} · ${formatJournalBedDurationChinese(todayJournal.bedDurationMin!)}'
+                    : '${todayJournal.moodLabel} · 查看晨记')
+                : '记下醒来感受';
         final resolution = controller.currentResolution(
-          todayJournalMood: confirmedTodayJournal?.mood,
+          todayJournalMood: todayJournal?.mood,
           todayValidWorkoutCount: todayCount,
         );
         final companion = controller.companionLook(isEvening: resolution.isEvening);
@@ -241,7 +256,10 @@ class HomePage extends StatelessWidget {
                           footColor: tokens.lavenderText,
                           assetPath: 'assets/images/ip_sleep_drowsy.webp',
                           footLabel: journalFootLabel,
-                          onTap: onOpenSleepReport,
+                          onTap: () {
+                            journalController?.selectWakeDay(todayKey);
+                            onOpenSleepReport();
+                          },
                         );
                         if (narrow) {
                           return Column(
@@ -274,8 +292,8 @@ class HomePage extends StatelessWidget {
                       icon: const MochiIcon(MochiIconName.saved, size: 24),
                       title: isLoggedIn ? '查看我的记录' : '登录管理我的记录',
                       subtitle: isLoggedIn
-                          ? (todayPending > 0
-                              ? '有 $todayPending 条记录待同步确认'
+                          ? (totalPending > 0
+                              ? '有 $totalPending 条记录待同步确认'
                               : '查看已确认的运动、助眠与晨记')
                           : '游客可自由体验，保存记录需先登录',
                       onTap: () {

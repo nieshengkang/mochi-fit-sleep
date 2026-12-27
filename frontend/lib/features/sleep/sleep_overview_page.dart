@@ -96,15 +96,23 @@ class SleepOverviewPage extends StatelessWidget {
         final stretchLabel = hasLiveSession ? '拉伸 10 分钟' : '先拉伸 10 分钟';
         final homeSummary = syncController?.homeSummary;
         final todayKey = journalController?.todayDayKey;
-        final todayJournal = (todayKey != null
-                ? journalController?.confirmedForDay(todayKey)
-                : null) ??
-            homeSummary?.todayJournal;
-        final journalHeadline = todayJournal != null
-            ? (todayJournal.bedDurationMin != null
-                ? '今天：${todayJournal.moodLabel} · 卧床 ${formatJournalBedDurationChinese(todayJournal.bedDurationMin!)}'
-                : '今天：${todayJournal.moodLabel}')
-            : '昨晚休息得怎么样？';
+        final pendingToday = todayKey == null
+            ? null
+            : journalController?.pendingForDay(todayKey);
+        final todayJournal = (todayKey == null
+                ? null
+                : journalController?.displayForDay(todayKey)) ??
+            (pendingToday == null ? homeSummary?.todayJournal : null);
+        final pendingLabel = pendingToday?.cancelRequested == true
+            ? '待核实删除'
+            : '待同步';
+        final journalHeadline = pendingToday != null
+            ? '今天：${todayJournal?.moodLabel ?? '晨记移动中'} · $pendingLabel'
+            : todayJournal != null
+                ? (todayJournal.bedDurationMin != null
+                    ? '今天：${todayJournal.moodLabel} · 卧床 ${formatJournalBedDurationChinese(todayJournal.bedDurationMin!)}'
+                    : '今天：${todayJournal.moodLabel}')
+                : '昨晚休息得怎么样？';
         final nightParts = <String>[];
         if ((homeSummary?.nightStretchSeconds ?? 0) > 0) {
           nightParts.add('睡前拉伸 ${homeSummary!.nightStretchMinutes} 分钟');
@@ -114,7 +122,7 @@ class SleepOverviewPage extends StatelessWidget {
         }
         final nightRecapSubtitle = nightParts.isNotEmpty
             ? '已确认回顾：${nightParts.join(' · ')}'
-            : (todayJournal != null
+            : (todayJournal != null || pendingToday != null
                 ? '昨晚暂无已确认的睡前拉伸或听雨记录'
                 : '暂无保存记录 · 选个感受记下这一晚');
         final sevenDayPoints = journalController?.sevenDayPoints;
@@ -375,7 +383,10 @@ class SleepOverviewPage extends StatelessWidget {
                   const SizedBox(height: 12),
                   MochiCard(
                     glassNight: useNight,
-                    onTap: onOpenSleepReport,
+                    onTap: () {
+                      if (todayKey != null) journalController?.selectWakeDay(todayKey);
+                      onOpenSleepReport();
+                    },
                     padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -427,6 +438,9 @@ class SleepOverviewPage extends StatelessWidget {
                         if (sevenDayPoints != null)
                           JournalSevenDayStrip(
                             points: sevenDayPoints,
+                            pendingDays: {
+                              for (final op in journalController!.pendingWrites) op.displayDay,
+                            },
                             useNight: useNight,
                           )
                         else ...[
