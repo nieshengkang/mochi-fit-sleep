@@ -4,17 +4,20 @@
 
 - **PROJECT**: `mochi-fit-sleep`
 - **MODE**: `FULL`（2026-12-18 `GD` 已确认保留完整治理模式）
-- **STATE_VERSION**: `3.5`
+- **STATE_VERSION**: `3.6`
 - **UPDATED_AT**: `2026-12-27`
 - **CURRENT_PHASE**: `W2_WAVE_IN_PROGRESS`（分工开发）
 - **CURRENT_STATUS**: `IN_PROGRESS`（APP-01～04、APP-07、APP-09～14 已 DONE，`11/16` 完成 68.8%；APP-08 与 APP-16 均处于 REVIEW 待物理真机/外部审批；APP-05/06 仍卡 GH，APP-15 暂未晋升）
-- **VERIFIED_BASELINE**: `origin/develop` 依次合入 [#27](https://github.com/nieshengkang/mochi-fit-sleep/pull/27)（[b47d5d0](https://github.com/nieshengkang/mochi-fit-sleep/commit/b47d5d04961102ecd86ea02d393db4b92c41382b)，[全量 CI 7/7](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/52050971446)） 和 [#28](https://github.com/nieshengkang/mochi-fit-sleep/pull/28)（[3ba77c0](https://github.com/nieshengkang/mochi-fit-sleep/commit/3ba77c0dbb883eedfd04cd16f670f60de7af575b)，[全量 CI 7/7](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/52053928710)）。两轮均按合并提交核验。`main` 保持 `257d60b`，未发布。
-- **CURRENT_AUTHORIZATION**: 已批准 D00 主栈、G0 产品边界、GD=FULL、GW 首组、GC 基础会话与记录契约、`GI + GC` 登录契约扩展（`CCR-20261220-APP-09` `D1`～`D8`）、`APP-11`/`APP-13` 各 5 项契约细则、`APP-10` 并行开工、`APP-12`/`APP-14` 各 `D1`～`D5` 方案、四批次隔离开发与复核、PR `#1`～`#28` 合入 `origin/develop`，以及合并后全量 CI、任务台账、全景画布与交接提示词同步。仍无 `APP-08`/`APP-16 -> DONE`（待真机与外部项）、真实微信/Apple 线上凭据、真实 SMTP、`Q02` 法务定稿、`Q05` 埋点批准、`Q06` 兼容下限核定、手环/健康平台数据（`GH`）、合并 `main` 或生产部署授权。
-- **NEXT_PHASE**: 仅在外部资源与对应授权具备后开展真实渠道联调。APP-08/16 待物理设备与外部验收。真实微信拉起、Apple 资质、邮件、授权音源、正式签名、Q02/Q05/Q06 及 GH 保持待办。
+- **VERIFIED_BASELINE**: [#29](https://github.com/nieshengkang/mochi-fit-sleep/pull/29) 已合入 `develop`，合并提交 [959dae9](https://github.com/nieshengkang/mochi-fit-sleep/commit/959dae967af69e74c5a403754daa62b97d8a2527) 的[全量 CI 7/7](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/52057787153) 通过。`main` 保持 `257d60b`，未发布。
+- **CURRENT_AUTHORIZATION**: 已批准 D00 主栈、G0 产品边界、GD=FULL、GW 首组、GC 基础会话与记录契约、`GI + GC` 登录契约扩展（`CCR-20261220-APP-09` `D1`～`D8`）、`APP-11`/`APP-13` 各 5 项契约细则、`APP-10` 并行开工、`APP-12`/`APP-14` 各 `D1`～`D5` 方案、四批次隔离开发与复核、PR `#1`～`#29` 合入 `origin/develop`，以及合并后全量 CI、任务台账、全景画布与交接提示词同步。仍无 `APP-08`/`APP-16 -> DONE`（待真机与外部项）、真实微信/Apple 线上凭据、真实 SMTP、`Q02` 法务定稿、`Q05` 埋点批准、`Q06` 兼容下限核定、手环/健康平台数据（`GH`）、合并 `main` 或生产部署授权。
+- **NEXT_PHASE**: 复核 #30 与独立归档分支，合并需另行授权。跨设备晨记身份校验等待契约裁决。仅在外部资源与对应授权具备后开展真实渠道联调。APP-08/16 待物理设备与外部验收。真实微信拉起、Apple 资质、邮件、授权音源、正式签名、Q02/Q05/Q06 及 GH 保持待办。
 
 ## 进度与证据
 
-- **2026-12-27 · #27、#28** [顺序合并与两轮全量 CI](planning/progress/2026-12-27/PR-27-28/README.md) · [最新交接提示词](planning/progress/2026-12-27/PR-27-28/AGENT_HANDOFF.md) · [会话与并发回归](planning/progress/2026-12-27/session-integrity/README.md)。改密和注销后重新核验凭据与会话，修复撤回重试、登录到期及换号后旧回包影响新账号的问题。后端 73/73、Flutter 128/128、隔离联调 20/20。真机和外部条件待验收。
+- **2026-12-27 · #29 已合入** [合并记录与逐项 CI](planning/progress/2026-12-27/PR-29/README.md) · [最新交接提示词](planning/progress/2026-12-27/PR-29/AGENT_HANDOFF.md)。归档 #27、#28 的会话回归，合并后全量 CI 通过。
+- **2026-12-27 · 待合入** [#30](https://github.com/nieshengkang/mochi-fit-sleep/pull/30)（[f833518](https://github.com/nieshengkang/mochi-fit-sleep/commit/f8335182b8e761fc6598bed0e4827dd93ca50016)，[PR CI 8/8 通过](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/52059596298)）。离线晨记、撤回、取消补偿、助眠暂停和日期边界回归已在专题分支验证。后端 76/76、Flutter 152/152、隔离联调 20/20。[专题测试与复验命令](https://github.com/nieshengkang/mochi-fit-sleep/blob/f8335182b8e761fc6598bed0e4827dd93ca50016/planning/progress/2026-12-27/offline-acceptance/README.md) · [晨记跨设备并发裁决申请](https://github.com/nieshengkang/mochi-fit-sleep/blob/f8335182b8e761fc6598bed0e4827dd93ca50016/planning/ccr/CCR-20261227-APP-13-journal-identity.md)。未计入 develop 或真机验收。
+
+- **2026-12-27 · #27、#28** [顺序合并与两轮全量 CI](planning/progress/2026-12-27/PR-27-28/README.md) · [当时的交接提示词](planning/progress/2026-12-27/PR-27-28/AGENT_HANDOFF.md) · [会话与并发回归](planning/progress/2026-12-27/session-integrity/README.md)。改密和注销后重新核验凭据与会话，修复撤回重试、登录到期及换号后旧回包影响新账号的问题。后端 73/73、Flutter 128/128、隔离联调 20/20。真机和外部条件待验收。
 
 - **2026-12-27 · #25、#26** 详见[顺序合并与全量 CI](planning/progress/2026-12-27/PR-25-26/README.md)及[当时的交接提示词](planning/progress/2026-12-27/PR-25-26/AGENT_HANDOFF.md)。代码及上轮归档已集成，真机、外部服务及生产环境未验收。
 
