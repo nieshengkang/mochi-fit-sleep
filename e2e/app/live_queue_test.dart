@@ -26,7 +26,7 @@ class _Clock implements AppClock {
 
 void main() {
   test(
-    'APP-16: lost workout and revocation replies, disk restart and isolation',
+    'APP-16: lost replies, disk restart, account isolation and remote password change',
     () async {
       final config = MochiApiConfig.fromEnvironment();
       final base = Uri.parse(config.apiBaseUrl);
@@ -42,13 +42,12 @@ void main() {
       addTearDown(() => direct.close(force: true));
       final client = HttpClient()
         ..findProxy = (uri) =>
-            (uri.path == '/api/v1/workouts' ||
-                uri.path == '/api/v1/me/consent')
+            (uri.path == '/api/v1/workouts' || uri.path == '/api/v1/me/consent')
             ? 'PROXY 127.0.0.1:${proxy.port}'
             : 'DIRECT';
       addTearDown(() => client.close(force: true));
       final ids = <String>[];
-      final committed = <int>[];
+      final workoutReplies = <int>[];
       final withdrawals = <Map<String, dynamic>>[];
       final consentReplies = <int>[];
       var offline = false;
@@ -85,8 +84,8 @@ void main() {
           consentReplies.add(upstream.statusCode);
           if (consentReplies.length == 1) return disconnect();
         } else if (!consent) {
-          committed.add(upstream.statusCode);
-          if (committed.length == 1) return disconnect();
+          workoutReplies.add(upstream.statusCode);
+          if (workoutReplies.length == 1) return disconnect();
         }
         request.response
           ..statusCode = upstream.statusCode
@@ -162,7 +161,7 @@ void main() {
       expect((await auth.updateSaveConsent(saveEnabled: true)).ok, isTrue);
       final workout = walk('queue-threshold');
       final lost = await queue.enqueueAuthorizedWorkout(workout);
-      expect(committed, [200]);
+      expect(workoutReplies, [200]);
       expect(lost.status, RecordSyncStatus.pending);
       expect(queue.pendingWorkouts.single.requestId == ids.single, isTrue);
       expect(queue.homeSummary?.todayWorkoutCount, 0);
@@ -175,7 +174,7 @@ void main() {
       expect(queue.pendingWorkouts.single.requestId == ids.single, isTrue);
       await queue.flushPendingQueue();
       await settled();
-      expect(committed, [200, 200]);
+      expect(workoutReplies, [200, 200]);
       expect(ids.toSet(), hasLength(1));
       expect(queue.totalPendingCount, 0);
       expect(queue.isWorkoutConfirmed(workout.sessionId), isTrue);
@@ -231,8 +230,56 @@ void main() {
       await queue.flushPendingQueue();
       expect(queue.totalPendingCount, 0);
       expect(queue.workoutCountSummary?.count, 0);
-      expect(committed, [200, 200]);
+      expect(workoutReplies, [200, 200]);
+
+      // A password change in a different session revokes this client while
+      // two offline writes are queued. Only the first retry may reach HTTP.
+      await settled();
+      final secondOwner = auth.state.accountId!;
+      final pendingKey = RecordsSyncController.queueKeyForAccount(secondOwner);
+      offline = true;
+      for (final id in ['offline-first', 'offline-second']) {
+        final result = await queue.enqueueAuthorizedWorkout(walk(id));
+        expect(result.status, RecordSyncStatus.pending);
+      }
+      expect(queue.totalPendingCount, 2);
+      expect(
+        FileKeyValueStore(directory: disk).readString(pendingKey),
+        isNotNull,
+      );
+      expect(await secure.read(AuthController.kSessionTokenKey), isNotNull);
+      expect(await secure.read(AuthController.kSessionSnapshotKey), isNotNull);
+      final remote = await accounts.loginPassword(
+        username: 'queue_second',
+        password: 'QueueLocal#2026',
+      );
+      expect(remote.accountId == secondOwner, isTrue);
+      expect(remote.sessionToken != auth.sessionToken, isTrue);
+      expect(
+        await accounts.changePassword(
+          sessionToken: remote.sessionToken,
+          requestId: 'queue-change-password-01',
+          currentPassword: 'QueueLocal#2026',
+          newPassword: 'QueueReplacement#2026',
+        ),
+        isTrue,
+      );
+      final beforeRetry = ids.length;
+      offline = false;
+      await queue.flushPendingQueue();
+      expect(workoutReplies, [200, 200, 401]);
+      expect(ids, hasLength(beforeRetry + 1));
+      expect(auth.state.isLoggedIn, isFalse);
+      expect(auth.sessionToken, isNull);
+      expect(await secure.read(AuthController.kSessionTokenKey), isNull);
+      expect(await secure.read(AuthController.kSessionSnapshotKey), isNull);
+      expect(queue.totalPendingCount, 0);
       final cold = FileKeyValueStore(directory: disk);
+      expect(cold.readString(pendingKey), isNull);
+      expect(
+        cold.readString(RecordsSyncController.cacheKeyForAccount(secondOwner)),
+        isNull,
+      );
       expect(
         cold.readString(RecordsSyncController.queueKeyForAccount(owner)),
         isNull,
@@ -241,6 +288,22 @@ void main() {
         cold.readString(RecordsSyncController.cacheKeyForAccount(owner)),
         isNull,
       );
+
+      shutdown();
+      await boot();
+      expect(auth.state.isLoggedIn, isFalse);
+      final login = await auth.loginWithPassword(
+        username: 'queue_second',
+        password: 'QueueReplacement#2026',
+      );
+      expect(login.ok, isTrue, reason: login.errorCode);
+      await settled();
+      expect(auth.state.accountId == secondOwner, isTrue);
+      expect(auth.state.saveEnabled, isTrue);
+      await queue.flushPendingQueue();
+      expect(ids, hasLength(beforeRetry + 1));
+      expect(queue.workoutCountSummary?.count, 0);
+      expect(auth.state.wardrobe?.trophy.unlocked, isFalse);
     },
   );
 }
