@@ -197,8 +197,8 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
     _workoutController = WorkoutController(
       clock: _clock,
       store: _store,
-      authState: _authController.state,
-      readAuthState: () => _authController.state,
+      authState: _mediaAuth(_authController.state),
+      readAuthState: () => _mediaAuth(_authController.state),
       onQualifiedWorkout: (result) {
         unawaited(_recordsSyncController.enqueueAuthorizedWorkout(result));
       },
@@ -207,8 +207,8 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
       clock: _clock,
       store: _store,
       engine: _sleepAudioEngine,
-      authState: _authController.state,
-      readAuthState: () => _authController.state,
+      authState: _mediaAuth(_authController.state),
+      readAuthState: () => _mediaAuth(_authController.state),
       onSessionSettled: (result) {
         // Silent auto-enqueue of qualified sleep sessions (no popup/celebration).
         unawaited(_recordsSyncController.enqueueQualifiedSleepSession(result));
@@ -218,7 +218,7 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
     _authController.addTransitionHook(_handleAuthTransition);
     _authController.addListener(_handleAuthControllerNotify);
 
-    _recordsSyncController.addListener(_scheduleRetry);
+    _recordsSyncController.addListener(_onSyncChanged);
     _journalController.addListener(_scheduleRetry);
     _scheduleNextBeijingBoundary();
     _bootstrapStartupState();
@@ -227,7 +227,7 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
   @override
   void dispose() {
     _retryTimer?.cancel();
-    _recordsSyncController.removeListener(_scheduleRetry);
+    _recordsSyncController.removeListener(_onSyncChanged);
     _journalController.removeListener(_scheduleRetry);
     _boundaryTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
@@ -277,13 +277,39 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
     if (widget.onAuthTransition != null) {
       await widget.onAuthTransition!(event);
     }
-    await _workoutController.updateAuthState(event.nextState);
-    await _sleepAudioController.updateAuthState(event.nextState);
+    await _updateMediaAuth(event.nextState);
     await _recordsSyncController.handleAuthTransition(event);
     await _journalController.handleAuthTransition(event);
     if (event.requiresAudioAndCacheCleanup) {
       _homeController.resetAccountScopedState();
     }
+  }
+
+  // A withdrawal takes effect on this device before the server replies.
+  // Keep the account snapshot intact so the same withdrawal can be retried.
+  SessionAuthState _mediaAuth(SessionAuthState state) =>
+      _recordsSyncController.revocationFrozen && state.saveEnabled
+          ? state.copyWith(saveEnabled: false)
+          : state;
+
+  Future<void> _updateMediaAuth(SessionAuthState state) async {
+    final effective = _mediaAuth(state);
+    // Invalidate both segments synchronously, then wait for disk cleanup.
+    await Future.wait([
+      _workoutController.updateAuthState(effective),
+      _sleepAudioController.updateAuthState(effective),
+    ]);
+  }
+
+  bool _wasFrozen = false;
+
+  void _onSyncChanged() {
+    final frozen = _recordsSyncController.revocationFrozen;
+    if (frozen && !_wasFrozen) {
+      unawaited(_updateMediaAuth(_authController.state));
+    }
+    _wasFrozen = frozen;
+    _scheduleRetry();
   }
 
   void _handleAuthControllerNotify() {

@@ -207,7 +207,101 @@ void main() {
     expect(r.journals.displayForDay(day)?.mood, 'poor');
     expect(r.journals.draftForDay(day)?.mood, JournalMood.good);
     expect(r.journals.conflictForDay(day), isNotNull);
+    expect((await r.journals.retryDraftWithLatestServerVersion(day)).ok, isFalse);
+    expect(r.journalGateway.upsertRequests, hasLength(2));
+    expect(r.journals.draftForDay(day)?.mood, JournalMood.good);
+    await r.journals.resolveConflictUseServerLatest(day);
+    expect(r.journals.confirmedForDay(day)?.journalId, 'replacement');
   });
+
+  for (final editing in [true, false]) {
+    test('E03: retry a move conflict as a move (editing=$editing)', () async {
+      final r = await _buildRig();
+      const target = '2026-12-23';
+      final source = (await r.journals.saveMoodForDay(day, JournalMood.fine)).savedRecord!;
+      if (editing) r.journals.stageMood(day, JournalMood.good);
+      r.recordsGateway.seedJournal(r.auth.state.accountId!, JournalSummaryModel(
+        journalId: source.journalId, wakeDay: day, mood: 'poor', version: 2,
+        updatedAtMs: r.clock.nowUtc().millisecondsSinceEpoch,
+      ));
+      final conflict = await r.journals.moveJournal(source: source, toWakeDay: target);
+      expect(conflict.errorCode, 'VERSION_CONFLICT');
+      final retry = await r.journals.retryDraftWithLatestServerVersion(day);
+      expect(retry.ok, isTrue);
+      expect(retry.savedRecord?.wakeDay, target);
+      expect(retry.savedRecord?.version, 3);
+      expect(retry.savedRecord?.mood, editing ? 'good' : 'poor');
+      expect(r.journals.confirmedForDay(day), isNull);
+      expect(r.journals.confirmedForDay(target)?.journalId, source.journalId);
+      expect(r.journalGateway.upsertRequests, hasLength(1));
+      expect(r.journalGateway.moveRequests, hasLength(2));
+      expect(r.journalGateway.moveRequests.last['expectedVersion'], 2);
+    });
+  }
+
+  test('E03: a moved source cannot be recreated at its old day by retry', () async {
+    final r = await _buildRig();
+    const other = '2026-12-22';
+    final source = (await r.journals.saveMoodForDay(day, JournalMood.fine)).savedRecord!;
+    r.journals.stageMood(day, JournalMood.good);
+    final account = r.auth.state.accountId!;
+    r.recordsGateway.removeJournalById(account, source.journalId);
+    r.recordsGateway.seedJournal(account, JournalSummaryModel(
+      journalId: source.journalId, wakeDay: other, mood: 'poor', version: 2,
+      updatedAtMs: r.clock.nowUtc().millisecondsSinceEpoch,
+    ));
+    final conflict = await r.journals.moveJournal(source: source, toWakeDay: '2026-12-23');
+    expect(conflict.errorCode, 'VERSION_CONFLICT');
+    expect(r.journals.confirmedForDay(day), isNull);
+    expect((await r.journals.retryDraftWithLatestServerVersion(day)).ok, isFalse);
+    expect(r.journalGateway.upsertRequests, hasLength(1));
+    expect(r.journalGateway.moveRequests, hasLength(1));
+    await r.journals.resolveConflictUseServerLatest(day);
+    expect(r.journals.confirmedForDay(day), isNull);
+    expect(r.journals.confirmedForDay(other)?.journalId, source.journalId);
+  });
+
+  test('E03: deleting an obsolete id preserves the replacement draft', () async {
+    final r = await _buildRig();
+    final source = (await r.journals.saveMoodForDay(day, JournalMood.fine)).savedRecord!;
+    r.recordsGateway.seedJournal(r.auth.state.accountId!, JournalSummaryModel(
+      journalId: 'replacement', wakeDay: day, mood: 'poor', version: 1,
+      updatedAtMs: r.clock.nowUtc().millisecondsSinceEpoch,
+    ));
+    await r.journals.loadRecentSevenDays();
+    r.journals.stageMood(day, JournalMood.good);
+    await r.journals.deleteJournal(source);
+    expect(r.journals.confirmedForDay(day)?.journalId, 'replacement');
+    expect(r.journals.draftForDay(day)?.targetJournalId, 'replacement');
+  });
+
+  for (final deleting in [true, false]) {
+    test('E03: no edit retry after delete conflict or newer read (deleting=$deleting)', () async {
+      final r = await _buildRig();
+      final source = (await r.journals.saveMoodForDay(day, JournalMood.fine)).savedRecord!;
+      r.journals.stageMood(day, JournalMood.good);
+      void remoteEdit(int version) {
+        r.recordsGateway.seedJournal(r.auth.state.accountId!, JournalSummaryModel(
+          journalId: source.journalId, wakeDay: day, mood: 'poor', version: version,
+          updatedAtMs: r.clock.nowUtc().millisecondsSinceEpoch,
+        ));
+      }
+
+      remoteEdit(2);
+      final conflict = deleting
+          ? await r.journals.deleteJournal(source)
+          : await r.journals.saveDraftForDay(day);
+      expect(conflict.errorCode, 'VERSION_CONFLICT');
+      expect(r.journals.canRetryConflict(day), !deleting);
+      remoteEdit(3);
+      await r.journals.loadRecentSevenDays();
+      expect((await r.journals.retryDraftWithLatestServerVersion(day)).ok, isFalse);
+      expect(r.journalGateway.upsertRequests, hasLength(deleting ? 1 : 2));
+      expect(r.journals.draftForDay(day)?.baseVersion, 1);
+      await r.journals.resolveConflictUseServerLatest(day);
+      expect(r.journals.confirmedForDay(day)?.version, 3);
+    });
+  }
 
   test('E03: a day that expires overnight is not replayed', () async {
     final r = await _buildRig();

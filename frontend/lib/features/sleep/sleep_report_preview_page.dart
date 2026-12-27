@@ -532,7 +532,7 @@ class _SleepReportPreviewPageState extends State<SleepReportPreviewPage> {
                             onUseServerLatest: () =>
                                 jc?.resolveConflictUseServerLatest(activeWakeDay),
                             onRetryOverwrite:
-                                conflict.kind != JournalConflictKind.targetDayOccupied
+                                jc?.canRetryConflict(activeWakeDay) == true
                                     ? () async {
                                         final out = await jc
                                             ?.retryDraftWithLatestServerVersion(
@@ -1394,7 +1394,11 @@ class _JournalConflictCard extends StatelessWidget {
                 FilledButton(
                   key: const Key('journal_conflict_retry_btn'),
                   onPressed: busy ? null : onRetryOverwrite,
-                  child: const Text('保留草稿并重试提交'),
+                  child: Text(
+                    conflict.targetWakeDay == null
+                        ? '保留草稿并重试提交'
+                        : '重试移动到${BeijingDateTime.dateLabelFromDayKey(conflict.targetWakeDay!)}',
+                  ),
                 ),
             ],
           ),
