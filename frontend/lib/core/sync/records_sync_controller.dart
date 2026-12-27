@@ -341,7 +341,11 @@ class RecordsSyncController extends ChangeNotifier {
     final auth = _authController.state;
     final token = _authController.sessionToken;
     final accountId = auth.accountId;
-    if (!auth.isActiveAccount || token == null || token.isEmpty || accountId == null) {
+    if (!auth.isActiveAccount ||
+        _sessionExpired ||
+        token == null ||
+        token.isEmpty ||
+        accountId == null) {
       return const SyncActionOutcome.failure(
         '请先登录后保存本次记录。',
         status: RecordSyncStatus.notSaved,
@@ -450,6 +454,7 @@ class RecordsSyncController extends ChangeNotifier {
     final accountId = auth.accountId;
     if (!result.isQualified ||
         !result.saveEligible ||
+        _sessionExpired ||
         !auth.canPersistRecovery ||
         token == null ||
         token.isEmpty ||
@@ -559,6 +564,7 @@ class RecordsSyncController extends ChangeNotifier {
   Future<void> flushPendingQueue() async {
     final auth = _authController.state;
     if (_flushing ||
+        _sessionExpired ||
         _revocationFrozen ||
         !auth.canPersistRecovery ||
         !_gateway.config.isConfigured) {
@@ -605,6 +611,17 @@ class RecordsSyncController extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool get _sessionExpired => _authController.state.isSessionExpiredAt(
+    _clock.nowUtc().millisecondsSinceEpoch,
+  );
+
+  // Expiry during disk I/O pauses an already authorized item. Keep its
+  // requestId so a later retry under the same account is idempotent.
+  static const _pendingLogin = SyncActionOutcome.pending(
+    message: '登录已过期，记录待同步，请重新登录后重试。',
+    errorCode: 'SESSION_INVALID',
+  );
+
   // A queue snapshot can outlive its login or consent during a disk write,
   // a preceding upload or a retry. Validate ownership just before HTTP.
   bool _canSend(String accountId, int consentVersion) {
@@ -643,6 +660,7 @@ class RecordsSyncController extends ChangeNotifier {
       return const SyncActionOutcome.failure('保存条件已变更，已停止上传。',
           status: RecordSyncStatus.notSaved);
     }
+    if (_sessionExpired) return _pendingLogin;
     final capturedEpoch = _epoch;
     final capturedAccountId = accountId;
 
@@ -703,11 +721,7 @@ class RecordsSyncController extends ChangeNotifier {
         return const SyncActionOutcome.failure('账号已切换，旧错误已丢弃。');
       }
       if (err.isSessionInvalid) {
-        await _authController.handleExternalSessionInvalid();
-        return SyncActionOutcome.failure(
-          err.toUserMessage(clock: _clock),
-          errorCode: err.code,
-        );
+        return _handleSessionInvalid(token, err);
       }
       return _handleWorkoutUploadError(item, err);
     } catch (_) {
@@ -844,6 +858,7 @@ class RecordsSyncController extends ChangeNotifier {
       return const SyncActionOutcome.failure('保存条件已变更，已停止上传。',
           status: RecordSyncStatus.notSaved);
     }
+    if (_sessionExpired) return _pendingLogin;
     final capturedEpoch = _epoch;
     final capturedAccountId = accountId;
 
@@ -900,11 +915,7 @@ class RecordsSyncController extends ChangeNotifier {
         return const SyncActionOutcome.failure('账号已切换，旧错误已丢弃。');
       }
       if (err.isSessionInvalid) {
-        await _authController.handleExternalSessionInvalid();
-        return SyncActionOutcome.failure(
-          err.toUserMessage(clock: _clock),
-          errorCode: err.code,
-        );
+        return _handleSessionInvalid(token, err);
       }
       if (err.code == 'RECORD_ALREADY_DELETED') {
         _deletedSessionIds.add(item.sessionId);
@@ -1012,7 +1023,7 @@ class RecordsSyncController extends ChangeNotifier {
         return const SyncActionOutcome.failure('账号已切换。');
       }
       if (err.isSessionInvalid) {
-        await _authController.handleExternalSessionInvalid();
+        return _handleSessionInvalid(token, err);
       } else if (err.code == 'RECORD_ALREADY_DELETED' ||
           err.code == 'RECORD_NOT_FOUND') {
         _deletedWorkoutIds.add(workoutId);
@@ -1077,7 +1088,7 @@ class RecordsSyncController extends ChangeNotifier {
         return const SyncActionOutcome.failure('账号已切换。');
       }
       if (err.isSessionInvalid) {
-        await _authController.handleExternalSessionInvalid();
+        return _handleSessionInvalid(token, err);
       } else if (err.code == 'RECORD_ALREADY_DELETED' ||
           err.code == 'RECORD_NOT_FOUND') {
         _deletedSessionIds.add(sessionId);
@@ -1144,7 +1155,7 @@ class RecordsSyncController extends ChangeNotifier {
         return const SyncActionOutcome.failure('账号已切换。');
       }
       if (err.isSessionInvalid) {
-        await _authController.handleExternalSessionInvalid();
+        return _handleSessionInvalid(token, err);
       }
       final friendly = err.code == 'ITEM_NOT_OWNED'
           ? '该装扮尚未解锁，首次确认保存满 300 秒的有效运动或助眠后解锁。'
@@ -1235,7 +1246,7 @@ class RecordsSyncController extends ChangeNotifier {
     } on MochiApiError catch (err) {
       if (_isStale(capturedEpoch, capturedAccountId)) return;
       if (err.isSessionInvalid) {
-        await _authController.handleExternalSessionInvalid();
+        await _authController.handleExternalSessionInvalid(token);
       } else {
         _lastDashboardError = err.toUserMessage(clock: _clock);
       }
@@ -1346,7 +1357,7 @@ class RecordsSyncController extends ChangeNotifier {
     } on MochiApiError catch (err) {
       if (_isStale(capturedEpoch, capturedAccountId)) return;
       if (err.isSessionInvalid) {
-        await _authController.handleExternalSessionInvalid();
+        await _authController.handleExternalSessionInvalid(token);
       } else {
         _lastHistoryError = err.toUserMessage(clock: _clock);
       }
@@ -1396,6 +1407,19 @@ class RecordsSyncController extends ChangeNotifier {
       _activeAccountId = accountId;
       _hydrateAccountState(accountId);
     }
+  }
+
+  Future<SyncActionOutcome> _handleSessionInvalid(
+    String requestToken,
+    MochiApiError error,
+  ) async {
+    if (!await _authController.handleExternalSessionInvalid(requestToken)) {
+      return const SyncActionOutcome.failure('登录状态已变更，旧错误已丢弃。');
+    }
+    return SyncActionOutcome.failure(
+      error.toUserMessage(clock: _clock),
+      errorCode: error.code,
+    );
   }
 
   bool _isStale(int capturedEpoch, String capturedAccountId) =>

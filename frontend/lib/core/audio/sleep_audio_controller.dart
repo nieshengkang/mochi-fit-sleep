@@ -105,10 +105,8 @@ class SleepAudioController extends ChangeNotifier {
   int get currentGeneration => _generation;
   SessionAuthState get authState => _authState;
 
-  bool _sessionExpired(SessionAuthState auth) {
-    final expiry = auth.sessionExpiresAtMs;
-    return expiry != null && expiry <= _clock.nowUtc().millisecondsSinceEpoch;
-  }
+  bool _sessionExpired(SessionAuthState auth) =>
+      auth.isSessionExpiredAt(_clock.nowUtc().millisecondsSinceEpoch);
 
   bool get _hasLiveConsent {
     final live = readAuthState?.call() ?? _authState;

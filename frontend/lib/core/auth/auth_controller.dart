@@ -223,9 +223,11 @@ class AuthController extends ChangeNotifier {
     return MochiAuthCrypto.sha256Hex('mochi-device:$seed');
   }
 
+  bool _currentSession(String token) =>
+      !_disposed && _state.isLoggedIn && token == _sessionToken;
+
   bool _currentConsent(String token, String? accountId, int version) =>
-      !_disposed &&
-      token == _sessionToken &&
+      _currentSession(token) &&
       accountId == _state.accountId &&
       version == _state.consentVersion;
 
@@ -273,7 +275,7 @@ class AuthController extends ChangeNotifier {
       }
       await _dispatchTransition(AuthTransitionReason.profileRefreshed, prev, next);
       return const AuthActionOutcome.success();
-    }, convergeOnSessionInvalid: true);
+    }, sessionToken: token);
   }
 
   /// Registers a password account (`POST /api/v1/auth/password/register`).
@@ -371,12 +373,13 @@ class AuthController extends ChangeNotifier {
         currentPassword: currentPassword,
         newPassword: newPassword,
       );
+      if (!_currentSession(token)) return _superseded;
       await _convergeToCleanGuest(
         reason: AuthTransitionReason.passwordRevoked,
         notice: '密码已修改，全部登录会话已失效，请使用新密码重新登录。',
       );
       return const AuthActionOutcome.success('密码已修改，请使用新密码重新登录。');
-    }, convergeOnSessionInvalid: true);
+    }, sessionToken: token);
   }
 
   /// Requests binding an optional recovery email (`POST /api/v1/me/email/bind-request`).
@@ -403,13 +406,14 @@ class AuthController extends ChangeNotifier {
         requestId: reqId,
         email: normalized,
       );
+      if (!_currentSession(token)) return _superseded;
       _state = _state.copyWith(
         boundEmailHint: normalized,
         emailVerified: false,
       );
       await _persistSessionSnapshot();
       return const AuthActionOutcome.success('验证邮件已发送，请在邮箱查看一次性验证码后完成验证。');
-    }, convergeOnSessionInvalid: true);
+    }, sessionToken: token);
   }
 
   /// Verifies a recovery email with its single-use token (`POST /api/v1/me/email/verify`).
@@ -421,8 +425,10 @@ class AuthController extends ChangeNotifier {
         errorCode: 'VALIDATION_ERROR',
       );
     }
+    final initiatingSession = _sessionToken;
     return _runGuarded(() async {
       await _gateway.verifyBoundEmail(verifyToken: trimmed);
+      if (_disposed || initiatingSession != _sessionToken) return _superseded;
       if (_state.isLoggedIn) {
         _state = _state.copyWith(emailVerified: true);
         await _persistSessionSnapshot();
@@ -467,6 +473,7 @@ class AuthController extends ChangeNotifier {
         errorCode: 'VALIDATION_ERROR',
       );
     }
+    final initiatingSession = _sessionToken;
     return _runGuarded(() async {
       final reqId = MochiAuthCrypto.generateRequestId(
         'pwrst',
@@ -477,6 +484,7 @@ class AuthController extends ChangeNotifier {
         resetToken: trimmedToken,
         newPassword: newPassword,
       );
+      if (_disposed || initiatingSession != _sessionToken) return _superseded;
       if (_state.isLoggedIn) {
         await _convergeToCleanGuest(
           reason: AuthTransitionReason.passwordRevoked,
@@ -751,7 +759,7 @@ class AuthController extends ChangeNotifier {
             ? '已开启个人记录保存（仅作用于之后的新记录，不追传历史游客体验）。'
             : '已关闭个人记录保存，已立即停止本地恢复写入与后续上传。',
       );
-    }, convergeOnSessionInvalid: true);
+    }, sessionToken: token);
   }
 
   /// Idempotent logout (`POST /api/v1/auth/logout`), stopping audio & clearing
@@ -774,6 +782,7 @@ class AuthController extends ChangeNotifier {
           rethrow;
         }
       }
+      if (!_currentSession(token)) return _superseded;
       await _convergeToCleanGuest(
         reason: AuthTransitionReason.loggedOut,
         notice: '已退出登录，已清理本机账号缓存并回到游客模式。',
@@ -811,14 +820,16 @@ class AuthController extends ChangeNotifier {
         confirmText: 'DELETE',
         policyVersion: targetPolicy,
       );
+      if (!_currentSession(token)) return _superseded;
       _deletionRecord = record;
       await _secureStore.write(kDeletionRecordKey, jsonEncode(record.toJson()));
+      if (!_currentSession(token)) return _superseded;
       await _convergeToCleanGuest(
         reason: AuthTransitionReason.deletionRequested,
         notice: '注销申请已受理，旧会话已全部失效，可使用受限状态凭据查询处理进度。',
       );
       return const AuthActionOutcome.success('注销申请已提交，当前已退出到受限进度查看态。');
-    }, convergeOnSessionInvalid: true);
+    }, sessionToken: token);
   }
 
   /// Queries account deletion progress using ONLY the scoped `statusToken`.
@@ -876,15 +887,15 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  /// Handles global `401 SESSION_INVALID` convergence from any downstream caller.
-  Future<void> handleExternalSessionInvalid() async {
-    if (!_state.isLoggedIn) {
-      return;
-    }
+  /// A late 401 applies only to the token that sent the request. The same
+  /// account may already have a new session without a change of account ID.
+  Future<bool> handleExternalSessionInvalid(String requestToken) async {
+    if (!_currentSession(requestToken)) return false;
     await _convergeToCleanGuest(
       reason: AuthTransitionReason.sessionExpired,
       notice: '当前登录状态已失效，已安全回到游客模式，请重新登录。',
     );
+    return true;
   }
 
   Future<void> _applyAuthenticatedSession(
@@ -974,7 +985,7 @@ class AuthController extends ChangeNotifier {
 
   Future<AuthActionOutcome> _runGuarded(
     Future<AuthActionOutcome> Function() action, {
-    bool convergeOnSessionInvalid = false,
+    String? sessionToken,
   }) async {
     if (_disposed) {
       return const AuthActionOutcome.failure('页面已关闭');
@@ -984,10 +995,13 @@ class AuthController extends ChangeNotifier {
     try {
       return await action();
     } on MochiApiError catch (err) {
+      if (sessionToken != null && !_currentSession(sessionToken)) {
+        return _superseded;
+      }
       if (err.isPolicyMismatch && err.suggestedPolicyVersion != null) {
         _activePolicyVersion = err.suggestedPolicyVersion!;
       }
-      if (convergeOnSessionInvalid && err.isSessionInvalid) {
+      if (sessionToken != null && err.isSessionInvalid) {
         await _convergeToCleanGuest(
           reason: AuthTransitionReason.sessionExpired,
           notice: err.toUserMessage(clock: _clock),

@@ -45,12 +45,13 @@ class WorkoutController extends ChangeNotifier {
 
   bool get _hasLiveConsent {
     final live = readAuthState?.call() ?? _authState;
-    final expiry = live.sessionExpiresAtMs;
+    final nowMs = _clock.nowUtc().millisecondsSinceEpoch;
     return live.canPersistRecovery &&
         _authState.canPersistRecovery &&
         live.accountId == _authState.accountId &&
         live.consentVersion == _authState.consentVersion &&
-        (expiry == null || expiry > _clock.nowUtc().millisecondsSinceEpoch);
+        !_authState.isSessionExpiredAt(nowMs) &&
+        !live.isSessionExpiredAt(nowMs);
   }
 
   // A03 is available only on the current result, never for a revoked segment.
@@ -69,8 +70,13 @@ class WorkoutController extends ChangeNotifier {
     _authState = next;
     final switchedOrLoggedOut = (prev.isLoggedIn && !next.isLoggedIn) ||
         (prev.isLoggedIn && next.isLoggedIn && prev.accountId != next.accountId);
+    // Re-login with the same account and consent cannot bridge an expired session.
+    final nowMs = _clock.nowUtc().millisecondsSinceEpoch;
     final lostConsent = prev.canPersistRecovery &&
-        (!next.canPersistRecovery || prev.consentVersion != next.consentVersion);
+        (prev.isSessionExpiredAt(nowMs) ||
+            next.isSessionExpiredAt(nowMs) ||
+            !next.canPersistRecovery ||
+            prev.consentVersion != next.consentVersion);
     // Invalidate before yielding to storage. A switch is delivered in two
     // steps (A -> guest -> B), unlike a guest signing in for the current result.
     if (switchedOrLoggedOut) {

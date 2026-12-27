@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -376,6 +377,50 @@ void main() {
     expect(del.ok, isTrue);
     expect(rig.recordsGateway.findJournalById(rig.auth.state.accountId!, 'jrn_old_1'), isNull);
   });
+
+  for (final relogin in [true, false]) {
+    test('E06: journal 401 only invalidates its own session (relogin=$relogin)', () async {
+      final rig = await _buildRig();
+      addTearDown(() async {
+        await Future<void>.delayed(Duration.zero);
+        rig.journals.dispose();
+        rig.sync.dispose();
+        rig.auth.dispose();
+        await rig.bridge.dispose();
+      });
+
+      const day = '2026-12-24';
+      rig.journals.stageMood(day, JournalMood.poor);
+      rig.journalGateway.upsertGate = Completer<void>();
+      rig.journalGateway.nextUpsertError = const MochiApiError(
+        statusCode: 401,
+        code: 'SESSION_INVALID',
+        message: 'Session expired.',
+      );
+      final first = rig.auth.sessionToken!;
+      final saving = rig.journals.saveDraftForDay(day);
+      expect(rig.journalGateway.upsertRequests, hasLength(1));
+      if (relogin) {
+        await rig.auth.loginWithPassword(
+          username: 'journal_user',
+          password: 'Password123!',
+        );
+        expect(rig.auth.sessionToken, isNot(first));
+      }
+      final current = rig.auth.sessionToken!;
+      rig.journalGateway.upsertGate!.complete();
+      final outcome = await saving;
+      expect(outcome.ok, isFalse);
+      expect(rig.auth.sessionToken, relogin ? current : null);
+      expect(outcome.requiresLogin, !relogin);
+      if (relogin) {
+        expect(rig.journals.draftForDay(day), isNotNull);
+        expect((await rig.journals.saveDraftForDay(day)).ok, isTrue);
+      } else {
+        expect(rig.journals.draftForDay(day), isNull);
+      }
+    });
+  }
 
   test('E06 account switch clears drafts & state cleanly', () async {
     final rig = await _buildRig();
