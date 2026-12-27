@@ -637,27 +637,56 @@ void main() {
     },
   );
 
-  test('C08: an invalid future start cannot create a saved segment', () async {
-    final snapshot = SleepRecoverySnapshot(
-      accountId: _authorized.accountId!,
-      sessionId: 'sleep-bad-start',
-      trackId: kDefaultSleepTrackId,
-      totalSec: 900,
-      startedAtUtcIso: DateTime.utc(2027).toIso8601String(),
-      confirmedPlayedMs: 305000,
-      canSaveAtStart: true,
-      consentVersion: _authorized.consentVersion,
-    );
-    await store.writeString(
-      kSleepRecoveryStorageKey,
-      jsonEncode(snapshot.toJson()),
-    );
-    expect(await audio.restoreFromStorageIfAuthorized(), isFalse);
-    expect(audio.hasActiveSession, isFalse);
-    expect(store.readString(kSleepRecoveryStorageKey), isNull);
-    expect(results, isEmpty);
-    expect(engine.startCallCount, 0);
-  });
+  test(
+    'C08: new playback after recovery can settle in the same millisecond',
+    () async {
+      await audio.playOrResume();
+      final restarted = SleepAudioController(
+        clock: clock,
+        store: store,
+        engine: engine,
+        authState: live,
+      );
+      addTearDown(restarted.dispose);
+      expect(await restarted.restoreFromStorageIfAuthorized(), isTrue);
+      final interrupted = restarted.lastResult!;
+      expect(await restarted.playOrResume(), isTrue);
+      expect(restarted.sessionId, isNot(interrupted.sessionId));
+      expect(await restarted.stop(), isNotNull);
+      expect(restarted.isEnded, isTrue);
+    },
+  );
+
+  for (final (sessionId, start) in [
+    ('sleep-bad-start', '2027-01-01T00:00:00.000Z'),
+    ('sleep-bad-start', '2026-02-31T00:00:00.000Z'),
+    ('sleep-bad-start', '2026-12-26T12:59:59.000Z'),
+    ('sleep-bad-start', '1969-12-31T23:00:00.000Z'),
+    ('x' * 65, '2026-12-26T12:00:00.000Z'),
+    ('   ', '2026-12-26T12:00:00.000Z'),
+  ]) {
+    test('C08: reject invalid recovery ($sessionId, $start)', () async {
+      final snapshot = SleepRecoverySnapshot(
+        accountId: _authorized.accountId!,
+        sessionId: sessionId,
+        trackId: kDefaultSleepTrackId,
+        totalSec: 900,
+        startedAtUtcIso: start,
+        confirmedPlayedMs: 305000,
+        canSaveAtStart: true,
+        consentVersion: _authorized.consentVersion,
+      );
+      await store.writeString(
+        kSleepRecoveryStorageKey,
+        jsonEncode(snapshot.toJson()),
+      );
+      expect(await audio.restoreFromStorageIfAuthorized(), isFalse);
+      expect(audio.hasActiveSession, isFalse);
+      expect(store.readString(kSleepRecoveryStorageKey), isNull);
+      expect(results, isEmpty);
+      expect(engine.startCallCount, 0);
+    });
+  }
 
   for (final versioned in [true, false]) {
     test(

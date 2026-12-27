@@ -263,7 +263,7 @@ class WorkoutRecoverySnapshot {
     final accountId = raw['accountId'];
     final version = raw['consentVersion'];
     if (sessionId is! String ||
-        sessionId.isEmpty ||
+        !RegExp(r'^[A-Za-z0-9._:-]{1,64}$').hasMatch(sessionId) ||
         typeId is! String ||
         plannedSeconds is! int ||
         startedAtUtcIso is! String ||

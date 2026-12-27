@@ -629,7 +629,13 @@ class SleepAudioController extends ChangeNotifier {
       return false;
     }
     final startedAt = DateTime.tryParse(snapshot.startedAtUtcIso)?.toUtc();
-    if (startedAt == null || startedAt.isAfter(_clock.nowUtc())) {
+    // DateTime.tryParse normalizes invalid dates. Require the exact UTC
+    // encoding we persist and enough time for the confirmed whole seconds.
+    if (startedAt == null ||
+        startedAt.millisecondsSinceEpoch < 0 ||
+        startedAt.toIso8601String() != snapshot.startedAtUtcIso ||
+        _clock.nowUtc().difference(startedAt) <
+            Duration(seconds: snapshot.confirmedPlayedMs ~/ 1000)) {
       await _clearPersistedSnapshot();
       return false;
     }
@@ -908,8 +914,13 @@ class SleepAudioController extends ChangeNotifier {
   }
 
   String _nextSessionId() {
-    _sessionCounter += 1;
-    return 'sleep-${_clock.nowUtc().millisecondsSinceEpoch}-$_sessionCounter';
+    final nowMs = _clock.nowUtc().millisecondsSinceEpoch;
+    String id;
+    do {
+      _sessionCounter += 1;
+      id = 'sleep-$nowMs-$_sessionCounter';
+    } while (_settledSessionIds.contains(id));
+    return id;
   }
 
   String _messageForFailure(SleepFailureKind kind, String? fallback) {

@@ -35,6 +35,8 @@ class WorkoutController extends ChangeNotifier {
   bool _pendingRecoveryPrompt = false;
   bool _lastCheckpointWriteSucceeded = true;
   int _sessionCounter = 0;
+  Future<void> _snapshotQueue = Future<void>.value();
+  final Set<String> _retiredSessionIds = <String>{};
 
   ActiveWorkoutSession? get activeSession => _activeSession;
   WorkoutResult? get lastResult => _lastResult;
@@ -79,6 +81,10 @@ class WorkoutController extends ChangeNotifier {
             prev.consentVersion != next.consentVersion);
     // Invalidate before yielding to storage. A switch is delivered in two
     // steps (A -> guest -> B), unlike a guest signing in for the current result.
+    final activeId = _activeSession?.sessionId;
+    if ((switchedOrLoggedOut || lostConsent) && activeId != null) {
+      _retiredSessionIds.add(activeId);
+    }
     if (switchedOrLoggedOut) {
       _activeSession = null;
       _lastResult = null;
@@ -159,8 +165,13 @@ class WorkoutController extends ChangeNotifier {
     if (_activeSession != null) {
       return false;
     }
-    _sessionCounter += 1;
     final nowUtc = _clock.nowUtc();
+    // A recovered session may have been created at this exact millisecond.
+    String sessionId;
+    do {
+      _sessionCounter += 1;
+      sessionId = 'workout-${nowUtc.millisecondsSinceEpoch}-${type.id}-$_sessionCounter';
+    } while (_retiredSessionIds.contains(sessionId));
     final nowMono = _clock.monotonicElapsed();
     final spec = specForWorkout(type);
     _lastResult = null;
@@ -169,7 +180,7 @@ class WorkoutController extends ChangeNotifier {
     _segmentStartMonotonic = nowMono;
     _lastCheckpointMonotonic = nowMono;
     _activeSession = ActiveWorkoutSession(
-      sessionId: 'workout-${nowUtc.millisecondsSinceEpoch}-${type.id}-$_sessionCounter',
+      sessionId: sessionId,
       spec: spec,
       origin: origin,
       startedAtUtc: nowUtc,
@@ -270,20 +281,35 @@ class WorkoutController extends ChangeNotifier {
       accountId: _authState.accountId!,
       consentVersion: _authState.consentVersion,
     );
-    try {
-      await _store.writeString(recoveryStorageKey, jsonEncode(snapshot.toJson()));
-      _lastCheckpointWriteSucceeded = true;
-    } catch (_) {
-      _lastCheckpointWriteSucceeded = false;
-    }
+    // Serialize checkpoints and deletion for this key. A queued checkpoint
+    // must still belong to the active, continuously authorized segment.
+    _snapshotQueue = _snapshotQueue.then((_) async {
+      final current = _activeSession;
+      if (current == null ||
+          current.sessionId != snapshot.sessionId ||
+          !current.saveEligibleAtStart ||
+          !_hasLiveConsent) {
+        return;
+      }
+      try {
+        await _store.writeString(recoveryStorageKey, jsonEncode(snapshot.toJson()));
+        _lastCheckpointWriteSucceeded = true;
+      } catch (_) {
+        _lastCheckpointWriteSucceeded = false;
+      }
+    });
+    await _snapshotQueue;
   }
 
-  Future<void> _clearPersistedSnapshot() async {
-    try {
-      await _store.remove(recoveryStorageKey);
-    } catch (_) {
-      // Ignore storage deletion failure during cleanup.
-    }
+  Future<void> _clearPersistedSnapshot() {
+    _snapshotQueue = _snapshotQueue.then((_) async {
+      try {
+        await _store.remove(recoveryStorageKey);
+      } catch (_) {
+        _lastCheckpointWriteSucceeded = false;
+      }
+    });
+    return _snapshotQueue;
   }
 
   /// Idempotently finishes the active workout and produces at most one result (B08).
@@ -322,6 +348,7 @@ class WorkoutController extends ChangeNotifier {
     _lastCheckpointMonotonic = null;
     _pendingRecoveryPrompt = false;
     _lastResult = result;
+    _retiredSessionIds.add(session.sessionId);
     _clearPersistedSnapshot();
     // One settlement point for ticker, foreground resume, pause and manual end.
     if (eligible && result.isQualified) {
@@ -369,6 +396,7 @@ class WorkoutController extends ChangeNotifier {
       snapshot = null;
     }
     if (snapshot == null ||
+        _retiredSessionIds.contains(snapshot.sessionId) ||
         snapshot.accountId != _authState.accountId ||
         (snapshot.consentVersion != null &&
             snapshot.consentVersion != _authState.consentVersion)) {
@@ -389,7 +417,13 @@ class WorkoutController extends ChangeNotifier {
       return false;
     }
     final startedAt = DateTime.tryParse(snapshot.startedAtUtcIso)?.toUtc();
-    if (startedAt == null) {
+    // DateTime.tryParse normalizes invalid dates. Require the exact UTC
+    // encoding we persist and enough time for the confirmed whole seconds.
+    if (startedAt == null ||
+        startedAt.millisecondsSinceEpoch < 0 ||
+        startedAt.toIso8601String() != snapshot.startedAtUtcIso ||
+        _clock.nowUtc().difference(startedAt) <
+            Duration(seconds: snapshot.accumulatedMs ~/ 1000)) {
       await _clearPersistedSnapshot();
       return false;
     }
