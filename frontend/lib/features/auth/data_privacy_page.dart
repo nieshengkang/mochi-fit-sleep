@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_controller.dart';
+import '../../core/journal/journal_controller.dart';
 import '../../core/sync/records_sync_controller.dart';
 import '../../core/theme/mochi_theme.dart';
 import '../../core/theme/theme_controller.dart';
@@ -18,6 +19,7 @@ class DataPrivacyPage extends StatefulWidget {
     required this.onBack,
     required this.onOpenLogin,
     this.syncController,
+    this.journalController,
   });
 
   final AuthController authController;
@@ -25,6 +27,7 @@ class DataPrivacyPage extends StatefulWidget {
   final VoidCallback onBack;
   final VoidCallback onOpenLogin;
   final RecordsSyncController? syncController;
+  final JournalController? journalController;
 
   @override
   State<DataPrivacyPage> createState() => _DataPrivacyPageState();
@@ -37,7 +40,8 @@ class _DataPrivacyPageState extends State<DataPrivacyPage> {
   Future<void> _toggleSaveConsent(bool nextValue) async {
     final sync = widget.syncController;
     if (!nextValue && sync != null) {
-      final pendingCount = sync.totalPendingCount;
+      final pendingCount =
+          sync.totalPendingCount + (widget.journalController?.pendingCount ?? 0);
       if (pendingCount > 0 && !sync.revocationFrozen) {
         final confirmed = await showDialog<bool>(
           context: context,
@@ -108,7 +112,8 @@ class _DataPrivacyPageState extends State<DataPrivacyPage> {
       animation: Listenable.merge(<Listenable>[
         widget.authController,
         widget.themeController,
-        if (widget.syncController != null) widget.syncController!,
+        ?widget.syncController,
+        ?widget.journalController,
       ]),
       builder: (context, _) {
         final tokens = MochiThemeTokens.of(context);

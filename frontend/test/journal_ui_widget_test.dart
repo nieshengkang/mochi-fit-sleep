@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mochi_fit_sleep/core/auth/auth_models.dart';
 import 'package:mochi_fit_sleep/core/auth/auth_secure_store.dart';
 import 'package:mochi_fit_sleep/core/journal/journal_models.dart';
 import 'package:mochi_fit_sleep/core/storage/local_kv_store.dart';
 import 'package:mochi_fit_sleep/core/sync/records_models.dart';
 import 'package:mochi_fit_sleep/core/time/beijing_clock.dart';
+import 'package:mochi_fit_sleep/features/home/home_page.dart';
 import 'package:mochi_fit_sleep/main.dart';
 
 import 'helpers/fake_clock.dart';
@@ -14,6 +18,191 @@ import 'helpers/stub_journal_gateway.dart';
 import 'helpers/stub_records_gateway.dart';
 
 void main() {
+  const offline = MochiApiError(
+    code: 'NETWORK_ERROR',
+    statusCode: 503,
+    message: 'offline',
+    retryable: true,
+  );
+
+  Future<StubMochiJournalGateway> signedIn(WidgetTester tester) async {
+    final clock = FakeAppClock.fromBeijing(2026, 12, 24, 8, 30);
+    final bridge = StubAuthPlatformBridge();
+    addTearDown(bridge.dispose);
+    String? account;
+    var enabled = false;
+    var version = 1;
+    int nowMs() => clock.nowUtc().millisecondsSinceEpoch;
+    final records = StubMochiRecordsGateway(
+      nowMsProvider: nowMs,
+      accountIdResolver: (_) => account,
+      saveEnabledResolver: (_) => enabled,
+      consentVersionResolver: (_) => version,
+    );
+    final gateway = StubMochiJournalGateway(
+      recordsGateway: records,
+      nowMsProvider: nowMs,
+      accountIdResolver: (_) => account,
+      saveEnabledResolver: (_) => enabled,
+      consentVersionResolver: (_) => version,
+    );
+    await tester.pumpWidget(
+      MochiFitSleepApp(
+        clock: clock,
+        store: InMemoryKeyValueStore(),
+        authGateway: StubMochiAuthGateway(nowMsProvider: nowMs),
+        recordsGateway: records,
+        journalGateway: gateway,
+        authPlatformBridge: bridge,
+        onAuthTransition: (event) async {
+          account = event.nextState.accountId;
+          enabled = event.nextState.saveEnabled;
+          version = event.nextState.consentVersion;
+        },
+        enableBoundaryTimer: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final auth = tester.widget<HomePage>(find.byType(HomePage)).authController!;
+    final reg = await auth.registerWithPassword(
+      username: 'pending_user',
+      password: 'Password123!',
+    );
+    expect(reg.ok, isTrue);
+    expect((await auth.updateSaveConsent(saveEnabled: true)).ok, isTrue);
+    await tester.pumpAndSettle();
+    return gateway;
+  }
+
+  Future<void> tap(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  void expectLocked() {
+    expect(find.text('本机已记录 · 待同步'), findsOneWidget);
+    expect(find.byKey(const Key('journal_pending_banner')), findsOneWidget);
+    for (final action in ['save', 'pick_times', 'move', 'delete']) {
+      expect(find.byKey(Key('journal_${action}_btn')), findsNothing);
+    }
+  }
+
+  testWidgets('E03: cancel a pending creation without resending the PUT', (
+    tester,
+  ) async {
+    final gateway = await signedIn(tester);
+    gateway.nextUpsertError = offline;
+    await tap(tester, find.text('一般'));
+    await tap(tester, find.byTooltip('返回'));
+    await tap(tester, find.text('我的'));
+    await tap(tester, find.byKey(const Key('profile_my_records_row')));
+    await tap(tester, find.text('取消新增'));
+    expect(find.textContaining('若服务端已经收到'), findsOneWidget);
+    await tap(tester, find.text('保留'));
+    expect(find.text('待同步 · 晨记'), findsOneWidget);
+    await tap(tester, find.text('取消新增'));
+    final verify = Completer<void>();
+    gateway.recordsGateway.nextJournalHistoryGate = verify;
+    await tap(tester, find.text('确认取消新增'));
+    expect(find.text('待核实删除 · 晨记'), findsOneWidget);
+    expect(find.text('取消新增'), findsNothing);
+    verify.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('records_pending_queue_card')), findsNothing);
+    expect(gateway.upsertRequests, hasLength(1));
+    await tester.pump(const Duration(seconds: 31));
+    expect(gateway.upsertRequests, hasLength(1));
+  });
+
+  testWidgets('E03: foreground retry reuses the offline request ID', (
+    tester,
+  ) async {
+    final gateway = await signedIn(tester);
+    gateway.nextUpsertError = offline;
+    await tap(tester, find.text('一般'));
+    expectLocked();
+    expect(gateway.upsertRequests, hasLength(1));
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    expect(gateway.upsertRequests, hasLength(2));
+    expect(gateway.upsertRequests.last, gateway.upsertRequests.first);
+    expect(find.byKey(const Key('journal_pending_banner')), findsNothing);
+    expect(find.byKey(const Key('journal_delete_btn')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('E03/E04: retry a new journal, revoke an offline edit', (
+    tester,
+  ) async {
+    final gateway = await signedIn(tester);
+    gateway.nextUpsertError = offline;
+    await tap(tester, find.text('一般'));
+    expectLocked();
+    await tap(tester, find.byTooltip('返回'));
+    expect(find.text('一般 · 待同步'), findsOneWidget);
+    expect(find.text('昨晚休息得怎么样？'), findsNothing);
+    await tap(tester, find.text('助眠'));
+    expect(find.text('今天：一般 · 待同步'), findsOneWidget);
+    expect(find.text('今天晨记待同步'), findsOneWidget);
+    await tap(tester, find.text('我的'));
+    expect(find.text('1 条待同步'), findsOneWidget);
+    await tap(tester, find.byKey(const Key('profile_my_records_row')));
+    expect(find.text('待同步队列（1）'), findsOneWidget);
+    expect(find.text('待同步 · 晨记'), findsOneWidget);
+    await tap(tester, find.byKey(const Key('records_flush_all_btn')));
+    expect(find.text('待同步 · 晨记'), findsNothing);
+    expect(gateway.upsertRequests, hasLength(2));
+    expect(gateway.upsertRequests.last, gateway.upsertRequests.first);
+    await tap(tester, find.byTooltip('返回'));
+    await tap(tester, find.text('今日'));
+    await tap(tester, find.text('昨晚记录'));
+    gateway.nextUpsertError = offline;
+    await tap(tester, find.byKey(const Key('journal_mood_good')));
+    await tap(tester, find.byKey(const Key('journal_save_btn')));
+    expectLocked();
+    await tap(tester, find.byTooltip('返回'));
+    expect(find.text('睡得不错 · 待同步'), findsOneWidget);
+    await tap(tester, find.text('我的'));
+    await tap(tester, find.byKey(const Key('profile_data_privacy_row')));
+    await tap(tester, find.byKey(const Key('privacy_save_consent_switch')));
+    expect(find.textContaining('当前有 1 条待同步记录将被丢弃'), findsOneWidget);
+    await tap(tester, find.text('关闭并丢弃待同步'));
+    await tap(tester, find.byTooltip('返回'));
+    expect(find.text('1 条待同步'), findsNothing);
+    await tap(tester, find.text('今日'));
+    expect(find.text('一般 · 查看晨记'), findsOneWidget);
+    expect(gateway.upsertRequests, hasLength(3));
+  });
+
+  testWidgets('E03: a pending move locks both days and hides the old summary', (
+    tester,
+  ) async {
+    final gateway = await signedIn(tester);
+    await tap(tester, find.text('一般'));
+    await tap(tester, find.text('昨晚记录'));
+    gateway.nextMoveError = offline;
+    await tap(tester, find.byKey(const Key('journal_move_btn')));
+    await tap(tester, find.byKey(const Key('journal_move_target_2026-12-23')));
+    expectLocked();
+    await tap(tester, find.byKey(const Key('journal_day_chip_2026-12-23')));
+    expectLocked();
+    await tap(tester, find.byTooltip('返回'));
+    expect(find.text('移动中 · 待同步'), findsOneWidget);
+    expect(find.text('一般 · 查看晨记'), findsNothing);
+    await tap(tester, find.text('助眠'));
+    expect(find.text('今天：晨记移动中 · 待同步'), findsOneWidget);
+    await tap(tester, find.text('昨晚记录'));
+    expect(find.text('今天醒来感觉怎么样？'), findsOneWidget);
+    await tap(tester, find.text('重试同步'));
+    expect(find.byKey(const Key('journal_pending_banner')), findsNothing);
+    expect(gateway.moveRequests, hasLength(2));
+    expect(gateway.moveRequests.last, gateway.moveRequests.first);
+    await tap(tester, find.byKey(const Key('journal_day_chip_2026-12-23')));
+    expect(find.byKey(const Key('journal_delete_btn')), findsOneWidget);
+  });
+
   testWidgets('guest mood tap redirects to 01 login, cancelling preserves draft, login + consent saves and syncs 02/04/05/08', (
     WidgetTester tester,
   ) async {

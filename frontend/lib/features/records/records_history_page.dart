@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/journal/journal_controller.dart';
 import '../../core/journal/journal_models.dart';
+import '../../core/journal/pending_journal_write.dart';
 import '../../core/sync/records_models.dart';
 import '../../core/sync/records_sync_controller.dart';
 import '../../core/theme/mochi_theme.dart';
@@ -80,12 +81,71 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
     });
   }
 
+  Future<void> _retryPending() async {
+    final sync = widget.syncController;
+    final journals = widget.journalController;
+    final hadJournals = (journals?.pendingCount ?? 0) > 0;
+    final account = widget.authController.state.accountId;
+    bool stale() => !mounted ||
+        widget.authController.state.accountId != account ||
+        !widget.authController.state.saveEnabled ||
+        sync.revocationFrozen;
+
+    await sync.flushPendingQueue();
+    if (stale()) return;
+    await journals?.flushPendingQueue();
+    if (stale()) return;
+    if (sync.hasPendingRecords || (journals?.pendingCount ?? 0) > 0) {
+      _setBanner('仍有部分记录待同步，请检查网络或单条提示。', isError: true);
+    } else {
+      // A replay can leave the queue due to a conflict or expired date.
+      _setBanner(hadJournals
+          ? '同步已结束，请在晨记页核对最新记录。'
+          : '全部待同步记录已确认保存。');
+    }
+  }
+
   Future<void> _confirmRetryRevoke() async {
     final outcome = await widget.syncController.revokeSaveConsentWithFreeze();
     _setBanner(
       outcome.message ?? (outcome.ok ? '已关闭个人记录保存。' : '撤回失败，请重试。'),
       isError: !outcome.ok,
     );
+  }
+
+  Future<void> _confirmCancelJournal(PendingJournalWrite op) async {
+    final journals = widget.journalController;
+    if (journals == null) return;
+    final account = widget.authController.state.accountId;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('取消新增晨记？'),
+        content: const Text('停止重试新增。若服务端已经收到，将核对原记录并尝试删除。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('保留'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('确认取消新增'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true ||
+        account != widget.authController.state.accountId) {
+      return;
+    }
+    // The foreground retry may have finished while the dialog was open.
+    if (journals.pendingForDay(op.wakeDay)?.requestId != op.requestId) {
+      _setBanner('晨记状态已更新，请核对最新记录。');
+      return;
+    }
+    final outcome = await journals.cancelPendingCreation(op.wakeDay);
+    if (!mounted || account != widget.authController.state.accountId) return;
+    _setBanner(outcome.message ?? '请核对晨记状态。', isError: !outcome.ok);
   }
 
   Future<void> _confirmDiscardPending({
@@ -228,6 +288,8 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final auth = widget.authController.state;
         final sync = widget.syncController;
+        final journals = widget.journalController;
+        final journalCount = journals?.pendingCount ?? 0;
 
         return PopScope(
           canPop: false,
@@ -301,9 +363,11 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
                           ),
                           const SizedBox(height: 12),
                         ],
-                        if (sync.hasPendingRecords) ...[
+                        if (sync.hasPendingRecords || journalCount > 0) ...[
                           _PendingQueueCard(
                             sync: sync,
+                            journals: journals,
+                            onCancelJournal: _confirmCancelJournal,
                             frozen: sync.revocationFrozen,
                             onRetryWorkout: (id) async {
                               final out = await sync.retryPendingWorkout(id);
@@ -332,17 +396,11 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
                             ),
                             onFlushAll: sync.revocationFrozen ||
                                     !auth.saveEnabled ||
-                                    sync.flushing
+                                    sync.flushing ||
+                                    journals?.saving == true ||
+                                    journals?.loading == true
                                 ? null
-                                : () async {
-                                    await sync.flushPendingQueue();
-                                    _setBanner(
-                                      sync.hasPendingRecords
-                                          ? '仍有部分记录待同步，请检查网络或单条提示。'
-                                          : '全部待同步记录已确认保存。',
-                                      isError: sync.hasPendingRecords,
-                                    );
-                                  },
+                                : _retryPending,
                           ),
                           const SizedBox(height: 12),
                         ],
@@ -505,7 +563,9 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final item in sync.historyJournals) ...[
+            for (final item in sync.historyJournals.where(
+              (row) => widget.journalController?.pendingForDay(row.wakeDay) == null,
+            )) ...[
               _JournalHistoryTile(
                 item: item,
                 editable: isJournalDayWithinRecent7Days(item.wakeDay, todayKey),
@@ -633,6 +693,8 @@ class _PendingQueueCard extends StatelessWidget {
   const _PendingQueueCard({
     required this.sync,
     required this.frozen,
+    required this.journals,
+    required this.onCancelJournal,
     required this.onRetryWorkout,
     required this.onDiscardWorkout,
     required this.onRetrySleep,
@@ -641,6 +703,8 @@ class _PendingQueueCard extends StatelessWidget {
   });
 
   final RecordsSyncController sync;
+  final JournalController? journals;
+  final ValueChanged<PendingJournalWrite> onCancelJournal;
   final bool frozen;
   final ValueChanged<String> onRetryWorkout;
   final ValueChanged<PendingWorkoutSyncItem> onDiscardWorkout;
@@ -666,7 +730,7 @@ class _PendingQueueCard extends StatelessWidget {
             runSpacing: 6,
             children: [
               Text(
-                '待同步队列（${sync.totalPendingCount}）',
+                '待同步队列（${sync.totalPendingCount + (journals?.pendingCount ?? 0)}）',
                 style: TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w800,
@@ -689,6 +753,24 @@ class _PendingQueueCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
+          if (journals != null)
+            for (final op in journals!.pendingWrites) ...[
+              _PendingRow(
+                badge: op.cancelRequested ? '待核实删除 · 晨记' : '待同步 · 晨记',
+                discardLabel: '取消新增',
+                onDiscard: !frozen && !op.cancelRequested &&
+                        op.expectedVersion == 0 && op.toWakeDay == null
+                    ? () => onCancelJournal(op)
+                    : null,
+                title: '${BeijingDateTime.dateLabelFromDayKey(op.displayDay)} · ${op.preview.moodLabel}',
+                subtitle: op.toWakeDay != null
+                    ? '从${BeijingDateTime.dateLabelFromDayKey(op.wakeDay)}移至此日'
+                    : (op.preview.bedDurationMin != null
+                        ? '卧床 ${formatJournalBedDurationChinese(op.preview.bedDurationMin!)}'
+                        : '未填写卧床时间'),
+              ),
+              const SizedBox(height: 8),
+            ],
           for (final item in sync.pendingWorkouts) ...[
             _PendingRow(
               badge: '待同步 · 运动',
@@ -728,17 +810,19 @@ class _PendingRow extends StatelessWidget {
     required this.badge,
     required this.title,
     required this.subtitle,
-    required this.retryEnabled,
-    required this.onRetry,
-    required this.onDiscard,
+    this.retryEnabled = false,
+    this.onRetry,
+    this.onDiscard,
+    this.discardLabel = '放弃',
   });
 
   final String badge;
   final String title;
   final String subtitle;
   final bool retryEnabled;
-  final VoidCallback onRetry;
-  final VoidCallback onDiscard;
+  final VoidCallback? onRetry;
+  final VoidCallback? onDiscard;
+  final String discardLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -797,20 +881,22 @@ class _PendingRow extends StatelessWidget {
               color: tokens.textSecondary,
             ),
           ),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 8,
-            children: [
-              TextButton(
-                onPressed: retryEnabled ? onRetry : null,
-                child: const Text('重试'),
-              ),
-              TextButton(
-                onPressed: onDiscard,
-                child: const Text('放弃'),
-              ),
-            ],
-          ),
+          if (onRetry != null || onDiscard != null)
+            Wrap(
+              spacing: 8,
+              children: [
+                if (onRetry != null)
+                  TextButton(
+                    onPressed: retryEnabled ? onRetry : null,
+                    child: const Text('重试'),
+                  ),
+                if (onDiscard != null)
+                  TextButton(
+                    onPressed: onDiscard,
+                    child: Text(discardLabel),
+                  ),
+              ],
+            ),
         ],
       ),
     );
