@@ -531,6 +531,7 @@ class PendingWorkoutSyncItem {
     this.lastErrorCode,
     this.lastErrorMessage,
     this.blockedPermanent = false,
+    this.cancelRequestId,
   });
 
   final String requestId;
@@ -549,6 +550,10 @@ class PendingWorkoutSyncItem {
   final String? lastErrorMessage;
   final bool blockedPermanent;
 
+  // Once set, this operation may only verify deletion, including after restart.
+  final String? cancelRequestId;
+  bool get cancelRequested => cancelRequestId != null;
+
   String get activityDay =>
       BeijingDateTime.fromUtc(DateTime.fromMillisecondsSinceEpoch(startAtMs, isUtc: true))
           .dayKey;
@@ -561,6 +566,7 @@ class PendingWorkoutSyncItem {
     String? lastErrorMessage,
     bool clearError = false,
     bool? blockedPermanent,
+    String? cancelRequestId,
   }) {
     return PendingWorkoutSyncItem(
       requestId: requestId,
@@ -579,6 +585,7 @@ class PendingWorkoutSyncItem {
       lastErrorMessage:
           clearError ? null : (lastErrorMessage ?? this.lastErrorMessage),
       blockedPermanent: blockedPermanent ?? this.blockedPermanent,
+      cancelRequestId: cancelRequestId ?? this.cancelRequestId,
     );
   }
 
@@ -598,6 +605,7 @@ class PendingWorkoutSyncItem {
         'lastErrorCode': lastErrorCode,
         'lastErrorMessage': lastErrorMessage,
         'blockedPermanent': blockedPermanent,
+        if (cancelRequested) 'cancelRequestId': cancelRequestId,
       };
 
   static PendingWorkoutSyncItem? tryFromJson(Object? raw) {
@@ -605,6 +613,11 @@ class PendingWorkoutSyncItem {
       return null;
     }
     final requestId = raw['requestId'];
+    final cancelId = raw['cancelRequestId'];
+    if (raw.containsKey('cancelRequestId') &&
+        (cancelId is! String || cancelId.trim().isEmpty || cancelId == requestId)) {
+      return null;
+    }
     final workoutId = raw['workoutId'];
     final type = raw['type'];
     final startAtMs = raw['startAtMs'];
@@ -644,6 +657,7 @@ class PendingWorkoutSyncItem {
       lastErrorCode: raw['lastErrorCode'] as String?,
       lastErrorMessage: raw['lastErrorMessage'] as String?,
       blockedPermanent: raw['blockedPermanent'] == true,
+      cancelRequestId: cancelId as String?,
     );
   }
 }
@@ -666,6 +680,7 @@ class PendingSleepSyncItem {
     this.lastErrorCode,
     this.lastErrorMessage,
     this.blockedPermanent = false,
+    this.cancelRequestId,
   });
 
   final String requestId;
@@ -684,6 +699,10 @@ class PendingSleepSyncItem {
   final String? lastErrorMessage;
   final bool blockedPermanent;
 
+  // Once set, this operation may only verify deletion, including after restart.
+  final String? cancelRequestId;
+  bool get cancelRequested => cancelRequestId != null;
+
   String get activityDay =>
       BeijingDateTime.fromUtc(DateTime.fromMillisecondsSinceEpoch(startAtMs, isUtc: true))
           .dayKey;
@@ -694,6 +713,7 @@ class PendingSleepSyncItem {
     String? lastErrorMessage,
     bool clearError = false,
     bool? blockedPermanent,
+    String? cancelRequestId,
   }) {
     return PendingSleepSyncItem(
       requestId: requestId,
@@ -712,6 +732,7 @@ class PendingSleepSyncItem {
       lastErrorMessage:
           clearError ? null : (lastErrorMessage ?? this.lastErrorMessage),
       blockedPermanent: blockedPermanent ?? this.blockedPermanent,
+      cancelRequestId: cancelRequestId ?? this.cancelRequestId,
     );
   }
 
@@ -731,6 +752,7 @@ class PendingSleepSyncItem {
         'lastErrorCode': lastErrorCode,
         'lastErrorMessage': lastErrorMessage,
         'blockedPermanent': blockedPermanent,
+        if (cancelRequested) 'cancelRequestId': cancelRequestId,
       };
 
   static PendingSleepSyncItem? tryFromJson(Object? raw) {
@@ -738,6 +760,11 @@ class PendingSleepSyncItem {
       return null;
     }
     final requestId = raw['requestId'];
+    final cancelId = raw['cancelRequestId'];
+    if (raw.containsKey('cancelRequestId') &&
+        (cancelId is! String || cancelId.trim().isEmpty || cancelId == requestId)) {
+      return null;
+    }
     final sessionId = raw['sessionId'];
     final trackId = raw['trackId'];
     final startAtMs = raw['startAtMs'];
@@ -777,6 +804,7 @@ class PendingSleepSyncItem {
       lastErrorCode: raw['lastErrorCode'] as String?,
       lastErrorMessage: raw['lastErrorMessage'] as String?,
       blockedPermanent: raw['blockedPermanent'] == true,
+      cancelRequestId: cancelId as String?,
     );
   }
 }
