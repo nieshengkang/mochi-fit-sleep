@@ -176,6 +176,32 @@ void main() {
     expect(gateway.upsertRequests, hasLength(3));
   });
 
+  testWidgets('E03: retry names and keeps the selected move target', (
+    tester,
+  ) async {
+    final gateway = await signedIn(tester);
+    await tap(tester, find.text('一般'));
+    await tap(tester, find.text('昨晚记录'));
+    final account = gateway.accountIdResolver!('test-session')!;
+    final source = gateway.recordsGateway.activeJournalsForAccount(account).single;
+    gateway.recordsGateway.seedJournal(account, JournalSummaryModel(
+      journalId: source.journalId,
+      wakeDay: source.wakeDay,
+      mood: 'poor',
+      version: 2,
+      updatedAtMs: source.updatedAtMs + 1,
+    ));
+    await tap(tester, find.byKey(const Key('journal_move_btn')));
+    await tap(tester, find.byKey(const Key('journal_move_target_2026-12-23')));
+    expect(find.text('重试移动到12月23日'), findsOneWidget);
+    await tap(tester, find.byKey(const Key('journal_conflict_retry_btn')));
+    expect(gateway.upsertRequests, hasLength(1));
+    expect(gateway.moveRequests, hasLength(2));
+    expect(gateway.moveRequests.last['expectedVersion'], 2);
+    expect(gateway.moveRequests.last['toWakeDay'], '2026-12-23');
+    expect(find.byKey(const Key('journal_conflict_retry_btn')), findsNothing);
+  });
+
   testWidgets('E03: a pending move locks both days and hides the old summary', (
     tester,
   ) async {

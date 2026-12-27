@@ -87,7 +87,8 @@ void main() {
       clock.advance(const Duration(seconds: 120));
       controller.handleAppLifecycleState(AppLifecycleState.paused);
 
-      // Snapshot persisted at 120s.
+      // Let the queued background checkpoint persist before reading the store.
+      await Future<void>.delayed(Duration.zero);
       expect(store.readString(WorkoutController.recoveryStorageKey), isNotNull);
 
       // Normal resume after exceeding planned 600s caps at 600s and finishes cleanly.
@@ -101,6 +102,7 @@ void main() {
       controller.startWorkout(WorkoutType.stretch, origin: WorkoutOrigin.sleep);
       clock.advance(const Duration(seconds: 310));
       controller.syncTick();
+      await Future<void>.delayed(Duration.zero);
       final savedSnapshot = store.readString(WorkoutController.recoveryStorageKey)!;
 
       final nextMorningClock = FakeAppClock.fromBeijing(2026, 12, 19, 8, 0);

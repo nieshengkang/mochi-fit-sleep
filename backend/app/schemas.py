@@ -26,9 +26,17 @@ class RequestIdOnly(StrictModel):
 
 class ConsentUpdateRequest(StrictModel):
     requestId: str = Field(pattern=REQUEST_ID_PATTERN)
-    saveEnabled: bool
+    saveEnabled: bool = Field(strict=True)
     policyVersion: str = Field(min_length=1, max_length=32)
-    expectedConsentVersion: int | None = Field(default=None, ge=1)
+    expectedConsentVersion: int | None = Field(default=None, ge=1, strict=True)
+
+    @field_validator("expectedConsentVersion")
+    @classmethod
+    def validate_expected_consent_version(cls, value: int | None) -> int:
+        # Only omission may skip the optimistic concurrency check. Reject explicit JSON null.
+        if value is None:
+            raise ValueError("expectedConsentVersion must be an integer when provided.")
+        return value
 
 
 class DeletionRequestCreate(StrictModel):

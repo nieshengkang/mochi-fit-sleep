@@ -224,7 +224,7 @@ class SleepRecoverySnapshot {
     if (accountId is! String ||
         accountId.isEmpty ||
         sessionId is! String ||
-        sessionId.isEmpty ||
+        !RegExp(r'^[A-Za-z0-9._:-]{1,64}$').hasMatch(sessionId) ||
         trackId is! String ||
         trackId.isEmpty ||
         totalSec is! int ||

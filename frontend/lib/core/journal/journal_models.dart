@@ -232,6 +232,7 @@ enum JournalConflictKind {
 /// Preserved server conflict context displayed cleanly without overwriting drafts.
 class JournalConflictState {
   const JournalConflictState({
+    this.deleting = false,
     required this.kind,
     required this.wakeDay,
     required this.message,
@@ -241,6 +242,7 @@ class JournalConflictState {
   });
 
   final JournalConflictKind kind;
+  final bool deleting;
   final String wakeDay;
   final String message;
   final String? targetWakeDay;

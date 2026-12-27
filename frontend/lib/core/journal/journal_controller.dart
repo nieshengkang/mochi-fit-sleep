@@ -652,7 +652,13 @@ class JournalController extends ChangeNotifier {
       if (!replay) {
         if (op.draft?.targetJournalId != null &&
             op.draft!.targetJournalId != op.source?.journalId) {
-          return const JournalActionOutcome.failure('原晨记已变更，请先刷新核对。');
+          final conflict = JournalConflictState(
+            kind: JournalConflictKind.recordDeleted,
+            wakeDay: day,
+            message: '原晨记已变更，请先刷新核对。',
+          );
+          _conflictsByDay[day] = conflict;
+          return JournalActionOutcome.failure(conflict.message, conflict: conflict);
         }
         final stored = await _persistDrafts(adding: op);
         if (stale()) return stopped;
@@ -747,7 +753,7 @@ class JournalController extends ChangeNotifier {
       }
       return _handleWriteApiError(
         requestToken: token, err: err, wakeDay: day,
-        targetWakeDay: op.toWakeDay, isMove: moving,
+        targetWakeDay: op.toWakeDay, sourceId: op.source?.journalId,
       );
     } catch (_) {
       if (stale()) return stopped;
@@ -894,13 +900,7 @@ class JournalController extends ChangeNotifier {
       if (_isStale(capturedEpoch, capturedAccountId)) {
         return const JournalActionOutcome.failure('账号已切换。');
       }
-      _loadSequence++;
-      _loading = false;
-      if (_confirmedByDay[item.wakeDay]?.journalId == item.journalId) {
-        _confirmedByDay.remove(item.wakeDay);
-      }
-      _draftsByDay.remove(item.wakeDay);
-      _conflictsByDay.remove(item.wakeDay);
+      _forgetDeleted(item);
       await _persistDrafts();
       if (_isStale(capturedEpoch, capturedAccountId)) return const JournalActionOutcome.failure('账号已切换。');
       await _notifyRecordsChanged();
@@ -912,13 +912,7 @@ class JournalController extends ChangeNotifier {
         return const JournalActionOutcome.failure('账号已切换。');
       }
       if (err.code == 'RECORD_NOT_FOUND' || err.code == 'RECORD_ALREADY_DELETED') {
-        _loadSequence++;
-        _loading = false;
-        if (_confirmedByDay[item.wakeDay]?.journalId == item.journalId) {
-          _confirmedByDay.remove(item.wakeDay);
-        }
-        _draftsByDay.remove(item.wakeDay);
-        _conflictsByDay.remove(item.wakeDay);
+        _forgetDeleted(item);
         await _persistDrafts();
         if (_isStale(capturedEpoch, capturedAccountId)) return const JournalActionOutcome.failure('账号已切换。');
         unawaited(_notifyRecordsChanged());
@@ -929,7 +923,8 @@ class JournalController extends ChangeNotifier {
         err: err,
         wakeDay: item.wakeDay,
         targetWakeDay: null,
-        isMove: false,
+        sourceId: item.journalId,
+        deleting: true,
       );
     } catch (_) {
       if (_isStale(capturedEpoch, capturedAccountId)) {
@@ -949,52 +944,78 @@ class JournalController extends ChangeNotifier {
     }
   }
 
-  /// Drops local draft & conflict and adopts the server snapshot returned in conflict details.
-  Future<void> resolveConflictUseServerLatest(String wakeDay) async {
-    final conflict = _conflictsByDay.remove(wakeDay);
-    _draftsByDay.remove(wakeDay);
-    if (conflict?.kind == JournalConflictKind.versionConflict) {
-      if (conflict?.currentServerRecord != null) {
-        _confirmedByDay[wakeDay] = conflict!.currentServerRecord!;
-      } else {
-        _confirmedByDay.remove(wakeDay);
-      }
-    } else if (conflict?.kind == JournalConflictKind.recordDeleted) {
-      _confirmedByDay.remove(wakeDay);
-    } else if (conflict?.kind == JournalConflictKind.targetDayOccupied &&
-        conflict?.targetServerRecord != null &&
-        conflict?.targetWakeDay != null) {
-      _confirmedByDay[conflict!.targetWakeDay!] = conflict.targetServerRecord!;
+  void _forgetDeleted(JournalSummaryModel item) {
+    _loadSequence++;
+    _loading = false;
+    final day = item.wakeDay;
+    if (_confirmedByDay[day]?.journalId == item.journalId) {
+      _confirmedByDay.remove(day);
+      _conflictsByDay.remove(day);
     }
+    if (_draftsByDay[day]?.targetJournalId == item.journalId) {
+      _draftsByDay.remove(day);
+    }
+  }
+
+  // Conflict details are applied on receipt. A newer refresh may already have
+  // replaced them when the user dismisses the conflict.
+  Future<void> resolveConflictUseServerLatest(String wakeDay) async {
+    if (_saving || _flushing || pendingForDay(wakeDay) != null ||
+        _conflictsByDay.remove(wakeDay) == null) {
+      return;
+    }
+    _draftsByDay.remove(wakeDay);
     _lastError = null;
+    final epoch = _epoch;
     await _persistDrafts();
+    if (_disposed || _epoch != epoch) return;
     notifyListeners();
     unawaited(loadRecentSevenDays());
   }
 
-  /// Keeps local draft values, bumps `baseVersion` to latest server version, and resubmits.
+  bool canRetryConflict(String wakeDay) {
+    final conflict = _conflictsByDay[wakeDay];
+    final current = conflict?.currentServerRecord;
+    final confirmed = _confirmedByDay[wakeDay];
+    final draft = _draftsByDay[wakeDay];
+    final target = conflict?.targetWakeDay;
+    return !_disposed && !_saving && !_flushing && !_frozen && !_expired &&
+        _authController.state.canPersistRecovery &&
+        _authController.state.accountId == _activeAccountId &&
+        conflict != null && !conflict.deleting &&
+        conflict.kind == JournalConflictKind.versionConflict &&
+        current != null && current.wakeDay == wakeDay &&
+        current.journalId.isNotEmpty && current.version > 0 &&
+        confirmed?.journalId == current.journalId && confirmed?.version == current.version &&
+        (draft?.targetJournalId == null || draft!.targetJournalId == current.journalId) &&
+        isJournalDayWithinRecent7Days(wakeDay, todayDayKey) &&
+        pendingForDay(wakeDay) == null &&
+        (target == null
+            ? draft != null
+            : isJournalDayWithinRecent7Days(target, todayDayKey) &&
+                pendingForDay(target) == null);
+  }
+
+  /// Rebase only the operation the user reviewed, including its move target.
   Future<JournalActionOutcome> retryDraftWithLatestServerVersion(
     String wakeDay,
   ) async {
-    final draft = _draftsByDay[wakeDay];
-    final conflict = _conflictsByDay[wakeDay];
-    if (draft == null) {
-      return const JournalActionOutcome.failure('当前没有待重试的草稿。');
+    if (!canRetryConflict(wakeDay)) {
+      return const JournalActionOutcome.failure('原晨记或授权已变更，请刷新后核对。');
     }
-    final nextVersion = conflict?.currentServerRecord?.version ??
-        _confirmedByDay[wakeDay]?.version ??
-        0;
-    _draftsByDay[wakeDay] = draft.copyWith(
-      baseVersion: nextVersion,
-      clearTargetJournalId: nextVersion == 0,
-      targetJournalId: nextVersion > 0
-          ? (conflict?.currentServerRecord?.journalId ?? draft.targetJournalId)
-          : null,
-      updatedAtMs: _clock.nowUtc().millisecondsSinceEpoch,
-    );
-    _conflictsByDay.remove(wakeDay);
-    await _persistDrafts();
-    notifyListeners();
+    final conflict = _conflictsByDay[wakeDay]!;
+    final current = conflict.currentServerRecord!;
+    final draft = _draftsByDay[wakeDay];
+    if (draft != null) {
+      _draftsByDay[wakeDay] = draft.copyWith(
+        baseVersion: current.version,
+        targetJournalId: current.journalId,
+        updatedAtMs: _clock.nowUtc().millisecondsSinceEpoch,
+      );
+    }
+    // _submit persists the reviewed draft and immutable request together.
+    final target = conflict.targetWakeDay;
+    if (target != null) return moveJournal(source: current, toWakeDay: target);
     return saveDraftForDay(wakeDay);
   }
 
@@ -1003,7 +1024,8 @@ class JournalController extends ChangeNotifier {
     required MochiApiError err,
     required String wakeDay,
     required String? targetWakeDay,
-    required bool isMove,
+    required String? sourceId,
+    bool deleting = false,
   }) async {
     if (err.isSessionInvalid) {
       if (!await _authController.handleExternalSessionInvalid(requestToken)) {
@@ -1026,12 +1048,30 @@ class JournalController extends ChangeNotifier {
     }
     if (err.code == 'VERSION_CONFLICT') {
       final current = _parseJournalDetail(err.details['current']);
-      if (current != null) {
-        _confirmedByDay[current.wakeDay] = current;
+      _loadSequence++;
+      _loading = false;
+      final changedIdentity = current == null || current.wakeDay != wakeDay ||
+          (sourceId != null && current.journalId != sourceId);
+      if (changedIdentity && _confirmedByDay[wakeDay]?.journalId == sourceId) {
+        _confirmedByDay.remove(wakeDay);
       }
-      final msg = '这条晨记在别处已更新，你的本地草稿已保留，可查看最新内容后决定覆盖或放弃。';
+      if (current != null) {
+        final cached = _confirmedByDay[current.wakeDay];
+        if (cached == null || (cached.journalId == current.journalId &&
+            cached.version <= current.version)) {
+          _confirmedByDay[current.wakeDay] = current;
+        }
+      }
+      final msg = changedIdentity
+          ? '原晨记已被移走或替换，请刷新后核对。'
+          : deleting
+              ? '这条晨记已更新，未删除，请核对最新内容。'
+              : '这条晨记在别处已更新，请核对最新内容后决定是否重试。';
       final conflict = JournalConflictState(
-        kind: JournalConflictKind.versionConflict,
+        kind: changedIdentity
+            ? JournalConflictKind.recordDeleted
+            : JournalConflictKind.versionConflict,
+        deleting: deleting,
         wakeDay: wakeDay,
         targetWakeDay: targetWakeDay,
         message: msg,
@@ -1046,6 +1086,8 @@ class JournalController extends ChangeNotifier {
       );
     }
     if (err.code == 'TARGET_DAY_OCCUPIED') {
+      _loadSequence++;
+      _loading = false;
       final target = _parseJournalDetail(err.details['target']);
       if (target != null) {
         _confirmedByDay[target.wakeDay] = target;
@@ -1069,7 +1111,12 @@ class JournalController extends ChangeNotifier {
         conflict: conflict,
       );
     }
-    if (err.code == 'RECORD_ALREADY_DELETED') {
+    if (err.code == 'RECORD_ALREADY_DELETED' || err.code == 'RECORD_NOT_FOUND') {
+      _loadSequence++;
+      _loading = false;
+      if (_confirmedByDay[wakeDay]?.journalId == sourceId) {
+        _confirmedByDay.remove(wakeDay);
+      }
       final msg = '该晨记已被删除，本地草稿已保留，如需重新记录请先刷新最新状态。';
       final conflict = JournalConflictState(
         kind: JournalConflictKind.recordDeleted,
@@ -1085,7 +1132,7 @@ class JournalController extends ChangeNotifier {
       );
     }
 
-    final friendly = isMove && err.message.contains('must match wakeDay')
+    final friendly = targetWakeDay != null && err.message.contains('must match wakeDay')
         ? '保留的醒来时间与目标日期不一致，请先修改醒来时间或清空时间后再移动。'
         : err.toUserMessage(clock: _clock);
     _lastError = friendly;

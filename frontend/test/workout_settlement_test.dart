@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,18 @@ import 'package:mochi_fit_sleep/main.dart';
 import 'helpers/fake_clock.dart';
 import 'helpers/stub_auth_gateway.dart';
 import 'helpers/stub_records_gateway.dart';
+
+class _DelayedStore extends InMemoryKeyValueStore {
+  Completer<void>? nextWrite;
+
+  @override
+  Future<void> writeString(String key, String value) async {
+    final pending = nextWrite;
+    nextWrite = null;
+    if (pending != null) await pending.future;
+    await super.writeString(key, value);
+  }
+}
 
 void main() {
   const authorized = SessionAuthState(
@@ -107,6 +120,118 @@ void main() {
       expect(submitted, isEmpty);
     },
   );
+
+  test('E04: a delayed workout checkpoint cannot undo revocation', () async {
+    final delayed = _DelayedStore();
+    store = delayed;
+    final workout = controller();
+    workout.startWorkout(WorkoutType.walk, origin: WorkoutOrigin.home);
+    await workout.checkpoint();
+    clock.advance(const Duration(seconds: 300));
+    final gate = Completer<void>();
+    delayed.nextWrite = gate;
+    final writing = workout.checkpoint();
+    await Future<void>.delayed(Duration.zero);
+    expect(delayed.nextWrite, isNull);
+
+    live = authorized.copyWith(saveEnabled: false, consentVersion: 3);
+    final revoking = workout.updateAuthState(live);
+    expect(workout.activeSession!.running, isTrue);
+    expect(workout.activeSession!.saveEligibleAtStart, isFalse);
+    gate.complete();
+    await Future.wait([writing, revoking]);
+    expect(store.readString(key), isNull);
+    await workout.updateAuthState(
+      live = authorized.copyWith(consentVersion: 4),
+    );
+    clock.advance(const Duration(seconds: 5));
+    await workout.checkpoint();
+    expect(store.readString(key), isNull);
+    final result = workout.finish()!;
+    expect(result.elapsedSeconds, 305);
+    expect(workout.canSaveResult(result), isFalse);
+    expect(submitted, isEmpty);
+  });
+
+  test('B07: a late checkpoint cannot overwrite the next workout', () async {
+    final delayed = _DelayedStore();
+    store = delayed;
+    final workout = controller();
+    workout.startWorkout(WorkoutType.walk, origin: WorkoutOrigin.home);
+    await workout.checkpoint();
+    final gate = Completer<void>();
+    delayed.nextWrite = gate;
+    final writing = workout.checkpoint();
+    await Future<void>.delayed(Duration.zero);
+    expect(delayed.nextWrite, isNull);
+    workout.finish();
+    workout.startWorkout(WorkoutType.stretch, origin: WorkoutOrigin.sleep);
+    final replacement = workout.checkpoint();
+    await Future<void>.delayed(Duration.zero);
+    gate.complete();
+    await Future.wait([writing, replacement]);
+    expect(
+      jsonDecode(store.readString(key)!)['sessionId'],
+      workout.activeSession!.sessionId,
+    );
+  });
+
+  test(
+    'B08: a settled workout cannot be replayed after leaving results',
+    () async {
+      final workout = controller();
+      workout.startWorkout(WorkoutType.walk, origin: WorkoutOrigin.home);
+      clock.advance(const Duration(seconds: 300));
+      await workout.checkpoint();
+      final raw = store.readString(key)!;
+      workout.finish();
+      workout.clearLastResult();
+      await Future<void>.delayed(Duration.zero);
+      await store.writeString(key, raw);
+      expect(await workout.restoreFromStorageIfAuthorized(), isFalse);
+      expect(workout.hasActiveWorkout, isFalse);
+      expect(store.readString(key), isNull);
+      expect(submitted, hasLength(1));
+    },
+  );
+
+  test('B08: a new workout cannot reuse a recovered session id', () async {
+    final original = controller();
+    original.startWorkout(WorkoutType.walk, origin: WorkoutOrigin.home);
+    await original.checkpoint();
+    final restarted = controller();
+    expect(await restarted.restoreFromStorageIfAuthorized(), isTrue);
+    final recovered = restarted.finish()!;
+    restarted.startWorkout(WorkoutType.walk, origin: WorkoutOrigin.home);
+    expect(restarted.activeSession!.sessionId, isNot(recovered.sessionId));
+  });
+
+  for (final (sessionId, start) in [
+    ('workout-invalid', '2027-01-01T00:00:00.000Z'),
+    ('workout-invalid', '2026-02-31T00:00:00.000Z'),
+    ('workout-invalid', '2026-12-26T06:59:59.000Z'),
+    ('workout-invalid', '1969-12-31T23:00:00.000Z'),
+    ('x' * 65, '2026-12-26T06:00:00.000Z'),
+    ('   ', '2026-12-26T06:00:00.000Z'),
+  ]) {
+    test('B07: reject invalid recovery ($sessionId, $start)', () async {
+      final snapshot = WorkoutRecoverySnapshot(
+        accountId: authorized.accountId!,
+        sessionId: sessionId,
+        typeId: 'walk',
+        plannedSeconds: 600,
+        startedAtUtcIso: start,
+        accumulatedMs: 300000,
+        consentVersion: authorized.consentVersion,
+      );
+      await store.writeString(key, jsonEncode(snapshot.toJson()));
+      final workout = controller();
+      expect(await workout.restoreFromStorageIfAuthorized(), isFalse);
+      expect(store.readString(key), isNull);
+      expect(workout.pendingRecoveryPrompt, isFalse);
+      expect(submitted, isEmpty);
+    });
+  }
 
   for (final delayedHook in [false, true]) {
     test(

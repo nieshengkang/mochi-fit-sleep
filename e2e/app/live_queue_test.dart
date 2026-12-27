@@ -48,6 +48,17 @@ void main() {
       const passwordPath = '/api/v1/auth/password/change';
       const day = '2026-12-24';
       const journalPath = '/api/v1/journals/$day';
+      const deletePaths = {
+        '/api/v1/workouts/queue-cancel-walk',
+        '/api/v1/sessions/queue-cancel-sleep',
+      };
+      const latePath = '/api/v1/workouts/queue-late-walk';
+      final releaseLate = Completer<void>();
+      final lateCommit = Completer<int>();
+      final lateDeletes = <String>[];
+      final deleteIds = <String, List<String>>{};
+      final committedPosts = <String>[];
+      var loseActivityReplies = false;
       final journalRequests = <Map<String, dynamic>>[];
       final journalReplies = <int>[];
       final changed = Completer<int>();
@@ -58,6 +69,8 @@ void main() {
             (uri.path == '/api/v1/workouts' ||
                 uri.path == '/api/v1/me/consent' ||
                 uri.path == journalPath ||
+                deletePaths.contains(uri.path) ||
+                uri.path == latePath ||
                 uri.path == '/api/v1/sessions' ||
                 (delayPassword && uri.path == passwordPath))
             ? 'PROXY 127.0.0.1:${proxy.port}'
@@ -74,7 +87,17 @@ void main() {
         final workout = request.uri.path == '/api/v1/workouts';
         final consent = request.uri.path == '/api/v1/me/consent';
         final journal = request.uri.path == journalPath;
-        expect(request.method, consent || journal ? 'PUT' : 'POST');
+        final deleting =
+            deletePaths.contains(request.uri.path) ||
+            request.uri.path == latePath;
+        expect(
+          request.method,
+          deleting
+              ? 'DELETE'
+              : consent || journal
+              ? 'PUT'
+              : 'POST',
+        );
         final body = await utf8.decoder.bind(request).join();
         final payload = jsonDecode(body) as Map<String, dynamic>;
         final revoke = consent && payload['saveEnabled'] == false;
@@ -101,11 +124,33 @@ void main() {
           HttpHeaders.authorizationHeader,
           request.headers.value(HttpHeaders.authorizationHeader)!,
         );
+        final latePost = workout && payload['workoutId'] == 'queue-late-walk';
+        if (latePost) {
+          await disconnect();
+          await releaseLate.future;
+        }
         forward.add(utf8.encode(body));
         final upstream = await forward.close();
         final reply = await utf8.decoder.bind(upstream).join();
         // Simulate a connection lost *after* the server committed the write.
-        if (password) {
+        if (latePost) {
+          lateCommit.complete(upstream.statusCode);
+          return;
+        }
+        if (request.uri.path == latePath) {
+          lateDeletes.add(payload['requestId'] as String);
+          expect(upstream.statusCode, lateDeletes.length == 1 ? 404 : 200);
+        } else if (deleting) {
+          expect(upstream.statusCode, 200);
+          final attempts = deleteIds.putIfAbsent(request.uri.path, () => []);
+          attempts.add(payload['requestId'] as String);
+          if (attempts.length == 1) return disconnect();
+        } else if (loseActivityReplies &&
+            (workout || request.uri.path == '/api/v1/sessions')) {
+          expect(upstream.statusCode, 200);
+          committedPosts.add(request.uri.path);
+          return disconnect();
+        } else if (password) {
           changed.complete(upstream.statusCode);
           await releaseReply.future;
         } else if (revoke) {
@@ -439,20 +484,21 @@ void main() {
           saveEligibleAtStart: true,
         ),
       );
+      SleepSessionResult nightSleep(String id) => SleepSessionResult(
+        sessionId: id,
+        trackId: 'rain_purr_v1',
+        startAtUtc: start,
+        endedAtUtc: end,
+        totalSec: 900,
+        seconds: 300,
+        interrupted: false,
+        endReason: SleepEndReason.manualStop,
+        saveEligible: true,
+        saveOutcome: SleepSaveOutcome.pendingLocalIntegration,
+        isTestAudio: true,
+      );
       final sleep = await queue.enqueueQualifiedSleepSession(
-        SleepSessionResult(
-          sessionId: 'queue-night-sleep',
-          trackId: 'rain_purr_v1',
-          startAtUtc: start,
-          endedAtUtc: end,
-          totalSec: 900,
-          seconds: 300,
-          interrupted: false,
-          endReason: SleepEndReason.manualStop,
-          saveEligible: true,
-          saveOutcome: SleepSaveOutcome.pendingLocalIntegration,
-          isTestAudio: true,
-        ),
+        nightSleep('queue-night-sleep'),
       );
       expect(stretch.status, RecordSyncStatus.pending);
       expect(sleep.status, RecordSyncStatus.pending);
@@ -485,6 +531,36 @@ void main() {
       expect((await auth.refreshMe()).ok, isTrue);
       expect(auth.state.wardrobe?.trophy.unlocked, isTrue);
 
+      // Another writer advances the same journal before this device moves it.
+      final source = journals.confirmedForDay(day)!;
+      await gateway.upsertJournal(
+        sessionToken: auth.sessionToken!,
+        requestId: 'queue-external-edit-0001',
+        wakeDay: day,
+        mood: 'poor',
+        expectedVersion: 1,
+        consentVersion: auth.state.consentVersion,
+      );
+      journals.stageMood(day, JournalMood.fine);
+      const target = '2026-12-23';
+      final move = await journals.moveJournal(
+        source: source,
+        toWakeDay: target,
+      );
+      expect(move.errorCode, 'VERSION_CONFLICT');
+      final beforeMoveRetry = journalRequests.length;
+      expect(
+        (await journals.retryDraftWithLatestServerVersion(day)).ok,
+        isTrue,
+      );
+      expect(journalRequests, hasLength(beforeMoveRetry));
+      await settled();
+      await journals.loadRecentSevenDays();
+      expect(journals.confirmedForDay(day), isNull);
+      expect(journals.confirmedForDay(target)?.journalId, source.journalId);
+      expect(journals.confirmedForDay(target)?.version, 3);
+      expect(journals.confirmedForDay(target)?.mood, 'fine');
+
       // E05: lost success followed by cancellation. Reconcile using the
       // original request, then compensate only its own confirmed ID/version.
       await register('queue_cancel');
@@ -511,6 +587,68 @@ void main() {
       expect(journals.pendingCount, 0);
       expect(journalRequests, hasLength(beforeCancel));
       expect(journals.confirmedForDay(day), isNull);
+
+      // Lose both POST and DELETE replies after MySQL commit. Restart with
+      // persisted cancellation intent and require only the same two DELETEs.
+      loseActivityReplies = true;
+      const workoutId = 'queue-cancel-walk';
+      const sessionId = 'queue-cancel-sleep';
+      await queue.enqueueAuthorizedWorkout(walk(workoutId));
+      await queue.enqueueQualifiedSleepSession(nightSleep(sessionId));
+      expect(queue.totalPendingCount, 2);
+      await queue.loadHistory(RecordHistoryCategory.workouts, reset: true);
+      expect(queue.historyWorkouts, hasLength(1));
+      await queue.loadHistory(RecordHistoryCategory.sessions, reset: true);
+      expect(queue.historySessions, hasLength(1));
+      expect((await queue.discardPendingWorkout(workoutId)).ok, isFalse);
+      expect((await queue.discardPendingSleepSession(sessionId)).ok, isFalse);
+      expect(queue.pendingWorkouts.single.cancelRequested, isTrue);
+      expect(queue.pendingSessions.single.cancelRequested, isTrue);
+      expect(deleteIds.keys.toSet(), deletePaths);
+      await settled();
+      shutdown();
+      await boot();
+      await settled();
+      await queue.flushPendingQueue();
+      await settled();
+      expect(queue.totalPendingCount, 0);
+      expect(committedPosts, ['/api/v1/workouts', '/api/v1/sessions']);
+      for (final attempts in deleteIds.values) {
+        expect(attempts, hasLength(2));
+        expect(attempts.first, attempts.last);
+      }
+      await queue.loadHistory(RecordHistoryCategory.workouts, reset: true);
+      expect(queue.historyWorkouts, isEmpty);
+      await queue.loadHistory(RecordHistoryCategory.sessions, reset: true);
+      expect(queue.historySessions, isEmpty);
+      expect(queue.workoutCountSummary?.count, 0);
+      expect(queue.homeSummary?.nightSleepSeconds, 0);
+
+      // A timed-out POST can reach MySQL *after* the first DELETE got a 404.
+      // Hold its original body in the proxy until cancellation is durable.
+      const lateId = 'queue-late-walk';
+      await queue.enqueueAuthorizedWorkout(walk(lateId));
+      expect(queue.totalPendingCount, 1);
+      final beforeLate = ids.length;
+      final unconfirmed = await queue.discardPendingWorkout(lateId);
+      expect(unconfirmed.ok, isFalse);
+      expect(unconfirmed.errorCode, 'RECORD_NOT_FOUND');
+      expect(queue.pendingWorkouts.single.cancelRequested, isTrue);
+      await settled();
+      shutdown();
+      releaseLate.complete();
+      expect(await lateCommit.future.timeout(const Duration(seconds: 5)), 200);
+      await boot();
+      await settled();
+      await queue.flushPendingQueue();
+      await settled();
+      expect(lateDeletes, hasLength(2));
+      expect(lateDeletes.first, lateDeletes.last);
+      expect(ids, hasLength(beforeLate));
+      expect(queue.totalPendingCount, 0);
+      await queue.loadHistory(RecordHistoryCategory.workouts, reset: true);
+      expect(queue.historyWorkouts, isEmpty);
+      expect(queue.workoutCountSummary?.count, 0);
     },
   );
 }

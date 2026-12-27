@@ -48,11 +48,17 @@ class RecordsSyncController extends ChangeNotifier {
       <PendingWorkoutSyncItem>[];
   final List<PendingSleepSyncItem> _pendingSessions = <PendingSleepSyncItem>[];
 
+  // An item exists in memory before its first durable write. Never send it
+  // from a concurrent flush. Track active POSTs so DELETE cannot overtake one.
+  final _writing = <String>{};
+  final _posting = <String, Future<SyncActionOutcome>>{};
+  int _dashboardGeneration = 0;
+
   // Tombstone guard so late POST responses can NEVER resurrect deleted records (E05).
   final Set<String> _deletedWorkoutIds = <String>{};
   final Set<String> _deletedSessionIds = <String>{};
-  final Set<String> _inFlightDeleteWorkoutIds = <String>{};
-  final Set<String> _inFlightDeleteSessionIds = <String>{};
+  final _deletingWorkouts = <String, Completer<void>>{};
+  final _deletingSessions = <String, Completer<void>>{};
 
   // Track single-result status on 06 Result Page (A03 / normal).
   final Set<String> _confirmedWorkoutIds = <String>{};
@@ -137,11 +143,13 @@ class RecordsSyncController extends ChangeNotifier {
   }
 
   int pendingWorkoutsCountForDay(String dayKey) =>
-      _pendingWorkouts.where((item) => item.activityDay == dayKey).length;
+      _pendingWorkouts
+          .where((item) => !item.cancelRequested && item.activityDay == dayKey)
+          .length;
 
   List<PendingWorkoutSyncItem> pendingWorkoutsForDay(String dayKey) =>
       _pendingWorkouts
-          .where((item) => item.activityDay == dayKey)
+          .where((item) => !item.cancelRequested && item.activityDay == dayKey)
           .toList(growable: false);
 
   /// Handles auth lifecycle transitions from `AuthController`.
@@ -416,7 +424,10 @@ class RecordsSyncController extends ChangeNotifier {
         enqueuedAtMs: _clock.nowUtc().millisecondsSinceEpoch,
       );
       _pendingWorkouts.insert(0, item);
-      if (!await _persistQueueState()) {
+      _writing.add(item.requestId);
+      final saved = await _persistQueueState();
+      _writing.remove(item.requestId);
+      if (!saved) {
         _pendingWorkouts.remove(item);
         await _persistQueueState();
         if (!_disposed) notifyListeners();
@@ -497,7 +508,10 @@ class RecordsSyncController extends ChangeNotifier {
       enqueuedAtMs: _clock.nowUtc().millisecondsSinceEpoch,
     );
     _pendingSessions.insert(0, item);
-    if (!await _persistQueueState()) {
+    _writing.add(item.requestId);
+    final saved = await _persistQueueState();
+    _writing.remove(item.requestId);
+    if (!saved) {
       _pendingSessions.remove(item);
       await _persistQueueState();
       if (!_disposed) notifyListeners();
@@ -522,13 +536,6 @@ class RecordsSyncController extends ChangeNotifier {
     final item = pendingWorkoutById(workoutId);
     if (item == null) {
       return const SyncActionOutcome.failure('未找到该待同步运动记录。');
-    }
-    if (item.blockedPermanent) {
-      return SyncActionOutcome.failure(
-        item.lastErrorMessage ?? '该记录无法继续同步。',
-        errorCode: item.lastErrorCode,
-        status: RecordSyncStatus.rejected,
-      );
     }
     return _uploadPendingWorkout(item);
   }
@@ -572,45 +579,184 @@ class RecordsSyncController extends ChangeNotifier {
         !_gateway.config.isConfigured) {
       return;
     }
+    final epoch = _epoch;
     _flushing = true;
     notifyListeners();
     try {
-      final workoutsCopy = List<PendingWorkoutSyncItem>.from(_pendingWorkouts);
-      for (final item in workoutsCopy) {
-        if (_disposed || _revocationFrozen || !_authController.state.canPersistRecovery) {
+      // Both lists are newest first. Merge their snapshots from the oldest
+      // end, without picking up new writes or a new login during a retry.
+      final workouts = [..._pendingWorkouts];
+      final sessions = [..._pendingSessions];
+      while (workouts.isNotEmpty || sessions.isNotEmpty) {
+        if (_disposed || epoch != _epoch || _revocationFrozen ||
+            _sessionExpired || !_authController.state.canPersistRecovery) {
           break;
         }
-        if (!item.blockedPermanent) {
-          await _uploadPendingWorkout(item);
-        }
-      }
-      final sessionsCopy = List<PendingSleepSyncItem>.from(_pendingSessions);
-      for (final item in sessionsCopy) {
-        if (_disposed || _revocationFrozen || !_authController.state.canPersistRecovery) {
-          break;
-        }
-        if (!item.blockedPermanent) {
-          await _uploadPendingSleepSession(item);
+        if (sessions.isEmpty || (workouts.isNotEmpty &&
+            workouts.last.enqueuedAtMs <= sessions.last.enqueuedAtMs)) {
+          final item = workouts.removeLast();
+          if (!item.blockedPermanent) await _uploadPendingWorkout(item);
+        } else {
+          final item = sessions.removeLast();
+          if (!item.blockedPermanent) await _uploadPendingSleepSession(item);
         }
       }
     } finally {
-      _flushing = false;
-      if (!_disposed) {
+      if (!_disposed && epoch == _epoch) {
+        _flushing = false;
         notifyListeners();
       }
     }
   }
 
-  Future<void> discardPendingWorkout(String workoutId) async {
-    _pendingWorkouts.removeWhere((e) => e.workoutId == workoutId);
-    await _persistQueueState();
+  Future<SyncActionOutcome> discardPendingWorkout(
+    String workoutId, {
+    String? requestId,
+  }) async {
+    final index = _pendingWorkouts.indexWhere((item) =>
+        item.workoutId == workoutId &&
+        (requestId == null || requestId == item.requestId));
+    if (index < 0 || _revocationFrozen || _disposed) return _itemChanged;
+    final item = _pendingWorkouts[index];
+    if (item.cancelRequested) return _uploadPendingWorkout(item);
+    if (item.blockedPermanent ||
+        _neverSent(item.requestId, item.attemptCount, item.lastErrorCode)) {
+      _pendingWorkouts.removeAt(index);
+      return _discardUnsent(onFailure: () {
+        if (_authController.state.consentVersion == item.consentVersion &&
+            !_pendingWorkouts.any((e) => e.workoutId == item.workoutId)) {
+          _pendingWorkouts.insert(0, item.copyWith(
+            blockedPermanent: true,
+            lastErrorMessage: '本机移除失败，请恢复存储后再次放弃。',
+          ));
+        }
+      });
+    }
+    final cancelled = item.copyWith(
+      cancelRequestId: _deleteRequestId(workout: true),
+      clearError: true,
+    );
+    _pendingWorkouts[index] = cancelled;
     notifyListeners();
+    return _uploadPendingWorkout(cancelled);
   }
 
-  Future<void> discardPendingSleepSession(String sessionId) async {
-    _pendingSessions.removeWhere((e) => e.sessionId == sessionId);
-    await _persistQueueState();
+  Future<SyncActionOutcome> discardPendingSleepSession(
+    String sessionId, {
+    String? requestId,
+  }) async {
+    final index = _pendingSessions.indexWhere((item) =>
+        item.sessionId == sessionId &&
+        (requestId == null || requestId == item.requestId));
+    if (index < 0 || _revocationFrozen || _disposed) return _itemChanged;
+    final item = _pendingSessions[index];
+    if (item.cancelRequested) return _uploadPendingSleepSession(item);
+    if (item.blockedPermanent ||
+        _neverSent(item.requestId, item.attemptCount, item.lastErrorCode)) {
+      _pendingSessions.removeAt(index);
+      return _discardUnsent(onFailure: () {
+        if (_authController.state.consentVersion == item.consentVersion &&
+            !_pendingSessions.any((e) => e.sessionId == item.sessionId)) {
+          _pendingSessions.insert(0, item.copyWith(
+            blockedPermanent: true,
+            lastErrorMessage: '本机移除失败，请恢复存储后再次放弃。',
+          ));
+        }
+      });
+    }
+    final cancelled = item.copyWith(
+      cancelRequestId: _deleteRequestId(workout: false),
+      clearError: true,
+    );
+    _pendingSessions[index] = cancelled;
     notifyListeners();
+    return _uploadPendingSleepSession(cancelled);
+  }
+
+  bool _neverSent(String requestId, int attempts, String? lastError) =>
+      _writing.contains(requestId) ||
+      (attempts == 1 && lastError == 'AUTH_CHANNEL_DISABLED' &&
+          !_posting.containsKey(requestId));
+
+  static const _deletionPending = SyncActionOutcome.pending(
+    message: '正在核实删除，请稍后核对。',
+  );
+
+  static const _itemChanged = SyncActionOutcome.failure(
+    '账号、授权或记录状态已变更，请核对最新记录。',
+    status: RecordSyncStatus.notSaved,
+  );
+  static const _cancelStorageError = SyncActionOutcome.failure(
+    '已停止新增，取消请求未能写入本机。请勿重启，恢复存储后重试。',
+    errorCode: 'LOCAL_STORAGE_ERROR',
+  );
+
+  Future<SyncActionOutcome> _discardUnsent({void Function()? onFailure}) async {
+    final epoch = _epoch;
+    final saved = await _persistQueueState();
+    if (_disposed || epoch != _epoch || _revocationFrozen) return _itemChanged;
+    if (!saved && _authController.state.canPersistRecovery) onFailure?.call();
+    notifyListeners();
+    return saved
+        ? const SyncActionOutcome.success(message: '已从待同步队列移除。')
+        : _cancelStorageError;
+  }
+
+  // E05: persist the intent before waiting. A restart must resume the DELETE
+  // with this same operation ID and must never retry the original POST.
+  Future<SyncActionOutcome> _verifyCancellation({
+    required String id,
+    required bool workout,
+    required String requestId,
+    required String cancelId,
+    required int consentVersion,
+    required bool Function() current,
+  }) async {
+    final account = _activeAccountId;
+    if (account == null || !current() || _revocationFrozen) return _itemChanged;
+    final epoch = _epoch;
+    final running = _posting[requestId];
+    if (!await _persistQueueState()) return _cancelStorageError;
+    final reply = await running;
+    if (_isStale(epoch, account) || !current() || _revocationFrozen ||
+        !_canSend(account, consentVersion)) {
+      return _itemChanged;
+    }
+    if (_sessionExpired) return _pendingLogin;
+    if (reply != null && _rejectedPost(reply.errorCode)) {
+      // The request was definitively rejected while cancellation was pending.
+      // In particular, a conflict may refer to someone else's earlier write.
+      if (workout) {
+        _pendingWorkouts.removeWhere((e) => e.cancelRequestId == cancelId);
+      } else {
+        _pendingSessions.removeWhere((e) => e.cancelRequestId == cancelId);
+      }
+      return _discardUnsent();
+    }
+    return _deleteActivity(id, workout: workout, cancelId: cancelId);
+  }
+
+  static bool _rejectedPost(String? code) =>
+      code == 'QUALIFICATION_NOT_MET' ||
+      code == 'VALIDATION_ERROR' ||
+      code == 'IDEMPOTENCY_CONFLICT' ||
+      code == 'ACCOUNT_DELETING';
+
+  Future<SyncActionOutcome> _postOnce(
+    String requestId,
+    Future<SyncActionOutcome> Function() post,
+  ) async {
+    if (_writing.contains(requestId)) {
+      return const SyncActionOutcome.pending(message: '正在写入本机，请稍后核对。');
+    }
+    final active = _posting[requestId];
+    if (active != null) return active;
+    final operation = _posting[requestId] = post();
+    try {
+      return await operation;
+    } finally {
+      if (_posting[requestId] == operation) _posting.remove(requestId);
+    }
   }
 
   bool get _sessionExpired => _authController.state.isSessionExpiredAt(
@@ -637,6 +783,29 @@ class RecordsSyncController extends ChangeNotifier {
   Future<SyncActionOutcome> _uploadPendingWorkout(
     PendingWorkoutSyncItem item,
   ) async {
+    if (item.blockedPermanent) {
+      return SyncActionOutcome.failure(
+        item.lastErrorMessage ?? '该记录无法继续同步。',
+        errorCode: item.lastErrorCode,
+        status: RecordSyncStatus.rejected,
+      );
+    }
+    if (item.cancelRequested) {
+      return _verifyCancellation(
+        id: item.workoutId,
+        workout: true,
+        requestId: item.requestId,
+        cancelId: item.cancelRequestId!,
+        consentVersion: item.consentVersion,
+        current: () => _pendingWorkouts.contains(item),
+      );
+    }
+    return _postOnce(item.requestId, () => _postWorkout(item));
+  }
+
+  Future<SyncActionOutcome> _postWorkout(
+    PendingWorkoutSyncItem item,
+  ) async {
     final token = _authController.sessionToken;
     final accountId = _authController.state.accountId;
     if (token == null || token.isEmpty || accountId == null) {
@@ -652,9 +821,14 @@ class RecordsSyncController extends ChangeNotifier {
         status: RecordSyncStatus.rejected,
       );
     }
-    if (_deletedWorkoutIds.contains(item.workoutId) ||
-        _inFlightDeleteWorkoutIds.contains(item.workoutId)) {
-      return const SyncActionOutcome.failure('记录已删除或正在删除。',
+    final deleting = _deletingWorkouts[item.workoutId];
+    if (deleting != null) {
+      await deleting.future;
+      if (_disposed || _activeAccountId != accountId) return _itemChanged;
+      if (!_deletedWorkoutIds.contains(item.workoutId)) return _deletionPending;
+    }
+    if (_deletedWorkoutIds.contains(item.workoutId)) {
+      return const SyncActionOutcome.failure('记录已删除。',
           errorCode: 'RECORD_ALREADY_DELETED', status: RecordSyncStatus.rejected);
     }
     if (!_canSend(accountId, item.consentVersion) ||
@@ -684,8 +858,12 @@ class RecordsSyncController extends ChangeNotifier {
         return const SyncActionOutcome.failure('账号已切换，旧回包已丢弃。');
       }
       // E05: tombstone always wins over a late POST response.
-      if (_deletedWorkoutIds.contains(item.workoutId) ||
-          _inFlightDeleteWorkoutIds.contains(item.workoutId)) {
+      final concurrentDelete = _deletingWorkouts[item.workoutId];
+      if (concurrentDelete != null) {
+        await concurrentDelete.future;
+        if (_isStale(capturedEpoch, capturedAccountId)) return _itemChanged;
+      }
+      if (_deletedWorkoutIds.contains(item.workoutId)) {
         _pendingWorkouts.removeWhere((e) => e.workoutId == item.workoutId);
         await _persistQueueState();
         notifyListeners();
@@ -695,6 +873,8 @@ class RecordsSyncController extends ChangeNotifier {
           status: RecordSyncStatus.rejected,
         );
       }
+
+      if (!_pendingWorkouts.contains(item) || _revocationFrozen) return _itemChanged;
 
       _pendingWorkouts.removeWhere((e) => e.workoutId == item.workoutId);
       _confirmedWorkoutIds.add(item.workoutId);
@@ -725,11 +905,16 @@ class RecordsSyncController extends ChangeNotifier {
       if (err.isSessionInvalid) {
         return _handleSessionInvalid(token, err);
       }
+      if (_revocationFrozen) return _itemChanged;
+      if (!_pendingWorkouts.contains(item) && err.code != 'CONSENT_DISABLED') {
+        return SyncActionOutcome.failure(_itemChanged.message, errorCode: err.code);
+      }
       return _handleWorkoutUploadError(item, err);
     } catch (_) {
       if (_isStale(capturedEpoch, capturedAccountId)) {
         return const SyncActionOutcome.failure('账号已切换，旧错误已丢弃。');
       }
+      if (!_pendingWorkouts.contains(item) || _revocationFrozen) return _itemChanged;
       return _updatePendingWorkoutFailure(
         item,
         code: 'NETWORK_ERROR',
@@ -771,10 +956,7 @@ class RecordsSyncController extends ChangeNotifier {
     if (err.code == 'CONSENT_DISABLED') {
       return _discardRejectedConsent(item.consentVersion);
     }
-    if (err.code == 'QUALIFICATION_NOT_MET' ||
-        err.code == 'VALIDATION_ERROR' ||
-        err.code == 'IDEMPOTENCY_CONFLICT' ||
-        err.code == 'ACCOUNT_DELETING') {
+    if (_rejectedPost(err.code)) {
       return _updatePendingWorkoutFailure(
         item,
         code: err.code,
@@ -835,6 +1017,22 @@ class RecordsSyncController extends ChangeNotifier {
   Future<SyncActionOutcome> _uploadPendingSleepSession(
     PendingSleepSyncItem item,
   ) async {
+    if (item.cancelRequested) {
+      return _verifyCancellation(
+        id: item.sessionId,
+        workout: false,
+        requestId: item.requestId,
+        cancelId: item.cancelRequestId!,
+        consentVersion: item.consentVersion,
+        current: () => _pendingSessions.contains(item),
+      );
+    }
+    return _postOnce(item.requestId, () => _postSleepSession(item));
+  }
+
+  Future<SyncActionOutcome> _postSleepSession(
+    PendingSleepSyncItem item,
+  ) async {
     final token = _authController.sessionToken;
     final accountId = _authController.state.accountId;
     if (token == null || token.isEmpty || accountId == null) {
@@ -850,9 +1048,14 @@ class RecordsSyncController extends ChangeNotifier {
         status: RecordSyncStatus.rejected,
       );
     }
-    if (_deletedSessionIds.contains(item.sessionId) ||
-        _inFlightDeleteSessionIds.contains(item.sessionId)) {
-      return const SyncActionOutcome.failure('记录已删除或正在删除。',
+    final deleting = _deletingSessions[item.sessionId];
+    if (deleting != null) {
+      await deleting.future;
+      if (_disposed || _activeAccountId != accountId) return _itemChanged;
+      if (!_deletedSessionIds.contains(item.sessionId)) return _deletionPending;
+    }
+    if (_deletedSessionIds.contains(item.sessionId)) {
+      return const SyncActionOutcome.failure('记录已删除。',
           errorCode: 'RECORD_ALREADY_DELETED', status: RecordSyncStatus.rejected);
     }
     if (!_canSend(accountId, item.consentVersion) ||
@@ -881,8 +1084,12 @@ class RecordsSyncController extends ChangeNotifier {
       if (_isStale(capturedEpoch, capturedAccountId)) {
         return const SyncActionOutcome.failure('账号已切换，旧回包已丢弃。');
       }
-      if (_deletedSessionIds.contains(item.sessionId) ||
-          _inFlightDeleteSessionIds.contains(item.sessionId)) {
+      final concurrentDelete = _deletingSessions[item.sessionId];
+      if (concurrentDelete != null) {
+        await concurrentDelete.future;
+        if (_isStale(capturedEpoch, capturedAccountId)) return _itemChanged;
+      }
+      if (_deletedSessionIds.contains(item.sessionId)) {
         _pendingSessions.removeWhere((e) => e.sessionId == item.sessionId);
         await _persistQueueState();
         notifyListeners();
@@ -892,6 +1099,8 @@ class RecordsSyncController extends ChangeNotifier {
           status: RecordSyncStatus.rejected,
         );
       }
+
+      if (!_pendingSessions.contains(item) || _revocationFrozen) return _itemChanged;
 
       _pendingSessions.removeWhere((e) => e.sessionId == item.sessionId);
       await _persistQueueState();
@@ -919,6 +1128,10 @@ class RecordsSyncController extends ChangeNotifier {
       if (err.isSessionInvalid) {
         return _handleSessionInvalid(token, err);
       }
+      if (_revocationFrozen) return _itemChanged;
+      if (!_pendingSessions.contains(item) && err.code != 'CONSENT_DISABLED') {
+        return SyncActionOutcome.failure(_itemChanged.message, errorCode: err.code);
+      }
       if (err.code == 'RECORD_ALREADY_DELETED') {
         _deletedSessionIds.add(item.sessionId);
         _pendingSessions.removeWhere((e) => e.sessionId == item.sessionId);
@@ -933,10 +1146,7 @@ class RecordsSyncController extends ChangeNotifier {
       if (err.code == 'CONSENT_DISABLED') {
         return _discardRejectedConsent(item.consentVersion);
       }
-      final permanent = err.code == 'QUALIFICATION_NOT_MET' ||
-          err.code == 'VALIDATION_ERROR' ||
-          err.code == 'IDEMPOTENCY_CONFLICT' ||
-          err.code == 'ACCOUNT_DELETING';
+      final permanent = _rejectedPost(err.code);
       final message = err.code == 'AUTH_CHANNEL_DISABLED'
           ? '当前未配置服务端地址，已保存在本机待同步队列。'
           : err.toUserMessage(clock: _clock);
@@ -962,6 +1172,7 @@ class RecordsSyncController extends ChangeNotifier {
       if (_isStale(capturedEpoch, capturedAccountId)) {
         return const SyncActionOutcome.failure('账号已切换，旧错误已丢弃。');
       }
+      if (!_pendingSessions.contains(item) || _revocationFrozen) return _itemChanged;
       const message = '网络异常，助眠记录已留在待同步队列，联网后可重试。';
       final idx = _pendingSessions.indexWhere((e) => e.sessionId == item.sessionId);
       if (idx >= 0) {
@@ -981,137 +1192,125 @@ class RecordsSyncController extends ChangeNotifier {
     }
   }
 
-  /// Deletes a confirmed workout (allowed even when `saveEnabled == false`!).
-  /// Records tombstone locally so late POST replies never resurrect it (E05).
-  /// Never revokes `star_trophy`.
-  Future<SyncActionOutcome> deleteConfirmedWorkout(String workoutId) async {
-    final token = _authController.sessionToken;
-    final accountId = _authController.state.accountId;
-    if (token == null || token.isEmpty || accountId == null) {
-      return const SyncActionOutcome.failure('请先登录后再删除记录。');
-    }
-    final capturedEpoch = _epoch;
-    final capturedAccountId = accountId;
-    _inFlightDeleteWorkoutIds.add(workoutId);
-
-    try {
-      final reqId = MochiAuthCrypto.generateRequestId(
-        'wkdel',
+  String _deleteRequestId({required bool workout}) =>
+      MochiAuthCrypto.generateRequestId(
+        workout ? 'wkdel' : 'slpdel',
         timestampMs: _clock.nowUtc().millisecondsSinceEpoch,
       );
-      await _gateway.deleteWorkout(
-        sessionToken: token,
-        workoutId: workoutId,
-        requestId: reqId,
-      );
-      if (_isStale(capturedEpoch, capturedAccountId)) {
-        return const SyncActionOutcome.failure('账号已切换，旧操作已丢弃。');
+
+  /// Confirmed history can be deleted even when saving is disabled.
+  Future<SyncActionOutcome> deleteConfirmedWorkout(String workoutId) =>
+      _deleteActivity(workoutId, workout: true);
+
+  Future<SyncActionOutcome> deleteConfirmedSleepSession(String sessionId) =>
+      _deleteActivity(sessionId, workout: false);
+
+  Future<SyncActionOutcome> _deleteActivity(
+    String id, {
+    required bool workout,
+    String? cancelId,
+  }) async {
+    final token = _authController.sessionToken;
+    final accountId = _authController.state.accountId;
+    if (token == null || token.isEmpty || accountId == null || _sessionExpired ||
+        _disposed || accountId != _activeAccountId) {
+      return const SyncActionOutcome.failure('请先登录后再删除记录。');
+    }
+    final epoch = _epoch;
+    final deleting = workout ? _deletingWorkouts : _deletingSessions;
+    if (deleting.containsKey(id)) return _deletionPending;
+    final finished = deleting[id] = Completer<void>();
+
+    final requestId = cancelId ?? _deleteRequestId(workout: workout);
+    try {
+      final DeleteRecordResponseModel response;
+      if (workout) {
+        response = await _gateway.deleteWorkout(
+          sessionToken: token,
+          workoutId: id,
+          requestId: requestId,
+        );
+      } else {
+        response = await _gateway.deleteSleepSession(
+          sessionToken: token,
+          sessionId: id,
+          requestId: requestId,
+        );
       }
-      _inFlightDeleteWorkoutIds.remove(workoutId);
-      _deletedWorkoutIds.add(workoutId);
-      _pendingWorkouts.removeWhere((e) => e.workoutId == workoutId);
-      _confirmedWorkoutIds.remove(workoutId);
-      _historyWorkouts.removeWhere((e) => e.workoutId == workoutId);
-      await _persistQueueState();
-      await _persistCacheState();
-      notifyListeners();
-      await refreshAllConfirmed();
-      return const SyncActionOutcome.success(
-        message: '已删除该条运动记录（已获奖励不会被收回）。',
-      );
+      if (!response.deleted || response.recordId != id) {
+        return const SyncActionOutcome.failure('未能确认该记录已删除，请联网核对或重试。');
+      }
     } on MochiApiError catch (err) {
-      _inFlightDeleteWorkoutIds.remove(workoutId);
-      if (_isStale(capturedEpoch, capturedAccountId)) {
-        return const SyncActionOutcome.failure('账号已切换。');
+      if (_isStale(epoch, accountId)) return _itemChanged;
+      if (err.isSessionInvalid) return _handleSessionInvalid(token, err);
+      // A 404 creates no server tombstone. A timed-out POST may still arrive
+      // later, so retain this DELETE until the original record is accounted for.
+      if (cancelId != null && err.code == 'RECORD_NOT_FOUND') {
+        return const SyncActionOutcome.pending(
+          message: '已停止新增，服务端暂未找到原记录，删除仍待核实。',
+          errorCode: 'RECORD_NOT_FOUND',
+        );
       }
-      if (err.isSessionInvalid) {
-        return _handleSessionInvalid(token, err);
-      } else if (err.code == 'RECORD_ALREADY_DELETED' ||
-          err.code == 'RECORD_NOT_FOUND') {
-        _deletedWorkoutIds.add(workoutId);
-        _pendingWorkouts.removeWhere((e) => e.workoutId == workoutId);
-        _historyWorkouts.removeWhere((e) => e.workoutId == workoutId);
-        await _persistQueueState();
-        notifyListeners();
-        unawaited(refreshAllConfirmed());
-        return const SyncActionOutcome.success(message: '记录已处于删除状态。');
+      if (err.code != 'RECORD_ALREADY_DELETED' && err.code != 'RECORD_NOT_FOUND') {
+        return SyncActionOutcome.failure(
+          err.toUserMessage(clock: _clock),
+          errorCode: err.code,
+        );
       }
-      return SyncActionOutcome.failure(
-        err.toUserMessage(clock: _clock),
-        errorCode: err.code,
-      );
     } catch (_) {
-      _inFlightDeleteWorkoutIds.remove(workoutId);
+      if (_isStale(epoch, accountId)) return _itemChanged;
+      if (cancelId != null) {
+        return const SyncActionOutcome.pending(
+          message: '已停止新增，待联网核实删除。',
+          errorCode: 'NETWORK_ERROR',
+        );
+      }
       return const SyncActionOutcome.failure(
         '删除失败，请检查网络后重试（当前统计未改变）。',
         errorCode: 'NETWORK_ERROR',
       );
+    } finally {
+      if (deleting[id] == finished) deleting.remove(id);
+      finished.complete();
     }
-  }
+    if (_isStale(epoch, accountId)) return _itemChanged;
 
-  /// Deletes a confirmed sleep session (allowed even when `saveEnabled == false`!).
-  Future<SyncActionOutcome> deleteConfirmedSleepSession(String sessionId) async {
-    final token = _authController.sessionToken;
-    final accountId = _authController.state.accountId;
-    if (token == null || token.isEmpty || accountId == null) {
-      return const SyncActionOutcome.failure('请先登录后再删除记录。');
+    // A pre-delete GET and its cached aggregates are now obsolete. Rewards
+    // remain independent of the record that originally granted them.
+    _dashboardGeneration++;
+    _homeSummary = null;
+    if (workout) {
+      _deletedWorkoutIds.add(id);
+      _pendingWorkouts.removeWhere((e) => e.workoutId == id);
+      _confirmedWorkoutIds.remove(id);
+      _historyWorkouts.removeWhere((e) => e.workoutId == id);
+      _weeklyWorkouts = null;
+      _workoutCountSummary = null;
+    } else {
+      _deletedSessionIds.add(id);
+      _pendingSessions.removeWhere((e) => e.sessionId == id);
+      _historySessions.removeWhere((e) => e.sessionId == id);
     }
-    final capturedEpoch = _epoch;
-    final capturedAccountId = accountId;
-    _inFlightDeleteSessionIds.add(sessionId);
-
-    try {
-      final reqId = MochiAuthCrypto.generateRequestId(
-        'slpdel',
-        timestampMs: _clock.nowUtc().millisecondsSinceEpoch,
-      );
-      await _gateway.deleteSleepSession(
-        sessionToken: token,
-        sessionId: sessionId,
-        requestId: reqId,
-      );
-      if (_isStale(capturedEpoch, capturedAccountId)) {
-        return const SyncActionOutcome.failure('账号已切换。');
-      }
-      _inFlightDeleteSessionIds.remove(sessionId);
-      _deletedSessionIds.add(sessionId);
-      _pendingSessions.removeWhere((e) => e.sessionId == sessionId);
-      _historySessions.removeWhere((e) => e.sessionId == sessionId);
-      await _persistQueueState();
-      await _persistCacheState();
-      notifyListeners();
-      await refreshAllConfirmed();
-      return const SyncActionOutcome.success(
-        message: '已删除该条助眠记录（已获奖励不会被收回）。',
-      );
-    } on MochiApiError catch (err) {
-      _inFlightDeleteSessionIds.remove(sessionId);
-      if (_isStale(capturedEpoch, capturedAccountId)) {
-        return const SyncActionOutcome.failure('账号已切换。');
-      }
-      if (err.isSessionInvalid) {
-        return _handleSessionInvalid(token, err);
-      } else if (err.code == 'RECORD_ALREADY_DELETED' ||
-          err.code == 'RECORD_NOT_FOUND') {
-        _deletedSessionIds.add(sessionId);
-        _pendingSessions.removeWhere((e) => e.sessionId == sessionId);
-        _historySessions.removeWhere((e) => e.sessionId == sessionId);
-        await _persistQueueState();
-        notifyListeners();
-        unawaited(refreshAllConfirmed());
-        return const SyncActionOutcome.success(message: '记录已处于删除状态。');
-      }
-      return SyncActionOutcome.failure(
-        err.toUserMessage(clock: _clock),
-        errorCode: err.code,
-      );
-    } catch (_) {
-      _inFlightDeleteSessionIds.remove(sessionId);
+    final cacheSaved = await _persistCacheState(invalidateOnFailure: true);
+    if (_isStale(epoch, accountId)) return _itemChanged;
+    final saved = await _persistQueueState();
+    if (_isStale(epoch, accountId)) return _itemChanged;
+    notifyListeners();
+    await refreshAllConfirmed();
+    if (_isStale(epoch, accountId)) return _itemChanged;
+    if (!saved || !cacheSaved) {
       return const SyncActionOutcome.failure(
-        '删除失败，请检查网络后重试（当前统计未改变）。',
-        errorCode: 'NETWORK_ERROR',
+        '服务端已确认记录不存在，本机状态保存失败，请恢复存储后核对。',
+        errorCode: 'LOCAL_STORAGE_ERROR',
       );
     }
+    return SyncActionOutcome.success(
+      message: cancelId != null
+          ? '已取消新增，服务端已确认记录不存在。'
+          : workout
+              ? '已删除该条运动记录（已获奖励不会被收回）。'
+              : '已删除该条助眠记录（已获奖励不会被收回）。',
+    );
   }
 
   /// Saves single equipped outfit (`PUT /api/v1/me/wardrobe/equipped`).
@@ -1190,7 +1389,9 @@ class RecordsSyncController extends ChangeNotifier {
     }
 
     final capturedEpoch = _epoch;
-    final capturedAccountId = accountId;
+    final generation = ++_dashboardGeneration;
+    bool stale() => generation != _dashboardGeneration ||
+        _isStale(capturedEpoch, accountId);
     final todayKey = BeijingDateTime.fromUtc(_clock.nowUtc()).dayKey;
     final weekStart = BeijingDateTime.mondayOfWeek(todayKey);
     final sevenDaysAgoKey = BeijingDateTime.shiftDayKey(todayKey, -6);
@@ -1204,27 +1405,27 @@ class RecordsSyncController extends ChangeNotifier {
         sessionToken: token,
         day: todayKey,
       );
-      if (_isStale(capturedEpoch, capturedAccountId)) return;
+      if (stale()) return;
 
       final weekly = await _gateway.getWeeklyWorkouts(
         sessionToken: token,
         weekStart: weekStart,
       );
-      if (_isStale(capturedEpoch, capturedAccountId)) return;
+      if (stale()) return;
 
       final countPage = await _gateway.listRecordHistory(
         sessionToken: token,
         category: RecordHistoryCategory.workouts,
         limit: 50,
       );
-      if (_isStale(capturedEpoch, capturedAccountId)) return;
+      if (stale()) return;
 
       final journalPage = await _gateway.listRecordHistory(
         sessionToken: token,
         category: RecordHistoryCategory.journals,
         limit: 20,
       );
-      if (_isStale(capturedEpoch, capturedAccountId)) return;
+      if (stale()) return;
 
       final journalDays = <String>{};
       for (final raw in journalPage.items) {
@@ -1246,18 +1447,18 @@ class RecordsSyncController extends ChangeNotifier {
       _lastDashboardError = null;
       await _persistCacheState();
     } on MochiApiError catch (err) {
-      if (_isStale(capturedEpoch, capturedAccountId)) return;
+      if (stale()) return;
       if (err.isSessionInvalid) {
         await _authController.handleExternalSessionInvalid(token);
       } else {
         _lastDashboardError = err.toUserMessage(clock: _clock);
       }
     } catch (_) {
-      if (_isStale(capturedEpoch, capturedAccountId)) return;
+      if (stale()) return;
       _lastDashboardError = '刷新已确认统计失败，当前显示上次缓存结果。';
     } finally {
-      _loadingDashboard = false;
-      if (!_disposed) {
+      if (!stale()) {
+        _loadingDashboard = false;
         notifyListeners();
       }
     }
@@ -1435,10 +1636,14 @@ class RecordsSyncController extends ChangeNotifier {
     _revocationAttempt = null;
     _pendingWorkouts.clear();
     _pendingSessions.clear();
+    _flushing = false;
+    _writing.clear();
+    _posting.clear();
+    _loadingDashboard = false;
     _deletedWorkoutIds.clear();
     _deletedSessionIds.clear();
-    _inFlightDeleteWorkoutIds.clear();
-    _inFlightDeleteSessionIds.clear();
+    _deletingWorkouts.clear();
+    _deletingSessions.clear();
     _confirmedWorkoutIds.clear();
     _workoutRequestIds.clear();
     _a03LimitBlockedWorkoutIds.clear();
@@ -1572,9 +1777,9 @@ class RecordsSyncController extends ChangeNotifier {
     );
   }
 
-  Future<void> _persistCacheState() async {
+  Future<bool> _persistCacheState({bool invalidateOnFailure = false}) async {
     final accountId = _activeAccountId;
-    if (accountId == null || accountId.isEmpty) return;
+    if (accountId == null || accountId.isEmpty) return false;
     final payload = <String, Object?>{
       'homeSummary': _homeSummary?.toJson(),
       'weeklyWorkouts': _weeklyWorkouts?.toJson(),
@@ -1582,9 +1787,16 @@ class RecordsSyncController extends ChangeNotifier {
       'recentSevenDayJournalCount': _recentSevenDayJournalCount,
     };
     final encoded = jsonEncode(payload);
-    await _storeInOrder(
-      () => _store.writeString(cacheKeyForAccount(accountId), encoded),
-    );
+    final key = cacheKeyForAccount(accountId);
+    return _storeInOrder(() async {
+      try {
+        await _store.writeString(key, encoded);
+      } catch (_) {
+        if (!invalidateOnFailure) rethrow;
+        // Do not resurrect aggregates from before a successful DELETE.
+        await _store.remove(key);
+      }
+    });
   }
 
   Future<void> _clearPersistedAccountState(String accountId) async {

@@ -101,7 +101,7 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
       // A replay can leave the queue due to a conflict or expired date.
       _setBanner(hadJournals
           ? '同步已结束，请在晨记页核对最新记录。'
-          : '全部待同步记录已确认保存。');
+          : '同步已结束，请核对最新记录。');
     }
   }
 
@@ -150,13 +150,14 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
 
   Future<void> _confirmDiscardPending({
     required String title,
-    required Future<void> Function() onDiscard,
+    required Future<SyncActionOutcome> Function() onDiscard,
   }) async {
+    final account = widget.authController.state.accountId;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('放弃这条待同步记录？'),
-        content: Text('「$title」尚未得到服务端确认，放弃后不会再上传。'),
+        content: Text('将停止上传「$title」。若服务端已收到，将尝试删除，已获奖励不会被收回。'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -169,13 +170,17 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
         ],
       ),
     );
-    if (confirmed == true) {
-      await onDiscard();
-      _setBanner('已从待同步队列移除。');
+    if (!mounted || confirmed != true ||
+        account != widget.authController.state.accountId) {
+      return;
     }
+    final outcome = await onDiscard();
+    if (!mounted || account != widget.authController.state.accountId) return;
+    _setBanner(outcome.message ?? '请核对最新记录。', isError: !outcome.ok);
   }
 
   Future<void> _confirmDeleteWorkout(WorkoutHistoryItemModel item) async {
+    final account = widget.authController.state.accountId;
     final dayLabel = BeijingDateTime.dateLabelFromDayKey(item.activityDay);
     final durationLabel = BeijingDateTime.formatDurationChinese(item.seconds);
     final confirmed = await showDialog<bool>(
@@ -198,9 +203,11 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
         ],
       ),
     );
-    if (confirmed == true) {
+    if (mounted && confirmed == true &&
+        account == widget.authController.state.accountId) {
       final outcome =
           await widget.syncController.deleteConfirmedWorkout(item.workoutId);
+      if (!mounted || account != widget.authController.state.accountId) return;
       _setBanner(
         outcome.message ?? (outcome.ok ? '已删除' : '删除失败'),
         isError: !outcome.ok,
@@ -209,6 +216,7 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
   }
 
   Future<void> _confirmDeleteSleep(SleepHistoryItemModel item) async {
+    final account = widget.authController.state.accountId;
     final dayLabel = BeijingDateTime.dateLabelFromDayKey(item.activityDay);
     final durationLabel = BeijingDateTime.formatDurationChinese(item.seconds);
     final confirmed = await showDialog<bool>(
@@ -231,9 +239,11 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
         ],
       ),
     );
-    if (confirmed == true) {
+    if (mounted && confirmed == true &&
+        account == widget.authController.state.accountId) {
       final outcome = await widget.syncController
           .deleteConfirmedSleepSession(item.sessionId);
+      if (!mounted || account != widget.authController.state.accountId) return;
       _setBanner(
         outcome.message ?? (outcome.ok ? '已删除' : '删除失败'),
         isError: !outcome.ok,
@@ -371,6 +381,10 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
                             frozen: sync.revocationFrozen,
                             onRetryWorkout: (id) async {
                               final out = await sync.retryPendingWorkout(id);
+                              if (!mounted ||
+                                  auth.accountId != widget.authController.state.accountId) {
+                                return;
+                              }
                               _setBanner(
                                 out.message ?? (out.ok ? '已同步' : '仍待同步'),
                                 isError: !out.ok,
@@ -378,12 +392,18 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
                             },
                             onDiscardWorkout: (item) => _confirmDiscardPending(
                               title: item.displayTitle,
-                              onDiscard: () =>
-                                  sync.discardPendingWorkout(item.workoutId),
+                              onDiscard: () => sync.discardPendingWorkout(
+                                item.workoutId,
+                                requestId: item.requestId,
+                              ),
                             ),
                             onRetrySleep: (id) async {
                               final out =
                                   await sync.retryPendingSleepSession(id);
+                              if (!mounted ||
+                                  auth.accountId != widget.authController.state.accountId) {
+                                return;
+                              }
                               _setBanner(
                                 out.message ?? (out.ok ? '已同步' : '仍待同步'),
                                 isError: !out.ok,
@@ -391,8 +411,10 @@ class _RecordsHistoryPageState extends State<RecordsHistoryPage> {
                             },
                             onDiscardSleep: (item) => _confirmDiscardPending(
                               title: '雨声与猫呼噜',
-                              onDiscard: () => sync
-                                  .discardPendingSleepSession(item.sessionId),
+                              onDiscard: () => sync.discardPendingSleepSession(
+                                item.sessionId,
+                                requestId: item.requestId,
+                              ),
                             ),
                             onFlushAll: sync.revocationFrozen ||
                                     !auth.saveEnabled ||
@@ -773,7 +795,7 @@ class _PendingQueueCard extends StatelessWidget {
             ],
           for (final item in sync.pendingWorkouts) ...[
             _PendingRow(
-              badge: '待同步 · 运动',
+              badge: item.cancelRequested ? '待核实删除 · 运动' : '待同步 · 运动',
               title:
                   '${item.displayTitle} · ${BeijingDateTime.formatMmSs(item.seconds)}',
               subtitle:
@@ -781,13 +803,15 @@ class _PendingQueueCard extends StatelessWidget {
                   '${item.lastErrorMessage != null ? ' · ${item.lastErrorMessage}' : ''}',
               retryEnabled: !frozen && !item.blockedPermanent,
               onRetry: () => onRetryWorkout(item.workoutId),
-              onDiscard: () => onDiscardWorkout(item),
+              onDiscard: !frozen && !item.cancelRequested
+                  ? () => onDiscardWorkout(item)
+                  : null,
             ),
             const SizedBox(height: 8),
           ],
           for (final item in sync.pendingSessions) ...[
             _PendingRow(
-              badge: '待同步 · 助眠',
+              badge: item.cancelRequested ? '待核实删除 · 助眠' : '待同步 · 助眠',
               title:
                   '雨声与猫呼噜 · ${BeijingDateTime.formatMmSs(item.seconds)}',
               subtitle:
@@ -795,7 +819,9 @@ class _PendingQueueCard extends StatelessWidget {
                   '${item.lastErrorMessage != null ? ' · ${item.lastErrorMessage}' : ''}',
               retryEnabled: !frozen && !item.blockedPermanent,
               onRetry: () => onRetrySleep(item.sessionId),
-              onDiscard: () => onDiscardSleep(item),
+              onDiscard: !frozen && !item.cancelRequested
+                  ? () => onDiscardSleep(item)
+                  : null,
             ),
             const SizedBox(height: 8),
           ],
