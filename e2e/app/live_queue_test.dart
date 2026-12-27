@@ -1,5 +1,6 @@
 // Copied to frontend/test only in the isolated APP-16 Flutter test workspace.
 // The server and file queue are real. Only secure storage and time are fixtures.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -26,7 +27,7 @@ class _Clock implements AppClock {
 
 void main() {
   test(
-    'APP-16: lost replies, disk restart, account isolation and remote password change',
+    'APP-16: lost replies, disk restart, revocation and account switch',
     () async {
       final config = MochiApiConfig.fromEnvironment();
       final base = Uri.parse(config.apiBaseUrl);
@@ -40,9 +41,15 @@ void main() {
       addTearDown(() => proxy.close(force: true));
       final direct = HttpClient()..findProxy = (_) => 'DIRECT';
       addTearDown(() => direct.close(force: true));
+      const passwordPath = '/api/v1/auth/password/change';
+      final changed = Completer<int>();
+      final releaseReply = Completer<void>();
+      var delayPassword = false;
       final client = HttpClient()
         ..findProxy = (uri) =>
-            (uri.path == '/api/v1/workouts' || uri.path == '/api/v1/me/consent')
+            (uri.path == '/api/v1/workouts' ||
+                uri.path == '/api/v1/me/consent' ||
+                (delayPassword && uri.path == passwordPath))
             ? 'PROXY 127.0.0.1:${proxy.port}'
             : 'DIRECT';
       addTearDown(() => client.close(force: true));
@@ -52,13 +59,15 @@ void main() {
       final consentReplies = <int>[];
       var offline = false;
       proxy.listen((request) async {
+        final password = request.uri.path == passwordPath;
+        final workout = request.uri.path == '/api/v1/workouts';
         final consent = request.uri.path == '/api/v1/me/consent';
         expect(request.method, consent ? 'PUT' : 'POST');
         final body = await utf8.decoder.bind(request).join();
         final payload = jsonDecode(body) as Map<String, dynamic>;
         final revoke = consent && payload['saveEnabled'] == false;
         if (revoke) withdrawals.add(payload);
-        if (!consent) ids.add(payload['requestId'] as String);
+        if (workout) ids.add(payload['requestId'] as String);
         Future<void> disconnect() async {
           final socket = await request.response.detachSocket(
             writeHeaders: false,
@@ -66,7 +75,7 @@ void main() {
           socket.destroy();
         }
 
-        if (offline && !consent) return disconnect();
+        if (offline && workout) return disconnect();
         final forward = await direct.openUrl(
           request.method,
           base.resolve(request.uri.path),
@@ -80,10 +89,13 @@ void main() {
         final upstream = await forward.close();
         final reply = await utf8.decoder.bind(upstream).join();
         // Simulate a connection lost *after* the server committed the write.
-        if (revoke) {
+        if (password) {
+          changed.complete(upstream.statusCode);
+          await releaseReply.future;
+        } else if (revoke) {
           consentReplies.add(upstream.statusCode);
           if (consentReplies.length == 1) return disconnect();
-        } else if (!consent) {
+        } else if (workout) {
           workoutReplies.add(upstream.statusCode);
           if (workoutReplies.length == 1) return disconnect();
         }
@@ -304,6 +316,35 @@ void main() {
       expect(ids, hasLength(beforeRetry + 1));
       expect(queue.workoutCountSummary?.count, 0);
       expect(auth.state.wardrobe?.trophy.unlocked, isFalse);
+
+      // Hold a real 200 response until the other account is installed (E06).
+      // The change is committed, but the old response must not clear the new login.
+      delayPassword = true;
+      final changing = auth.changePassword(
+        currentPassword: 'QueueReplacement#2026',
+        newPassword: 'QueueFinal#2026',
+      );
+      try {
+        expect(await changed.future.timeout(const Duration(seconds: 10)), 200);
+        final switched = await auth.loginWithPassword(
+          username: 'queue_first',
+          password: 'QueueLocal#2026',
+        );
+        expect(switched.ok, isTrue, reason: switched.errorCode);
+        expect(auth.state.accountId == owner, isTrue);
+      } finally {
+        releaseReply.complete();
+      }
+      await changing;
+      await settled();
+      expect(auth.state.accountId == owner, isTrue);
+      expect((await auth.refreshMe()).ok, isTrue);
+      shutdown();
+      await boot();
+      await settled();
+      expect(auth.state.accountId == owner, isTrue);
+      expect(auth.state.saveEnabled, isFalse);
+      expect(auth.state.wardrobe?.trophy.unlocked, isTrue);
     },
   );
 }
