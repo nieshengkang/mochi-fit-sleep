@@ -1,16 +1,18 @@
 # 煤球运动睡眠助手 · AI 研发全景中心
 
-自动生成于 2026-12-27 12:08:05（北京时间） · `docs/pr27-28-integration` · `3ba77c0` · W2 分工开发
+自动生成于 2026-12-27 13:11:38（北京时间） · `docs/pr29-integration` · `959dae9` · W2 分工开发
 
-[打开交互画布](./%E7%85%A4%E7%90%83_AI%E7%A0%94%E5%8F%91%E6%96%87%E4%BB%B6%E5%85%A8%E6%99%AF.html) · [PR #27](https://github.com/nieshengkang/mochi-fit-sleep/pull/27) · [#27 全量 CI 7/7](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/52050971446) · [PR #28](https://github.com/nieshengkang/mochi-fit-sleep/pull/28) · [合并后全量 CI 通过（7/7）](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/52053928710) · [合并记录与验收边界](../../planning/progress/2026-12-27/PR-27-28/README.md) · [交接提示词](../../planning/progress/2026-12-27/PR-27-28/AGENT_HANDOFF.md)
+[打开交互画布](./%E7%85%A4%E7%90%83_AI%E7%A0%94%E5%8F%91%E6%96%87%E4%BB%B6%E5%85%A8%E6%99%AF.html) · [PR #29](https://github.com/nieshengkang/mochi-fit-sleep/pull/29) · [合并后全量 CI 通过（7/7）](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/52057787153) · [合并记录与验收边界](../../planning/progress/2026-12-27/PR-29/README.md) · [交接提示词](../../planning/progress/2026-12-27/PR-29/AGENT_HANDOFF.md)
 
 **W2 分工开发** · 已完成 11 · 评审中 2 · 受阻 2 · 候选待排 1
 
 ## 远端分支状态
 
-- **develop**：`3ba77c0` · CI `success` · 主台账完成 11 / 15
+- **develop**：`959dae9` · CI `success` · 主台账完成 11 / 15
 - **main**：`257d60b` · CI `success` · 标签 `—` · 主台账完成 0 / 0
-- 分支差异：develop 独有 `99` 提交，main 独有 `0` 提交
+- 分支差异：develop 独有 `101` 提交，main 独有 `0` 提交
+
+[PR #30 待合入](https://github.com/nieshengkang/mochi-fit-sleep/pull/30) · [分支检查](https://github.com/nieshengkang/mochi-fit-sleep/actions/runs/52059596298)。分支实测后端 76/76、Flutter 152/152、隔离联调 20/20。跨设备晨记身份核验待裁决。
 
 正式任务 15 项，含候选共 16 项，完成 11/16（68.8%）。APP-08 和 APP-16 仍待真机与外部验收。APP-05/06 受 GH 阻断，APP-15 保留候选。
 
@@ -76,7 +78,7 @@
 
 ## 文件索引
 
-共收录 483 份文件（已排除敏感配置、密钥、构建产物与安装包）。
+共收录 485 份文件（已排除敏感配置、密钥、构建产物与安装包）。
 
 ### 1 产品需求与基线
 
@@ -254,11 +256,11 @@ WORK_STATE / 台账 / 阻断
 
 | 文件 | 用途 | 最近修改（北京时间） |
 |---|---|---|
-| [WORK_STATE.md](../../WORK_STATE.md) | Work State · 煤球运动睡眠助手（文档） | 2026-12-27 12:06:48 |
+| [WORK_STATE.md](../../WORK_STATE.md) | Work State · 煤球运动睡眠助手（文档） | 2026-12-27 13:11:34 |
 | [planning/AI_TEAM_OPERATING_MODEL.md](../../planning/AI_TEAM_OPERATING_MODEL.md) | AI Team Operating Model（文档） | 2026-12-24 21:41:45 |
 | [planning/BLOCKED_QUEUE.md](../../planning/BLOCKED_QUEUE.md) | 阻断队列（文档） | 2026-12-26 22:44:24 |
-| [planning/ISSUE_CATALOG.csv](../../planning/ISSUE_CATALOG.csv) | 任务主台账（台账/表格） | 2026-12-27 12:06:48 |
-| [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) | 待决事项（文档） | 2026-12-27 12:06:48 |
+| [planning/ISSUE_CATALOG.csv](../../planning/ISSUE_CATALOG.csv) | 任务主台账（台账/表格） | 2026-12-27 13:11:34 |
+| [planning/OPEN_DECISIONS.md](../../planning/OPEN_DECISIONS.md) | 待决事项（文档） | 2026-12-27 13:11:34 |
 | [planning/history/.gitkeep](../../planning/history/.gitkeep) | .gitkeep（文件） | 2026-12-24 21:41:45 |
 | [planning/history/WORK_STATE-2026-12-17-v1.0.md](../../planning/history/WORK_STATE-2026-12-17-v1.0.md) | Work State（文档） | 2026-12-24 21:41:45 |
 | [planning/issues/.gitkeep](../../planning/issues/.gitkeep) | .gitkeep（文件） | 2026-12-24 21:41:45 |
@@ -575,6 +577,7 @@ GitHub Actions / iOS 预览
 | [planning/progress/2026-12-26/release-readiness/README.md](../../planning/progress/2026-12-26/release-readiness/README.md) | V1 四批次隔离验证（验收证据） | 2026-12-27 00:49:25 |
 | [planning/progress/2026-12-27/PR-25-26/README.md](../../planning/progress/2026-12-27/PR-25-26/README.md) | PR #25 和 #26 顺序合并与验收边界（验收证据） | 2026-12-27 11:31:13 |
 | [planning/progress/2026-12-27/PR-27-28/README.md](../../planning/progress/2026-12-27/PR-27-28/README.md) | PR #27 与 #28 顺序合并记录（验收证据） | 2026-12-27 12:06:48 |
+| [planning/progress/2026-12-27/PR-29/README.md](../../planning/progress/2026-12-27/PR-29/README.md) | PR #29 合并与验证记录（验收证据） | 2026-12-27 13:11:37 |
 | [planning/progress/2026-12-27/session-integrity/README.md](../../planning/progress/2026-12-27/session-integrity/README.md) | APP-16 · 账号会话与并发写入回归（验收证据） | 2026-12-27 12:00:37 |
 | [planning/progress/README.md](../../planning/progress/README.md) | planning/progress — 真实验收证据归档目录（验收证据） | 2026-12-24 21:41:45 |
 
@@ -643,4 +646,5 @@ GitHub Actions / iOS 预览
 | [planning/progress/2026-12-26/release-readiness/operations.json](../../planning/progress/2026-12-26/release-readiness/operations.json) | operations.json（过程资料） | 2026-12-27 00:49:25 |
 | [planning/progress/2026-12-27/PR-25-26/AGENT_HANDOFF.md](../../planning/progress/2026-12-27/PR-25-26/AGENT_HANDOFF.md) | 煤球运动睡眠助手 · 合并 #25 和 #26 后的接续提示词（过程资料） | 2026-12-27 11:31:13 |
 | [planning/progress/2026-12-27/PR-27-28/AGENT_HANDOFF.md](../../planning/progress/2026-12-27/PR-27-28/AGENT_HANDOFF.md) | 煤球运动睡眠助手 · 合并 #27 和 #28 后的接续提示词（过程资料） | 2026-12-27 12:06:48 |
+| [planning/progress/2026-12-27/PR-29/AGENT_HANDOFF.md](../../planning/progress/2026-12-27/PR-29/AGENT_HANDOFF.md) | 煤球运动睡眠助手 · 合并 #29 后的接续提示词（过程资料） | 2026-12-27 13:11:37 |
 | [planning/progress/2026-12-27/session-integrity/operations.json](../../planning/progress/2026-12-27/session-integrity/operations.json) | operations.json（过程资料） | 2026-12-27 12:00:37 |
