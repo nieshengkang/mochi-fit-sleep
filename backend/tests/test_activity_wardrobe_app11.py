@@ -357,6 +357,51 @@ def test_workout_rechecks_session_after_logout_and_restores_pool_isolation(
                 assert count == 0
 
 
+def test_consent_requires_explicit_boolean_and_typed_version(migrated_mysql: IsolatedMySQLTarget) -> None:
+    """Invalid consent input must never change persisted permission or claim a request ID."""
+    with TestClient(create_app(_make_settings(migrated_mysql))) as client:
+        token, _, version = _register_and_optionally_enable(client, "consent_types", enable_save=False)
+        headers = _auth(token)
+        path = "/api/v1/me/consent"
+        enable = {
+            "requestId": _rid("enable"),
+            "saveEnabled": True,
+            "policyVersion": POLICY_VER,
+            "expectedConsentVersion": version,
+        }
+        for invalid in (
+            {"saveEnabled": "yes"},
+            {"saveEnabled": 1},
+            {"expectedConsentVersion": True},
+            {"expectedConsentVersion": str(version)},
+            {"expectedConsentVersion": None},
+        ):
+            response = client.put(path, headers=headers, json=enable | invalid)
+            assert response.status_code == 400, invalid
+            assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+
+        snapshot = client.get("/api/v1/me", headers=headers).json()["consent"]
+        assert snapshot["saveEnabled"] is False and snapshot["consentVersion"] == version
+        denied = client.post(
+            "/api/v1/workouts", headers=headers,
+            json=_workout_payload(consent_version=version, start_at_ms=utc_now_ms() - 700_000),
+        )
+        assert denied.status_code == 403 and denied.json()["error"]["code"] == "CONSENT_DISABLED"
+
+        enabled = client.put(path, headers=headers, json=enable)
+        assert enabled.status_code == 200 and enabled.json()["consentVersion"] == version + 1
+        # Omission of the optional version remains valid. A false-like value cannot revoke consent.
+        revoke = {"requestId": _rid("revoke"), "policyVersion": POLICY_VER, "saveEnabled": False}
+        for value in ("false", 0):
+            malformed = client.put(path, headers=headers, json=revoke | {"saveEnabled": value})
+            assert malformed.status_code == 400
+        snapshot = client.get("/api/v1/me", headers=headers).json()["consent"]
+        assert snapshot["saveEnabled"] is True and snapshot["consentVersion"] == version + 1
+        revoked = client.put(path, headers=headers, json=revoke)
+        assert revoked.status_code == 200 and revoked.json()["saveEnabled"] is False
+        assert revoked.json()["consentVersion"] == version + 2
+
+
 def test_workout_and_session_validation_boundaries(migrated_mysql: IsolatedMySQLTarget) -> None:
     """Verify 299/300s, clock skew, type-totalSec mapping, trackId allowlist, and extra=forbid."""
     settings = _make_settings(migrated_mysql)
