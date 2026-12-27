@@ -11,7 +11,7 @@ SHANGHAI_TZ = timezone(timedelta(hours=8), name="Asia/Shanghai")
 SHANGHAI_OFFSET_MS = 8 * 3600 * 1000
 MS_PER_DAY = 86_400_000
 _EPOCH_DATE = date(1970, 1, 1)
-_DAY_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+_DAY_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$", re.ASCII)
 
 
 def utc_now_ms() -> int:
@@ -41,9 +41,9 @@ def beijing_day_start_ms(day: date) -> int:
 
 def beijing_night_window_ms(day: date) -> tuple[int, int]:
     """Return left-closed right-open [D-1 18:00, D 04:00) UTC ms window in Asia/Shanghai."""
-    start_ms = beijing_day_start_ms(day - timedelta(days=1)) + 18 * 3600 * 1000
-    end_ms = beijing_day_start_ms(day) + 4 * 3600 * 1000
-    return start_ms, end_ms
+    # Work in UTC milliseconds to avoid constructing a date before date.min.
+    midnight_ms = beijing_day_start_ms(day)
+    return midnight_ms - 6 * 3600 * 1000, midnight_ms + 4 * 3600 * 1000
 
 
 def is_monday(day: date) -> bool:

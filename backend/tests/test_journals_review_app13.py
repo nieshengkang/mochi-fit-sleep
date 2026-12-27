@@ -261,6 +261,38 @@ def test_pure_7day_window_and_d10_bed_duration_mean() -> None:
     assert average_bed_duration_minutes([d1]) == 430
 
 
+def test_journal_rejects_non_ascii_day_keys_without_consuming_request(
+    migrated_mysql: IsolatedMySQLTarget,
+) -> None:
+    fixed_now = _shanghai_ms(2026, 12, 21, 9)
+    with TestClient(create_app(_make_settings(migrated_mysql), now_fn=lambda: fixed_now)) as client:
+        tok, _, cv = _register_and_enable(client, "j_day_keys")
+        headers = _auth(tok)
+        create = {"requestId": _rid(), "mood": "fine", "expectedVersion": 0, "consentVersion": cv}
+        invalid = client.put("/api/v1/journals/2026-12-２１", headers=headers, json=create)
+        assert invalid.status_code == 400, invalid.text
+        assert invalid.json()["error"]["code"] == "VALIDATION_ERROR"
+        created = client.put("/api/v1/journals/2026-12-21", headers=headers, json=create)
+        assert created.status_code == 200, created.text
+        move_url = f"/api/v1/journals/{created.json()['journalId']}/move"
+        move = {
+            "requestId": _rid(),
+            "fromWakeDay": "2026-12-21",
+            "toWakeDay": "2026-12-２０",
+            "expectedVersion": 1,
+            "consentVersion": cv,
+        }
+        invalid = client.post(move_url, headers=headers, json=move)
+        assert invalid.status_code == 400, invalid.text
+        assert invalid.json()["error"]["code"] == "VALIDATION_ERROR"
+        move["toWakeDay"] = "2026-12-20"
+        moved = client.post(move_url, headers=headers, json=move)
+        assert moved.status_code == 200, moved.text
+        assert moved.json()["version"] == 2
+        history = client.get("/api/v1/records/history?category=journals", headers=headers)
+        assert [item["wakeDay"] for item in history.json()["items"]] == ["2026-12-20"]
+
+
 def test_d02_d03_d04_q04_upsert_times_clear_and_no_trophy(
     migrated_mysql: IsolatedMySQLTarget,
 ) -> None:
@@ -807,6 +839,74 @@ def test_d07_cross_midnight_history_pagination_and_old_delete(
         )
         assert del_old.status_code == 200
         assert del_old.json()["deleted"] is True
+
+
+def test_journal_retries_after_move_withdraw_delete_and_recreate(
+    migrated_mysql: IsolatedMySQLTarget,
+) -> None:
+    """Delayed writes must neither restore the moved journal nor replace the new one."""
+    fixed_now = _shanghai_ms(2026, 1, 1, 9)
+    with TestClient(create_app(_make_settings(migrated_mysql), now_fn=lambda: fixed_now)) as client:
+        tok, _, cv = _register_and_enable(client, "j_retries")
+        headers = _auth(tok)
+        source = "/api/v1/journals/2026-01-01"
+        create = {"requestId": _rid(), "mood": "fine", "expectedVersion": 0, "consentVersion": cv}
+        old = client.put(source, headers=headers, json=create)
+        assert old.status_code == 200, old.text
+        old_url = f"/api/v1/journals/{old.json()['journalId']}"
+        move = {
+            "requestId": _rid(),
+            "fromWakeDay": "2026-01-01",
+            "toWakeDay": "2025-12-31",
+            "expectedVersion": 1,
+            "consentVersion": cv,
+        }
+        moved = client.post(f"{old_url}/move", headers=headers, json=move)
+        assert moved.status_code == 200, moved.text
+        assert moved.json()["version"] == 2
+
+        def set_consent(enabled: bool, version: int) -> int:
+            response = client.put(
+                "/api/v1/me/consent",
+                headers=headers,
+                json={
+                    "requestId": _rid(),
+                    "saveEnabled": enabled,
+                    "policyVersion": POLICY_VER,
+                    "expectedConsentVersion": version,
+                },
+            )
+            assert response.status_code == 200, response.text
+            return response.json()["consentVersion"]
+
+        revoked = set_consent(False, cv)
+        delete = {"requestId": _rid(), "expectedVersion": 2}
+        deleted = client.request("DELETE", old_url, headers=headers, json=delete)
+        assert deleted.status_code == 200, deleted.text
+        renewed = set_consent(True, revoked)
+        stale = client.put(source, headers=headers, json={**create, "requestId": _rid()})
+        assert stale.status_code == 403
+        assert stale.json()["error"]["code"] == "CONSENT_DISABLED"
+        replacement = client.put(
+            source, headers=headers,
+            json={**create, "requestId": _rid(), "mood": "good", "consentVersion": renewed},
+        )
+        assert replacement.status_code == 200, replacement.text
+        current = replacement.json()
+        assert current["journalId"] != old.json()["journalId"]
+
+        for retry in (
+            client.put(source, headers=headers, json=create),
+            client.post(f"{old_url}/move", headers=headers, json=move),
+        ):
+            assert retry.status_code == 409
+            assert retry.json()["error"]["code"] == "RECORD_ALREADY_DELETED"
+        replay = client.request("DELETE", old_url, headers=headers, json=delete)
+        assert replay.status_code == 200 and replay.json() == deleted.json()
+        home = client.get("/api/v1/home/summary?day=2026-01-01", headers=headers)
+        assert home.json()["todayJournal"] == current
+        history = client.get("/api/v1/records/history?category=journals", headers=headers)
+        assert history.json()["items"] == [{**current, "recordId": current["journalId"]}]
 
 
 def test_t1_t2_t6_t8_isolation_idempotency_tombstone_and_deletion(

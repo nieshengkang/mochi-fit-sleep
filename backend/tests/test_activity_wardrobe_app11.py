@@ -822,6 +822,30 @@ def test_t7_dual_connection_concurrent_first_trophy_grant(
         engine.dispose()
 
 
+def test_summary_and_weekly_calendar_limits(migrated_mysql: IsolatedMySQLTarget) -> None:
+    """Only canonical Beijing days and complete, representable weeks may be returned."""
+    with TestClient(create_app(_make_settings(migrated_mysql))) as client:
+        token, _, _ = _register_and_optionally_enable(client, "day_limits")
+        headers = _auth(token)
+        for path, params in (
+            ("home/summary", {"day": "２０２６-12-21"}),
+            ("workouts/weekly", {"weekStart": "2026-１２-21"}),
+            ("workouts/weekly", {"weekStart": "9999-12-27"}),
+        ):
+            resp = client.get(f"/api/v1/{path}", params=params, headers=headers)
+            assert resp.status_code == 400, resp.text
+            assert resp.json()["error"]["code"] == "VALIDATION_ERROR"
+
+        # The first valid day has a night window starting before Python's date.min.
+        first = client.get("/api/v1/home/summary?day=0001-01-01", headers=headers)
+        assert first.status_code == 200, first.text
+        assert first.json()["day"] == "0001-01-01"
+        assert first.json()["nightStretchSeconds"] == first.json()["nightSleepSeconds"] == 0
+        last = client.get("/api/v1/workouts/weekly?weekStart=9999-12-20", headers=headers)
+        assert last.status_code == 200, last.text
+        assert last.json()["days"][-1]["day"] == "9999-12-26"
+
+
 def test_home_summary_night_window_weekly_floor_and_history_pagination(
     migrated_mysql: IsolatedMySQLTarget,
 ) -> None:
