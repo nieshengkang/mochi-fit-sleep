@@ -5,11 +5,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mochi_fit_sleep/core/audio/sleep_audio_models.dart';
 import 'package:mochi_fit_sleep/core/auth/auth_controller.dart';
 import 'package:mochi_fit_sleep/core/auth/auth_models.dart';
 import 'package:mochi_fit_sleep/core/auth/auth_platform_bridge.dart';
 import 'package:mochi_fit_sleep/core/auth/auth_secure_store.dart';
 import 'package:mochi_fit_sleep/core/auth/mochi_auth_gateway.dart';
+import 'package:mochi_fit_sleep/core/journal/journal_controller.dart';
+import 'package:mochi_fit_sleep/core/journal/journal_models.dart';
+import 'package:mochi_fit_sleep/core/journal/mochi_journal_gateway.dart';
 import 'package:mochi_fit_sleep/core/storage/local_kv_store.dart';
 import 'package:mochi_fit_sleep/core/sync/mochi_records_gateway.dart';
 import 'package:mochi_fit_sleep/core/sync/records_models.dart';
@@ -42,6 +46,10 @@ void main() {
       final direct = HttpClient()..findProxy = (_) => 'DIRECT';
       addTearDown(() => direct.close(force: true));
       const passwordPath = '/api/v1/auth/password/change';
+      const day = '2026-12-24';
+      const journalPath = '/api/v1/journals/$day';
+      final journalRequests = <Map<String, dynamic>>[];
+      final journalReplies = <int>[];
       final changed = Completer<int>();
       final releaseReply = Completer<void>();
       var delayPassword = false;
@@ -49,6 +57,8 @@ void main() {
         ..findProxy = (uri) =>
             (uri.path == '/api/v1/workouts' ||
                 uri.path == '/api/v1/me/consent' ||
+                uri.path == journalPath ||
+                uri.path == '/api/v1/sessions' ||
                 (delayPassword && uri.path == passwordPath))
             ? 'PROXY 127.0.0.1:${proxy.port}'
             : 'DIRECT';
@@ -58,11 +68,13 @@ void main() {
       final withdrawals = <Map<String, dynamic>>[];
       final consentReplies = <int>[];
       var offline = false;
+      var dropJournalReply = true;
       proxy.listen((request) async {
         final password = request.uri.path == passwordPath;
         final workout = request.uri.path == '/api/v1/workouts';
         final consent = request.uri.path == '/api/v1/me/consent';
-        expect(request.method, consent ? 'PUT' : 'POST');
+        final journal = request.uri.path == journalPath;
+        expect(request.method, consent || journal ? 'PUT' : 'POST');
         final body = await utf8.decoder.bind(request).join();
         final payload = jsonDecode(body) as Map<String, dynamic>;
         final revoke = consent && payload['saveEnabled'] == false;
@@ -75,7 +87,11 @@ void main() {
           socket.destroy();
         }
 
-        if (offline && workout) return disconnect();
+        if (journal) journalRequests.add(payload);
+        if (offline &&
+            (workout || journal || request.uri.path == '/api/v1/sessions')) {
+          return disconnect();
+        }
         final forward = await direct.openUrl(
           request.method,
           base.resolve(request.uri.path),
@@ -95,6 +111,12 @@ void main() {
         } else if (revoke) {
           consentReplies.add(upstream.statusCode);
           if (consentReplies.length == 1) return disconnect();
+        } else if (journal) {
+          journalReplies.add(upstream.statusCode);
+          if (dropJournalReply) {
+            dropJournalReply = false;
+            return disconnect();
+          }
         } else if (workout) {
           workoutReplies.add(upstream.statusCode);
           if (workoutReplies.length == 1) return disconnect();
@@ -115,6 +137,11 @@ void main() {
         config: config,
         httpClient: client,
       );
+      final gateway = HttpMochiJournalGateway(
+        config: config,
+        httpClient: client,
+      );
+      late JournalController journals;
       late AuthController auth;
       late RecordsSyncController queue;
       Future<void> boot() async {
@@ -124,24 +151,37 @@ void main() {
           gateway: accounts,
           platformBridge: bridge,
         );
+        final store = FileKeyValueStore(directory: disk);
         queue = RecordsSyncController(
           clock: clock,
-          store: FileKeyValueStore(directory: disk),
+          store: store,
           authController: auth,
           gateway: records,
         );
+        journals = JournalController(
+          clock: clock,
+          store: store,
+          authController: auth,
+          recordsGateway: records,
+          journalGateway: gateway,
+          recordsSyncController: queue,
+        );
         auth.addTransitionHook(queue.handleAuthTransition);
+        auth.addTransitionHook(journals.handleAuthTransition);
         await auth.initialize();
       }
 
       void shutdown() {
+        journals.dispose();
         queue.dispose();
         auth.dispose();
       }
 
       // Auth transitions and successful uploads schedule a background refresh.
       Future<void> settled() async {
-        while (queue.loadingDashboard) {
+        while (queue.loadingDashboard ||
+            journals.loading ||
+            queue.loadingHistory) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
         }
         expect(queue.lastDashboardError, isNull);
@@ -195,6 +235,33 @@ void main() {
       expect((await auth.refreshMe()).ok, isTrue);
       expect(auth.state.wardrobe?.trophy.unlocked, isTrue);
 
+      // E03: the first PUT committed, but the response was lost. Rebuild
+      // both controllers from a new FileKeyValueStore over the same disk.
+      final result = await journals.saveMoodForDay(day, JournalMood.fine);
+      expect(result.errorCode, 'PENDING_SYNC');
+      expect(journals.pendingCount, 1);
+      expect(journals.confirmedForDay(day), isNull);
+      expect(journalReplies, [200]);
+      shutdown();
+      await boot();
+      await settled();
+      expect(journals.pendingCount, 1);
+      await journals.initializeForCurrentSession();
+      await journals.flushPendingQueue();
+      expect(journalReplies, [200, 200]);
+      expect(journalRequests[1], equals(journalRequests.first));
+      expect(journals.confirmedForDay(day)?.version, 1);
+      expect(journals.pendingCount, 0);
+
+      // E04: an offline edit is local only. Revoke while offline, then
+      // lose the server's revocation response. Neither reboot may retry it.
+      offline = true;
+      await journals.saveMoodForDay(day, JournalMood.good);
+      expect(journals.displayForDay(day)?.mood, 'good');
+      expect(journals.confirmedForDay(day)?.mood, 'fine');
+      expect(journalRequests, hasLength(3));
+      expect(journals.pendingCount, 1);
+
       // A second write never reaches the backend. Withdrawal must discard it.
       offline = true;
       final unsent = await queue.enqueueAuthorizedWorkout(walk('queue-unsent'));
@@ -203,6 +270,9 @@ void main() {
       final beforeWithdrawal = auth.state.consentVersion;
       expect((await queue.revokeSaveConsentWithFreeze()).ok, isFalse);
       expect(consentReplies, [200]);
+      expect(journals.pendingCount, 0);
+      expect(journals.displayForDay(day)?.mood, 'fine');
+      expect(journals.draftForDay(day), isNull);
       expect(queue.revocationFrozen, isTrue);
       expect(auth.state.saveEnabled, isTrue);
       expect(withdrawals.single['expectedConsentVersion'], beforeWithdrawal);
@@ -214,6 +284,10 @@ void main() {
       offline = false;
       expect(queue.revocationFrozen, isTrue);
       await queue.flushPendingQueue();
+      await journals.flushPendingQueue();
+      expect(journals.pendingCount, 0);
+      expect(journals.displayForDay(day)?.mood, 'fine');
+      expect(journalRequests, hasLength(3));
       expect(ids, hasLength(attempts));
       expect(withdrawals, hasLength(1));
       expect((await queue.revokeSaveConsentWithFreeze()).ok, isTrue);
@@ -236,6 +310,8 @@ void main() {
       expect(auth.state.wardrobe?.trophy.unlocked, isTrue);
 
       await register('queue_second');
+      expect(journals.displayForDay(day), isNull);
+      expect(journalRequests, hasLength(3));
       expect(auth.state.accountId != owner, isTrue);
       expect(auth.state.wardrobe?.trophy.unlocked, isFalse);
       expect((await auth.updateSaveConsent(saveEnabled: true)).ok, isTrue);
@@ -345,6 +421,96 @@ void main() {
       expect(auth.state.accountId == owner, isTrue);
       expect(auth.state.saveEnabled, isFalse);
       expect(auth.state.wardrobe?.trophy.unlocked, isTrue);
+
+      // E03: all three writes are disconnected BEFORE the server sees them.
+      await register('queue_three');
+      expect((await auth.updateSaveConsent(saveEnabled: true)).ok, isTrue);
+      final start = DateTime.utc(2026, 12, 23, 15);
+      final end = start.add(const Duration(minutes: 5));
+      offline = true;
+      final stretch = await queue.enqueueAuthorizedWorkout(
+        WorkoutResult(
+          sessionId: 'queue-night-stretch',
+          spec: specForWorkout(WorkoutType.stretch),
+          origin: WorkoutOrigin.sport,
+          startedAtUtc: start,
+          endedAtUtc: end,
+          elapsedSeconds: 300,
+          saveEligibleAtStart: true,
+        ),
+      );
+      final sleep = await queue.enqueueQualifiedSleepSession(
+        SleepSessionResult(
+          sessionId: 'queue-night-sleep',
+          trackId: 'rain_purr_v1',
+          startAtUtc: start,
+          endedAtUtc: end,
+          totalSec: 900,
+          seconds: 300,
+          interrupted: false,
+          endReason: SleepEndReason.manualStop,
+          saveEligible: true,
+          saveOutcome: SleepSaveOutcome.pendingLocalIntegration,
+          isTestAudio: true,
+        ),
+      );
+      expect(stretch.status, RecordSyncStatus.pending);
+      expect(sleep.status, RecordSyncStatus.pending);
+      await journals.saveMoodForDay(day, JournalMood.good);
+      expect(journals.pendingCount + queue.totalPendingCount, 3);
+      expect(auth.state.wardrobe?.trophy.unlocked, isFalse);
+      expect(queue.homeSummary?.nightStretchSeconds, 0);
+      expect(queue.homeSummary?.nightSleepSeconds, 0);
+      shutdown();
+      await boot();
+      await settled();
+      expect(journals.pendingCount + queue.totalPendingCount, 3);
+      offline = false;
+      for (var retry = 0; retry < 2; retry++) {
+        await queue.flushPendingQueue();
+        await journals.flushPendingQueue();
+        await settled();
+      }
+      expect(journals.pendingCount + queue.totalPendingCount, 0);
+      expect(
+        journalRequests.last,
+        equals(journalRequests[journalRequests.length - 2]),
+      );
+      expect(journals.confirmedForDay(day)?.version, 1);
+      expect(queue.homeSummary?.nightStretchSeconds, 300);
+      expect(queue.homeSummary?.nightSleepSeconds, 300);
+      expect(queue.workoutCountSummary?.count, 1);
+      await queue.loadHistory(RecordHistoryCategory.sessions, reset: true);
+      expect(queue.historySessions, hasLength(1));
+      expect((await auth.refreshMe()).ok, isTrue);
+      expect(auth.state.wardrobe?.trophy.unlocked, isTrue);
+
+      // E05: lost success followed by cancellation. Reconcile using the
+      // original request, then compensate only its own confirmed ID/version.
+      await register('queue_cancel');
+      expect((await auth.updateSaveConsent(saveEnabled: true)).ok, isTrue);
+      dropJournalReply = true;
+      await journals.saveMoodForDay(day, JournalMood.poor);
+      expect(journals.pendingCount, 1);
+      final original = journalRequests.last;
+      await journals.loadRecentSevenDays();
+      expect(journals.confirmedForDay(day)?.mood, 'poor');
+      expect((await journals.cancelPendingCreation(day)).ok, isTrue);
+      expect(journalRequests.last, equals(original));
+      expect(journals.pendingCount, 0);
+      await journals.loadRecentSevenDays();
+      expect(journals.confirmedForDay(day), isNull);
+      expect(queue.homeSummary?.todayJournal, isNull);
+
+      // An unsent creation must not turn into a real PUT on cancellation.
+      offline = true;
+      await journals.saveMoodForDay(day, JournalMood.good);
+      final beforeCancel = journalRequests.length;
+      offline = false;
+      await journals.cancelPendingCreation(day);
+      expect(journals.pendingCount, 0);
+      expect(journalRequests, hasLength(beforeCancel));
+      expect(journals.confirmedForDay(day), isNull);
     },
   );
 }

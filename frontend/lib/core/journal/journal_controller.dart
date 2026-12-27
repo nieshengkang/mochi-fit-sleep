@@ -13,6 +13,7 @@ import '../sync/records_sync_controller.dart';
 import '../time/beijing_clock.dart';
 import 'journal_models.dart';
 import 'mochi_journal_gateway.dart';
+import 'pending_journal_write.dart';
 
 /// Manages morning journal drafts, locked `wakeDay` editing, conflict
 /// preservation, cross-day move, deletion, and 7-day trend reads (APP-14).
@@ -24,7 +25,9 @@ class JournalController extends ChangeNotifier {
     required this._journalGateway,
     required this._recordsGateway,
     this._recordsSyncController,
-  }) : _activeWakeDay = BeijingDateTime.fromUtc(_clock.nowUtc()).dayKey;
+  }) : _activeWakeDay = BeijingDateTime.fromUtc(_clock.nowUtc()).dayKey {
+    _recordsSyncController?.addListener(_onRecordsChanged);
+  }
 
   static String draftsKeyForAccount(String accountId) =>
       'mochi_journal_drafts_v1:$accountId';
@@ -57,6 +60,47 @@ class JournalController extends ChangeNotifier {
   /// Conflict state per day (kept until user resolves or retries).
   final Map<String, JournalConflictState> _conflictsByDay =
       <String, JournalConflictState>{};
+
+  final Map<String, PendingJournalWrite> _pending = {};
+  bool _flushing = false;
+  int _loadSequence = 0;
+
+  List<PendingJournalWrite> get pendingWrites => List.unmodifiable(_pending.values);
+  int get pendingCount => _pending.length;
+
+  PendingJournalWrite? pendingForDay(String day) {
+    for (final op in _pending.values) {
+      if (op.touches(day)) return op;
+    }
+    return null;
+  }
+
+  JournalSummaryModel? displayForDay(String day) {
+    final op = pendingForDay(day);
+    if (op == null) return confirmedForDay(day);
+    return day == op.displayDay ? op.preview : null;
+  }
+
+  bool get _frozen => _recordsSyncController?.revocationFrozen == true;
+  bool get _expired => _authController.state.isSessionExpiredAt(
+      _clock.nowUtc().millisecondsSinceEpoch);
+
+  void _onRecordsChanged() {
+    if (_frozen && !_disposed && _activeAccountId != null &&
+        (_pending.isNotEmpty || _draftsByDay.isNotEmpty || _saving)) {
+      _discardUnconfirmed();
+    }
+  }
+
+  void _discardUnconfirmed() {
+    _epoch++;
+    _pending.clear();
+    _draftsByDay.clear();
+    _conflictsByDay.clear();
+    _lastError = null;
+    unawaited(_persistDrafts());
+    notifyListeners();
+  }
 
   bool _loading = false;
   bool _saving = false;
@@ -101,7 +145,7 @@ class JournalController extends ChangeNotifier {
           dayKey: key,
           weekdayLabel: BeijingDateTime.weekdayLabelFromDayKey(key),
           isToday: key == today,
-          record: _confirmedByDay[key],
+          record: displayForDay(key),
         );
       },
       growable: false,
@@ -139,14 +183,21 @@ class JournalController extends ChangeNotifier {
       notifyListeners();
     }
     if (auth.isLoggedIn && _recordsGateway.config.isConfigured) {
-      await loadRecentSevenDays();
+      if (_pending.isNotEmpty) {
+        await flushPendingQueue();
+      } else {
+        await loadRecentSevenDays();
+      }
     }
   }
 
   Future<void> handleAuthTransition(AuthTransitionEvent event) async {
     if (_disposed) return;
 
-    switch (event.reason) {
+    // An account switch dispatches a cleanup event followed by installation.
+    final installing = event.reason == AuthTransitionReason.switchedAccount &&
+        event.nextState.isActiveAccount;
+    switch (installing ? AuthTransitionReason.loggedIn : event.reason) {
       case AuthTransitionReason.restored:
       case AuthTransitionReason.loggedIn:
         final nextAccountId = event.nextState.accountId;
@@ -189,6 +240,12 @@ class JournalController extends ChangeNotifier {
         break;
       case AuthTransitionReason.consentUpdated:
       case AuthTransitionReason.profileRefreshed:
+        if (_activeAccountId == event.nextState.accountId &&
+            (event.previousState.saveEnabled && !event.nextState.saveEnabled ||
+             _pending.values.any((op) =>
+                 op.consentVersion != event.nextState.consentVersion))) {
+          _discardUnconfirmed();
+        }
         break;
     }
   }
@@ -211,6 +268,7 @@ class JournalController extends ChangeNotifier {
 
   /// Sets mood on the locked [wakeDay] draft without touching times.
   void stageMood(String wakeDay, JournalMood mood) {
+    if (_saving || pendingForDay(wakeDay) != null || _frozen) return;
     final nowMs = _clock.nowUtc().millisecondsSinceEpoch;
     final confirmed = _confirmedByDay[wakeDay];
     if (!_authController.state.isLoggedIn) {
@@ -250,6 +308,7 @@ class JournalController extends ChangeNotifier {
 
   /// Updates bed & wake times explicitly (`clearTimes` becomes `false`, `timesEdited = true`).
   void stageTimes(String wakeDay, {required int bedAtMs, required int wakeAtMs}) {
+    if (_saving || pendingForDay(wakeDay) != null || _frozen) return;
     final nowMs = _clock.nowUtc().millisecondsSinceEpoch;
     final confirmed = _confirmedByDay[wakeDay];
     final currentMood = effectiveMoodForDay(wakeDay) ?? JournalMood.fine;
@@ -287,6 +346,7 @@ class JournalController extends ChangeNotifier {
 
   /// Explicitly marks times for clearing (`clearTimes = true` sent ONLY after this action).
   void stageClearTimes(String wakeDay) {
+    if (_saving || pendingForDay(wakeDay) != null || _frozen) return;
     final nowMs = _clock.nowUtc().millisecondsSinceEpoch;
     final confirmed = _confirmedByDay[wakeDay];
     final currentMood = effectiveMoodForDay(wakeDay) ?? JournalMood.fine;
@@ -324,6 +384,7 @@ class JournalController extends ChangeNotifier {
 
   /// Discards unsaved local edits and conflict banner for [wakeDay].
   Future<void> discardDraft(String wakeDay) async {
+    if (_saving || pendingForDay(wakeDay) != null || _frozen) return;
     if (!_authController.state.isLoggedIn) {
       if (_guestDraft?.wakeDay == wakeDay) {
         _guestDraft = null;
@@ -352,6 +413,7 @@ class JournalController extends ChangeNotifier {
 
     final capturedEpoch = _epoch;
     final capturedAccountId = accountId;
+    final sequence = ++_loadSequence;
     final earliest = BeijingDateTime.shiftDayKey(todayDayKey, -6);
 
     _loading = true;
@@ -368,7 +430,7 @@ class JournalController extends ChangeNotifier {
           cursor: cursor,
           limit: 50,
         );
-        if (_isStale(capturedEpoch, capturedAccountId)) return;
+        if (sequence != _loadSequence || _isStale(capturedEpoch, capturedAccountId)) return;
 
         var reachedOlder = false;
         for (final raw in page.items) {
@@ -390,21 +452,20 @@ class JournalController extends ChangeNotifier {
       final sevenKeys = journalRecentSevenDayKeys(todayDayKey).toSet();
       _confirmedByDay.removeWhere((key, _) => sevenKeys.contains(key));
       _confirmedByDay.addAll(fetched);
-      // If a draft was carried over from guest or created before server record loaded,
-      // sync its baseVersion ONLY when it wasn't already locked to an existing version/conflict.
+      // A refresh must never silently rebase a draft or pending write.
       _lastError = null;
     } on MochiApiError catch (err) {
-      if (_isStale(capturedEpoch, capturedAccountId)) return;
+      if (sequence != _loadSequence || _isStale(capturedEpoch, capturedAccountId)) return;
       if (err.isSessionInvalid) {
         await _authController.handleExternalSessionInvalid(token);
       } else {
         _lastError = err.toUserMessage(clock: _clock);
       }
     } catch (_) {
-      if (_isStale(capturedEpoch, capturedAccountId)) return;
+      if (sequence != _loadSequence || _isStale(capturedEpoch, capturedAccountId)) return;
       _lastError = '加载近七日晨记失败，请检查网络后重试。';
     } finally {
-      _loading = false;
+      if (sequence == _loadSequence) _loading = false;
       if (!_disposed) {
         notifyListeners();
       }
@@ -465,78 +526,15 @@ class JournalController extends ChangeNotifier {
       );
     }
 
-    final capturedEpoch = _epoch;
-    final capturedAccountId = accountId;
-    final confirmed = _confirmedByDay[wakeDay];
-    final expectedVersion = draft.baseVersion > 0
-        ? draft.baseVersion
-        : (confirmed?.version ?? 0);
-    final sendTimes = !draft.clearTimes && draft.timesEdited && draft.hasTimePair;
-
-    _saving = true;
-    _lastError = null;
-    notifyListeners();
-
-    try {
-      final reqId = MochiAuthCrypto.generateRequestId(
-        'jrn',
-        timestampMs: _clock.nowUtc().millisecondsSinceEpoch,
-      );
-      final saved = await _journalGateway.upsertJournal(
-        sessionToken: token,
-        requestId: reqId,
-        wakeDay: wakeDay,
-        mood: draft.mood.wireValue,
-        bedAtMs: sendTimes ? draft.bedAtMs : null,
-        wakeAtMs: sendTimes ? draft.wakeAtMs : null,
-        clearTimes: draft.clearTimes,
-        expectedVersion: expectedVersion,
-        consentVersion: auth.consentVersion,
-      );
-      if (_isStale(capturedEpoch, capturedAccountId)) {
-        return const JournalActionOutcome.failure('账号已切换，旧操作已丢弃。');
-      }
-      _confirmedByDay[saved.wakeDay] = saved;
-      _draftsByDay.remove(wakeDay);
-      _conflictsByDay.remove(wakeDay);
-      _lastError = null;
-      await _persistDrafts();
-      notifyListeners();
-      unawaited(_notifyRecordsChanged());
-      return JournalActionOutcome.success(
-        message: '已保存 ${BeijingDateTime.dateLabelFromDayKey(saved.wakeDay)} 的晨记。',
-        savedRecord: saved,
-      );
-    } on MochiApiError catch (err) {
-      if (_isStale(capturedEpoch, capturedAccountId)) {
-        return const JournalActionOutcome.failure('账号已切换，旧错误已丢弃。');
-      }
-      return _handleWriteApiError(
-        requestToken: token,
-        err: err,
-        wakeDay: wakeDay,
-        targetWakeDay: null,
-        isMove: false,
-      );
-    } catch (_) {
-      if (_isStale(capturedEpoch, capturedAccountId)) {
-        return const JournalActionOutcome.failure('账号已切换。');
-      }
-      const message = '网络异常，晨记未确认保存（本地草稿已保留）。';
-      _lastError = message;
-      return const JournalActionOutcome.failure(
-        message,
-        errorCode: 'NETWORK_ERROR',
-      );
-    } finally {
-      _saving = false;
-      if (!_disposed) {
-        notifyListeners();
-      }
-    }
+    return _submit(PendingJournalWrite(
+      requestId: _newId('jrn'),
+      consentVersion: auth.consentVersion,
+      draft: draft,
+      source: _confirmedByDay[wakeDay],
+    ));
   }
 
-  /// Atomically moves an existing confirmed journal from its `wakeDay` to [toWakeDay].
+  /// Moves a confirmed journal atomically, including any staged edits.
   Future<JournalActionOutcome> moveJournal({
     required JournalSummaryModel source,
     required String toWakeDay,
@@ -607,81 +605,266 @@ class JournalController extends ChangeNotifier {
       }
     }
 
-    final capturedEpoch = _epoch;
-    final capturedAccountId = accountId;
-    final expectedVersion =
-        (draft != null && draft.baseVersion > 0) ? draft.baseVersion : source.version;
+    return _submit(PendingJournalWrite(
+      requestId: _newId('jrnmv'),
+      consentVersion: auth.consentVersion,
+      draft: draft,
+      source: source,
+      toWakeDay: toWakeDay,
+    ));
+  }
 
+  String _newId(String prefix) => MochiAuthCrypto.generateRequestId(
+    prefix, timestampMs: _clock.nowUtc().millisecondsSinceEpoch,
+  );
+
+  static const _busy = JournalActionOutcome.failure(
+    '该日期有操作进行中，请先在「我的记录」重试待同步晨记。',
+    errorCode: 'PENDING_SYNC',
+  );
+
+  /// Persist the immutable request before sending. A crash after commit but
+  /// before the HTTP reply must not turn a retry into a fresh operation.
+  Future<JournalActionOutcome> _submit(PendingJournalWrite op, {bool replay = false}) async {
+    final auth = _authController.state;
+    final account = auth.accountId;
+    final token = _authController.sessionToken;
+    if (_saving || (!replay && (_flushing || pendingForDay(op.wakeDay) != null ||
+        pendingForDay(op.displayDay) != null))) {
+      return _busy;
+    }
+    if (account == null || account != _activeAccountId || token == null ||
+        _expired || !auth.canPersistRecovery || _frozen ||
+        auth.consentVersion != op.consentVersion || !_journalGateway.config.isConfigured) {
+      return const JournalActionOutcome.failure('当前未能确认登录、授权或服务地址，晨记未提交。');
+    }
+    final epoch = _epoch;
+    bool stale() => _isStale(epoch, account) || _frozen ||
+        !_authController.state.canPersistRecovery ||
+        _authController.state.consentVersion != op.consentVersion;
+    const stopped = JournalActionOutcome.failure('账号或授权已变更，本次操作已停止。');
+    final day = op.wakeDay;
+    final moving = op.toWakeDay != null;
     _saving = true;
     _lastError = null;
     notifyListeners();
-
     try {
-      final reqId = MochiAuthCrypto.generateRequestId(
-        'jrnmv',
-        timestampMs: _clock.nowUtc().millisecondsSinceEpoch,
-      );
-      final moved = await _journalGateway.moveJournal(
-        sessionToken: token,
-        requestId: reqId,
-        journalId: source.journalId,
-        fromWakeDay: source.wakeDay,
-        toWakeDay: toWakeDay,
-        expectedVersion: expectedVersion,
-        mood: draft?.mood.wireValue,
-        bedAtMs: sendTimes ? draft?.bedAtMs : null,
-        wakeAtMs: sendTimes ? draft?.wakeAtMs : null,
-        clearTimes: sendClearTimes,
-        consentVersion: auth.consentVersion,
-      );
-      if (_isStale(capturedEpoch, capturedAccountId)) {
-        return const JournalActionOutcome.failure('账号已切换，旧操作已丢弃。');
+      if (!replay) {
+        if (op.draft?.targetJournalId != null &&
+            op.draft!.targetJournalId != op.source?.journalId) {
+          return const JournalActionOutcome.failure('原晨记已变更，请先刷新核对。');
+        }
+        final stored = await _persistDrafts(adding: op);
+        if (stale()) return stopped;
+        if (!stored) {
+          await _persistDrafts();
+          return const JournalActionOutcome.failure(
+            '本机存储失败，晨记未提交，也未加入待同步。请检查存储空间。',
+            errorCode: 'LOCAL_STORAGE_ERROR',
+          );
+        }
+        _pending[day] = op;
       }
-      _confirmedByDay.remove(source.wakeDay);
-      _confirmedByDay[moved.wakeDay] = moved;
-      _draftsByDay.remove(source.wakeDay);
-      _conflictsByDay.remove(source.wakeDay);
-      _activeWakeDay = moved.wakeDay;
-      _lastError = null;
+      if (stale() || _expired || _authController.sessionToken != token ||
+          _pending[day] != op) {
+        return stopped;
+      }
+
+      final bed = op.sendTimes ? op.draft!.bedAtMs : null;
+      final wake = op.sendTimes ? op.draft!.wakeAtMs : null;
+      final saved = moving
+          ? await _journalGateway.moveJournal(
+              sessionToken: token, requestId: op.requestId,
+              journalId: op.source!.journalId, fromWakeDay: day,
+              toWakeDay: op.toWakeDay!, expectedVersion: op.expectedVersion,
+              mood: op.draft?.mood.wireValue, bedAtMs: bed, wakeAtMs: wake,
+              clearTimes: op.clearTimes, consentVersion: op.consentVersion,
+            )
+          : await _journalGateway.upsertJournal(
+              sessionToken: token, requestId: op.requestId, wakeDay: day,
+              mood: op.draft!.mood.wireValue, bedAtMs: bed, wakeAtMs: wake,
+              clearTimes: op.clearTimes, expectedVersion: op.expectedVersion,
+              consentVersion: op.consentVersion,
+            );
+      if (stale()) return stopped;
+      _loadSequence++;
+      _loading = false;
+      _pending.remove(day);
+      _draftsByDay.remove(day);
+      _conflictsByDay.remove(day);
+      final current = _confirmedByDay[saved.wakeDay];
+      if (op.cancelRequested) {
+        // A matching day is not proof of identity. Only the response to the
+        // original idempotency key may supply the ID used for compensation.
+        if (current?.journalId == saved.journalId && current?.version == saved.version &&
+            saved.version == 1 && saved.wakeDay == day) {
+          _pending[day] = op;
+          await _journalGateway.deleteJournal(
+            sessionToken: token, requestId: op.cancelId!,
+            journalId: saved.journalId, expectedVersion: saved.version,
+          );
+          if (stale()) return stopped;
+          _pending.remove(day);
+          _loadSequence++;
+          _loading = false;
+          if (_confirmedByDay[day]?.journalId == saved.journalId) {
+            _confirmedByDay.remove(day);
+          }
+        }
+        await _persistDrafts();
+        return const JournalActionOutcome.success();
+      }
+      if (moving && _confirmedByDay[day]?.journalId == saved.journalId) {
+        _confirmedByDay.remove(day);
+      }
+      final superseded = replay && _confirmedByDay.values.any((record) =>
+          record.journalId == saved.journalId && record.version > saved.version);
+      if (!superseded && (!replay || current == null ||
+          (current.journalId == saved.journalId && current.version <= saved.version))) {
+        _confirmedByDay[saved.wakeDay] = saved;
+      }
+      if (moving && !replay) _activeWakeDay = saved.wakeDay;
       await _persistDrafts();
-      notifyListeners();
-      unawaited(_notifyRecordsChanged());
+      if (stale()) return stopped;
+      if (!replay) unawaited(_notifyRecordsChanged());
+      final label = BeijingDateTime.dateLabelFromDayKey(saved.wakeDay);
       return JournalActionOutcome.success(
-        message: '已移动到 ${BeijingDateTime.dateLabelFromDayKey(moved.wakeDay)}。',
-        savedRecord: moved,
+        message: moving ? '已移动到$label。' : '已保存 $label 的晨记。',
+        savedRecord: saved,
       );
     } on MochiApiError catch (err) {
-      if (_isStale(capturedEpoch, capturedAccountId)) {
-        return const JournalActionOutcome.failure('账号已切换，旧错误已丢弃。');
+      if (stale()) return stopped;
+      if (!err.isSessionInvalid && (err.code == 'NETWORK_ERROR' ||
+          (err.retryable && err.statusCode >= 500))) {
+        return _deferred();
+      }
+      _pending.remove(day);
+      if (op.cancelRequested) _draftsByDay.remove(day);
+      await _persistDrafts();
+      if (stale()) return stopped;
+      if (op.cancelRequested && !err.isSessionInvalid) {
+        return JournalActionOutcome.failure('原记录未能确认删除，已停止新增，请核对最新记录。', errorCode: err.code);
       }
       return _handleWriteApiError(
-        requestToken: token,
-        err: err,
-        wakeDay: source.wakeDay,
-        targetWakeDay: toWakeDay,
-        isMove: true,
+        requestToken: token, err: err, wakeDay: day,
+        targetWakeDay: op.toWakeDay, isMove: moving,
       );
     } catch (_) {
-      if (_isStale(capturedEpoch, capturedAccountId)) {
-        return const JournalActionOutcome.failure('账号已切换。');
-      }
-      const message = '网络异常，移动未完成（原记录与草稿已保留）。';
-      _lastError = message;
-      return const JournalActionOutcome.failure(
-        message,
-        errorCode: 'NETWORK_ERROR',
-      );
+      if (stale()) return stopped;
+      return _deferred();
     } finally {
       _saving = false;
-      if (!_disposed) {
-        notifyListeners();
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  JournalActionOutcome _deferred() {
+    _lastError = '晨记待同步，联网后可在「我的记录」重试。';
+    return JournalActionOutcome.failure(_lastError, errorCode: 'PENDING_SYNC');
+  }
+
+  /// Cancel a creation whose reply was lost. Remember the user's intent
+  /// before reconnecting. Never turn an absent record into a new PUT.
+  Future<JournalActionOutcome> cancelPendingCreation(String day) async {
+    final op = _pending[day];
+    final account = _activeAccountId;
+    if (_saving || _flushing || _frozen || account == null || op == null ||
+        op.toWakeDay != null || op.expectedVersion != 0 || op.cancelRequested) {
+      return _busy;
+    }
+    final epoch = _epoch;
+    _pending[day] = op.withCancellation(_newId('jrndel'));
+    notifyListeners();
+    final persisted = await _persistDrafts();
+    if (_isStale(epoch, account) || _frozen) {
+      return const JournalActionOutcome.failure('账号或授权已变更。');
+    }
+    if (!persisted) {
+      return const JournalActionOutcome.failure(
+        '本次已停止新增，取消请求未能写入本机。请勿重启，恢复存储后重试。',
+        errorCode: 'LOCAL_STORAGE_ERROR',
+      );
+    }
+    await flushPendingQueue();
+    if (_isStale(epoch, account)) {
+      return const JournalActionOutcome.failure('账号或授权已变更。');
+    }
+    if (_pending.containsKey(day)) {
+      return const JournalActionOutcome.failure('已停止新增，待联网核实删除。', errorCode: 'PENDING_SYNC');
+    }
+    return const JournalActionOutcome.success(
+      message: '本机已停止重试新增，请在「我的记录」核对服务端最新记录。',
+    );
+  }
+
+  Future<void> flushPendingQueue() async {
+    final account = _activeAccountId;
+    if (_disposed || _saving || _flushing || account == null ||
+        _pending.isEmpty || _frozen || _expired ||
+        !_authController.state.canPersistRecovery) {
+      return;
+    }
+    _flushing = true;
+    final epoch = _epoch;
+    try {
+      final refreshed = await _authController.refreshMe();
+      if (!refreshed.ok || _isStale(epoch, account) || _frozen) return;
+      await loadRecentSevenDays();
+      if (_lastError != null || _loading || _isStale(epoch, account)) return;
+      for (final op in pendingWrites) {
+        if (_isStale(epoch, account) || _frozen || _expired) return;
+        final day = op.wakeDay;
+        if (!isJournalDayWithinRecent7Days(day, todayDayKey) ||
+            !isJournalDayWithinRecent7Days(op.displayDay, todayDayKey)) {
+          _pending.remove(day);
+          if (op.cancelRequested) _draftsByDay.remove(day);
+          _lastError = '晨记已超出近 7 日，已停止同步。';
+          await _persistDrafts();
+          continue;
+        }
+        // PUT is keyed by day. A deleted and recreated record may also be v1.
+        final current = _confirmedByDay[day];
+        if (op.cancelRequested && (current == null || current.version != 1 ||
+            current.mood != op.preview.mood || current.bedAtMs != op.preview.bedAtMs ||
+            current.wakeAtMs != op.preview.wakeAtMs)) {
+          // No matching v1 candidate. Do not create, delete or overwrite anything.
+          _pending.remove(day);
+          _draftsByDay.remove(day);
+          await _persistDrafts();
+          continue;
+        }
+        final original = op.draft?.targetJournalId ?? op.source?.journalId;
+        if (op.toWakeDay == null && original != null && current?.journalId != original) {
+          _pending.remove(day);
+          _lastError = '原晨记已被删除或移走，请核对最新记录。';
+          _conflictsByDay[day] = JournalConflictState(
+            kind: JournalConflictKind.recordDeleted,
+            wakeDay: day, message: _lastError!,
+          );
+          await _persistDrafts();
+          continue;
+        }
+        final result = await _submit(op, replay: true);
+        if (_isStale(epoch, account) || _frozen ||
+            result.requiresLogin || result.requiresConsent ||
+            result.errorCode == 'PENDING_SYNC') {
+          return;
+        }
       }
+      if (!_isStale(epoch, account)) {
+        await _notifyRecordsChanged();
+        if (!_isStale(epoch, account)) await loadRecentSevenDays();
+      }
+    } finally {
+      _flushing = false;
+      if (!_disposed) notifyListeners();
     }
   }
 
   /// Deletes a confirmed journal (allowed even when `saveEnabled == false` or >7 days).
   /// Never revokes `star_trophy`.
   Future<JournalActionOutcome> deleteJournal(JournalSummaryModel item) async {
+    if (_saving || _flushing || pendingForDay(item.wakeDay) != null) return _busy;
     final token = _authController.sessionToken;
     final accountId = _authController.state.accountId;
     if (token == null || token.isEmpty || accountId == null) {
@@ -711,13 +894,15 @@ class JournalController extends ChangeNotifier {
       if (_isStale(capturedEpoch, capturedAccountId)) {
         return const JournalActionOutcome.failure('账号已切换。');
       }
+      _loadSequence++;
+      _loading = false;
       if (_confirmedByDay[item.wakeDay]?.journalId == item.journalId) {
         _confirmedByDay.remove(item.wakeDay);
       }
       _draftsByDay.remove(item.wakeDay);
       _conflictsByDay.remove(item.wakeDay);
       await _persistDrafts();
-      notifyListeners();
+      if (_isStale(capturedEpoch, capturedAccountId)) return const JournalActionOutcome.failure('账号已切换。');
       await _notifyRecordsChanged();
       return const JournalActionOutcome.success(
         message: '已删除该条晨记（已获奖励不会被收回）。',
@@ -727,13 +912,15 @@ class JournalController extends ChangeNotifier {
         return const JournalActionOutcome.failure('账号已切换。');
       }
       if (err.code == 'RECORD_NOT_FOUND' || err.code == 'RECORD_ALREADY_DELETED') {
+        _loadSequence++;
+        _loading = false;
         if (_confirmedByDay[item.wakeDay]?.journalId == item.journalId) {
           _confirmedByDay.remove(item.wakeDay);
         }
         _draftsByDay.remove(item.wakeDay);
         _conflictsByDay.remove(item.wakeDay);
         await _persistDrafts();
-        notifyListeners();
+        if (_isStale(capturedEpoch, capturedAccountId)) return const JournalActionOutcome.failure('账号已切换。');
         unawaited(_notifyRecordsChanged());
         return const JournalActionOutcome.success(message: '该晨记已处于删除状态。');
       }
@@ -955,6 +1142,7 @@ class JournalController extends ChangeNotifier {
       _authController.state.accountId != capturedAccountId;
 
   void _resetAccountScopedState() {
+    _pending.clear();
     _confirmedByDay.clear();
     _draftsByDay.clear();
     _conflictsByDay.clear();
@@ -967,6 +1155,25 @@ class JournalController extends ChangeNotifier {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is Map) {
+        final auth = _authController.state;
+        if (_frozen || (decoded.containsKey('_account') && decoded['_account'] != accountId) ||
+            (decoded['_consentVersion'] != null &&
+            (!auth.saveEnabled || decoded['_consentVersion'] != auth.consentVersion))) {
+          unawaited(_clearPersistedDrafts(accountId));
+          return;
+        }
+        final operations = decoded['_submitted'];
+        if (operations is List && auth.canPersistRecovery && decoded['_account'] == accountId) {
+          for (final value in operations) {
+            final op = PendingJournalWrite.tryParse(value);
+            if (op == null || op.consentVersion != auth.consentVersion ||
+                pendingForDay(op.wakeDay) != null || pendingForDay(op.displayDay) != null) {
+              continue;
+            }
+            _pending[op.wakeDay] = op;
+            if (op.source != null) _confirmedByDay[op.wakeDay] = op.source!;
+          }
+        }
         for (final entry in decoded.entries) {
           final parsed = JournalDraft.tryFromJson(entry.value);
           if (parsed != null) {
@@ -979,20 +1186,27 @@ class JournalController extends ChangeNotifier {
     }
   }
 
-  Future<void> _persistDrafts() async {
+  Future<bool> _persistDrafts({PendingJournalWrite? adding}) async {
     final accountId = _activeAccountId;
-    if (accountId == null || accountId.isEmpty) return;
-    final payload = <String, Object?>{};
-    for (final entry in _draftsByDay.entries) {
-      payload[entry.key] = entry.value.toJson();
+    if (accountId == null || accountId.isEmpty ||
+        accountId != _authController.state.accountId) {
+      return false;
     }
+    final auth = _authController.state;
+    final payload = <String, Object?>{
+      '_account': accountId,
+      if (auth.saveEnabled) '_consentVersion': auth.consentVersion,
+      '_submitted': [
+        for (final op in _pending.values) op.toJson(),
+        if (adding != null) adding.toJson(),
+      ],
+      for (final entry in _draftsByDay.entries) entry.key: entry.value.toJson(),
+    };
     try {
-      await _store.writeString(
-        draftsKeyForAccount(accountId),
-        jsonEncode(payload),
-      );
+      await _store.writeString(draftsKeyForAccount(accountId), jsonEncode(payload));
+      return true;
     } catch (_) {
-      // Storage failure never blocks foreground UI.
+      return false;
     }
   }
 
@@ -1006,6 +1220,7 @@ class JournalController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _recordsSyncController?.removeListener(_onRecordsChanged);
     _disposed = true;
     super.dispose();
   }

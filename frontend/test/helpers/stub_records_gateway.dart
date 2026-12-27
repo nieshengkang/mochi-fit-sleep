@@ -84,6 +84,7 @@ class StubMochiRecordsGateway implements MochiRecordsGateway {
   MochiApiError? nextEquipError;
   Completer<void>? createWorkoutGate;
   Completer<void>? getHomeSummaryGate;
+  Completer<void>? nextJournalHistoryGate;
 
   final List<Map<String, Object?>> workoutRequests = <Map<String, Object?>>[];
   final List<Map<String, Object?>> sleepRequests = <Map<String, Object?>>[];
@@ -647,6 +648,9 @@ class StubMochiRecordsGateway implements MochiRecordsGateway {
         )..sort((a, b) => b.wakeDay.compareTo(a.wakeDay));
         final slice = rows.skip(offset).take(limit).toList(growable: false);
         final hasMore = offset + slice.length < rows.length;
+        final gate = nextJournalHistoryGate;
+        nextJournalHistoryGate = null;
+        if (gate != null) await gate.future;
         return RecordHistoryPageModel(
           category: category,
           hasMore: hasMore,

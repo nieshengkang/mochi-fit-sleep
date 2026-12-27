@@ -218,12 +218,17 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
     _authController.addTransitionHook(_handleAuthTransition);
     _authController.addListener(_handleAuthControllerNotify);
 
+    _recordsSyncController.addListener(_scheduleRetry);
+    _journalController.addListener(_scheduleRetry);
     _scheduleNextBeijingBoundary();
     _bootstrapStartupState();
   }
 
   @override
   void dispose() {
+    _retryTimer?.cancel();
+    _recordsSyncController.removeListener(_scheduleRetry);
+    _journalController.removeListener(_scheduleRetry);
     _boundaryTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _authController.removeTransitionHook(_handleAuthTransition);
@@ -263,6 +268,7 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
     await _authController.initialize();
     await _recordsSyncController.initializeForCurrentSession();
     await _journalController.initializeForCurrentSession();
+    if (mounted) unawaited(_resumePending(includeJournals: false));
     await _restoreWorkoutRecoveryIfAny();
     await _sleepAudioController.restoreFromStorageIfAuthorized();
   }
@@ -319,11 +325,66 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
     _homeController.refreshForClockChange();
   }
 
+  bool _resumingQueue = false;
+  bool _foreground = true;
+  Timer? _retryTimer;
+  int _retrySeconds = 30;
+
+  // The network can recover without a lifecycle event. Retry only in the
+  // foreground with work pending. Stop backoff on withdrawal or sign-out.
+  void _scheduleRetry() {
+    final auth = _authController.state;
+    final sync = _recordsSyncController;
+    final eligible = _foreground && !sync.revocationFrozen &&
+        auth.canPersistRecovery &&
+        !auth.isSessionExpiredAt(_clock.nowUtc().millisecondsSinceEpoch) &&
+        (_journalController.pendingCount > 0 ||
+         sync.pendingWorkouts.any((item) => !item.blockedPermanent) ||
+         sync.pendingSessions.any((item) => !item.blockedPermanent));
+    if (!eligible) {
+      _retryTimer?.cancel();
+      _retryTimer = null;
+      _retrySeconds = 30;
+      return;
+    }
+    if (_resumingQueue || _retryTimer != null) return;
+    _retryTimer = Timer(Duration(seconds: _retrySeconds), () {
+      _retryTimer = null;
+      _retrySeconds = (_retrySeconds * 2).clamp(30, 300);
+      unawaited(_resumePending());
+    });
+  }
+
+  Future<void> _resumePending({bool includeJournals = true}) async {
+    if (_resumingQueue || !_foreground || _recordsSyncController.revocationFrozen ||
+        _authController.state.isSessionExpiredAt(_clock.nowUtc().millisecondsSinceEpoch)) {
+      return;
+    }
+    _resumingQueue = true;
+    final token = _authController.sessionToken;
+    try {
+      if (_recordsSyncController.hasPendingRecords) {
+        final refreshed = await _authController.refreshMe();
+        if (!mounted || !refreshed.ok || token != _authController.sessionToken) return;
+        await _recordsSyncController.flushPendingQueue();
+      }
+      if (mounted && includeJournals && token == _authController.sessionToken) {
+        await _journalController.flushPendingQueue();
+      }
+    } finally {
+      _resumingQueue = false;
+      if (mounted) _scheduleRetry();
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _workoutController.handleAppLifecycleState(state);
     _sleepAudioController.handleAppLifecycleState(state);
-    if (state == AppLifecycleState.resumed) {
+    _foreground = state == AppLifecycleState.resumed;
+    _scheduleRetry();
+    if (_foreground) {
+      unawaited(_resumePending());
       _refreshClockDrivenViews();
       _scheduleNextBeijingBoundary();
     }
@@ -510,6 +571,7 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
         );
       case _SecondaryRoute.dataPrivacy:
         return DataPrivacyPage(
+          journalController: _journalController,
           authController: _authController,
           syncController: _recordsSyncController,
           themeController: _themeController,
@@ -579,6 +641,7 @@ class _MochiFitSleepAppState extends State<MochiFitSleepApp>
         break;
       case MainTab.profile:
         body = ProfilePage(
+          journalController: _journalController,
           clock: _clock,
           themeController: _themeController,
           authController: _authController,
